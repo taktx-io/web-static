@@ -110,6 +110,17 @@ h1{font-size:clamp(38px,5.2vw,60px);line-height:1.05;letter-spacing:-0.025em;max
 .tile-terra p{color:#4a433c}
 .tile-terra .muted{color:#6f665c}
 
+.tile-vroemmm{grid-column:1 / -1;min-height:0;background:#16181d;color:#f2f2f0}
+.tile-vroemmm .tile-meta{color:#9a9ca3}
+.tile-vroemmm .pill{color:#ff8a1f;border-color:rgba(255,138,31,.4)}
+.tile-vroemmm p{color:#d6d7da;max-width:60ch}
+.tile-vroemmm .muted{color:#9a9ca3}
+.tile-vroemmm .orange{color:#ff8a1f}
+.speedo{display:flex;align-items:baseline;gap:10px}
+.speedo .kmh{font-size:44px;font-weight:600;line-height:1;color:#fff}
+.speedo .unit{font-size:14px;color:#9a9ca3}
+.speedo .plate{margin-left:14px;font-size:12px;padding:3px 8px;border-radius:3px;background:#3b82f6;color:#fff;letter-spacing:.04em}
+
 /* consulting */
 .consulting{border-top:1px solid var(--line);background:var(--white)}
 .two-col{display:flex;flex-wrap:wrap;gap:48px 80px;padding-top:80px;padding-bottom:96px}

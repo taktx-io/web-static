@@ -6,7 +6,7 @@
   "altLabel": "EN",
   "thisLabel": "NL",
   "title": "TaktX — AI-enhanced engineering",
-  "description": "TaktX is het bedrijf van Eric Hendriks: open-source procesengine TaktX Flow, spraakbenchmark GOESB, spraakhulp Babbl, en consultancy via The Future Group.",
+  "description": "TaktX is het bedrijf van Eric Hendriks: open-source procesengine TaktX Flow, spraakbenchmark GOESB, spraakhulp Babbl, scooternavigatie vroemmm en consultancy via The Future Group.",
 
   "nav": {
     "portfolio": "Portfolio",
@@ -72,6 +72,14 @@
     "alt": "Detail van een wandstuk uit 3D-geprinte landschapstegels met een rode route",
     "p": "Echte plekken, in 3D geprint, aan je muur. Landschappen, routes en foto's op een raster van tegels — een reisherinnering die je kunt aanraken.",
     "note": "Op uitnodiging. Meer volgt."
+  },
+
+  "vroemmm": {
+      "meta": "05 · binnenkort",
+      "badge": "in ontwikkeling · iOS & Android",
+      "p": "Navigatie voor snor- en brommers. Routes die passen bij je kenteken, een 3D-kaart met je live snelheid in beeld, en gewoon mooi om naar te kijken. Gebouwd op een volledig Europese stack, zonder Big Tech.",
+      "plate": "BLAUW KENTEKEN",
+      "note": "Eerste testversies in de maak. Meer volgt."
   },
 
   "consulting": {

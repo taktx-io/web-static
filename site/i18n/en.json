@@ -6,7 +6,7 @@
   "altLabel": "NL",
   "thisLabel": "EN",
   "title": "TaktX — AI-enhanced engineering",
-  "description": "TaktX is Eric Hendriks' company: open-source process engine TaktX Flow, speech benchmark GOESB, voice companion Babbl, and consulting via The Future Group.",
+  "description": "TaktX is Eric Hendriks' company: open-source process engine TaktX Flow, speech benchmark GOESB, voice companion Babbl, scooter navigation vroemmm, and consulting via The Future Group.",
 
   "nav": {
     "portfolio": "Portfolio",
@@ -72,6 +72,14 @@
     "alt": "Detail of a wall piece made of 3D-printed landscape tiles with a red route",
     "p": "Real places, 3D-printed, on your wall. Landscapes, routes and photos on a grid of tiles — a travel memory you can touch.",
     "note": "By invitation. More to come."
+  },
+
+  "vroemmm": {
+      "meta": "05 · coming soon",
+      "badge": "in development · iOS & Android",
+      "p": "Navigation for mopeds and scooters. Routes that fit your licence plate, a 3D map with your live speed on screen, and simply nice to look at. Built on a fully European stack, without Big Tech.",
+      "plate": "BLUE PLATE",
+      "note": "First test builds in the making. More to come."
   },
 
   "consulting": {
