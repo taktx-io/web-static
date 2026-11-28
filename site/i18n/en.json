@@ -78,8 +78,9 @@
       "meta": "05 · coming soon",
       "badge": "in development · iOS & Android",
       "p": "Navigation for mopeds and scooters. Routes that fit your licence plate, a 3D map with your live speed on screen, and simply nice to look at. Built on a fully European stack, without Big Tech.",
-      "plate": "BLUE PLATE",
-      "note": "First test builds in the making. More to come."
+      "note": "First test builds in the making",
+      "alt": "vroemmm screenshot: 3D map with route, next turn and speed 25 km/h",
+      "tagline": "The route your licence plate is allowed to take."
   },
 
   "consulting": {

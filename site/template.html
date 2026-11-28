@@ -124,11 +124,14 @@
       <article class="tile tile-vroemmm">
         <div class="tile-body">
           <div class="tile-meta mono"><span>{{vroemmm.meta}}</span><span class="pill">{{vroemmm.badge}}</span></div>
-          <h3>vroem<span class="orange">mm</span></h3>
+          <h3 class="with-icon"><img src="/assets/images/vroemmm-icon.png" alt="" width="130" height="130">vroemmm</h3>
           <p>{{vroemmm.p}}</p>
-          <div class="speedo mono" aria-hidden="true"><span class="kmh">25</span><span class="unit">km/h</span><span class="plate">{{vroemmm.plate}}</span></div>
-          <p class="mono small muted tile-note">{{vroemmm.note}}</p>
+          <div class="tile-links between">
+            <span class="tagline">{{vroemmm.tagline}}</span>
+            <span class="mono small muted">{{vroemmm.note}}</span>
+          </div>
         </div>
+        <img src="/assets/images/vroemmm-app.jpg" alt="{{vroemmm.alt}}" width="245" height="470" loading="lazy" class="phone">
       </article>
 
     </div>

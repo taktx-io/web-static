@@ -77,9 +77,10 @@
   "vroemmm": {
       "meta": "05 · binnenkort",
       "badge": "in ontwikkeling · iOS & Android",
-      "p": "Navigatie voor snor- en brommers. Routes die passen bij je kenteken, een 3D-kaart met je live snelheid in beeld, en gewoon mooi om naar te kijken. Gebouwd op een volledig Europese stack, zonder Big Tech.",
-      "plate": "BLAUW KENTEKEN",
-      "note": "Eerste testversies in de maak. Meer volgt."
+      "p": "Navigatie voor snorfiets en bromfiets. Routes die passen bij je kenteken, een 3D-kaart met je live snelheid in beeld, en gewoon mooi om naar te kijken. Gebouwd op een volledig Europese stack, zonder Big Tech.",
+      "note": "Eerste testversies in de maak",
+      "alt": "Schermafbeelding van vroemmm: 3D-kaart met route, volgende afslag en snelheid 25 km/u",
+      "tagline": "De route die voor jouw kenteken mag."
   },
 
   "consulting": {
