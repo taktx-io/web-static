@@ -102,6 +102,63 @@ Removed: `site/template.html`, `site/i18n/*.json`, `site/site.css`, `site/public
 - Headline letter-spacing is less tight (−0.045 em instead of −0.075 em) because IBM Plex Mono is wider
   than the system fonts the prototype was tuned on.
 
+## Phase 2 — terminal engine
+
+Status: **done, waiting for review.**
+
+### What was built
+
+- **Engine** (`site/web/engine/`, pure and DOM-free; ADR 0004):
+  - `parse.mjs`: whitespace, `'…'` and `"…"` quoting, backslash escapes, `|` with at most three stages,
+    300-character limit. `;`, `&`, `&&`, `||`, `>`, `<`, backticks, `$` and `$( )` are refused with
+    "not supported", never interpreted. Option parsing with combined flags (`-la`), valued options
+    (`-n 5`, `-n5`, `-name x`), `--color`, `--`; unknown options are errors.
+  - `commands.mjs`: `ls [-l] [-a]`, `cd`, `pwd`, `cat`, `less`, `grep [-i]`, `tree`, `find -name`,
+    `head`/`tail [-n]`, `wc [-l|-w|-c]`, `whoami`, `history`, `clear`, `help`, `man`, `contact`.
+    `view`, `display` and `reboot` exist and say they come in a later phase; `ask` and natural-language
+    questions answer honestly that the assistant is not available yet. `ls -l` shows only real metadata
+    (type, size of the plain text, content date, title). Every output path is a link.
+  - `router.mjs`: known command → local; sentence-like → assistant; otherwise "command not found".
+    `git status`, `rm -rf /`, `sudo …` are "not found", never questions.
+  - `complete.mjs`: commands, options, paths relative to the working directory (case-insensitive
+    fallback), `man` topics including product names, after pipes and mid-line.
+  - `messages.mjs`: all messages in Dutch and English, following the site language.
+- **UI** (`site/web/ui/terminal.mjs`): one `run()` for typing and clicking; documents fetched from
+  their pre-rendered page and swapped in with `pushState`; title, canonical, alternates, language switch
+  and sidebar state follow; back/forward and reload work. History with ↑/↓ (session only), Tab completion
+  (Tab on an empty prompt still moves focus, so there is no focus trap), Escape clears or closes, the
+  `less` pager (q/Esc close, space/b page, j/k/g/G), and a queue so commands typed while a document
+  loads run in order. Modified clicks (ctrl/cmd/shift, middle) are left to the browser for new tabs.
+  On mobile the workstation follows `visualViewport`, so the prompt stays above the virtual keyboard.
+- **Build**: command tiles resolve through the same engine (`links.mjs` removed); the help page has a
+  generated command reference with options and examples, readable without JavaScript.
+- **Content**: vroemmm, Babbl and Terra Formata are presented as built entirely with agentic AI under
+  human direction (product pages, AI-native development page, engineering page).
+
+### How it was tested
+
+- `npm run test:site`: 76 unit tests, of which 32 are new for the engine: tokenizer and parser
+  (quotes, escapes, refused shell syntax, limits), option parsing, the router, every command including
+  its errors, pipes, completion, Dutch messages, and that no command reaches outside the catalogue
+  (`/etc/passwd`, `../../..`, `package.json`).
+- `npm run test:e2e`: 12 new terminal scenarios on desktop and mobile: `cd`/`cat` with URL, prompt,
+  title and canonical updates; output with clickable paths; pipes and errors; click = command with the
+  command in `history`; modified clicks not intercepted; back/forward/reload; arrow-key history; Tab
+  completion; `less` with q and Escape; `clear`, `man`, `help`; no request to `/api` for commands or
+  questions; Dutch messages. 42 pass per run.
+- Full build + `E2E_DIR=dist/pages`: 51 pass, `/flow/` intact.
+- Repeated the e2e suite four times (≈ 200 tests each): one failure, once, in the back/forward test on
+  mobile, not reproducible in 60 targeted repeats. Fixed along the way: a real race when a second command
+  was typed while a document was still loading (commands are now queued), and Escape closing the pager
+  from anywhere.
+- Looked at in Chromium on desktop and Pixel 7: transcript, `less`, help page, mobile `ls -l` and `tree`.
+
+### Not done yet
+
+- The block cursor, glow on typed characters, afterglow, power-on and `reboot` are phase 3.
+- `mode 80x25` (optional easter egg) is not built.
+- The assistant behind `ask` and questions is phase 5.
+
 ## Decisions taken (2026-11-29)
 
 | Point | Decision |
