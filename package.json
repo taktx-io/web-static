@@ -10,7 +10,11 @@
     "build:compose": "node tools/compose-dist.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "snapshot:docs": "node tools/snapshot-docs.mjs"
+    "snapshot:docs": "node tools/snapshot-docs.mjs",
+    "test:site": "node --test \"tests/unit/*.test.mjs\"",
+    "test:e2e": "npm run build:site && playwright test",
+    "serve": "node tools/serve.mjs",
+    "logo": "python3 tools/logo-variants.py"
   },
   "private": true,
   "dependencies": {

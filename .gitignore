@@ -21,3 +21,7 @@ npm-debug.log*
 # Env
 .env
 .env.*
+
+# Test output
+/test-results
+/playwright-report

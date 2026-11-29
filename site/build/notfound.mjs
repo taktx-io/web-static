@@ -10,6 +10,8 @@ export function renderNotFound({ redirects, strings, version }) {
   const en = strings.en.strings;
   const script = `(function () {
   var p = location.pathname, s = location.search, h = location.hash;
+  // Already bounced once and /flow/ itself is missing: stop here instead of looping.
+  if (p === '/flow/' && /[?&]p=/.test(s)) return;
   var home = ${JSON.stringify(redirects.toFlowHome)};
   var moved = ${JSON.stringify(redirects.prefixWithFlow)};
   var match = function (base) { return p === base || p.indexOf(base + '/') === 0; };
