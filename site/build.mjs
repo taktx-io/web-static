@@ -30,7 +30,7 @@ export async function buildSite({ outDir = out, log = console.log } = {}) {
   cpSync(join(here, 'public'), outDir, { recursive: true });
 
   // Stylesheet: tokens first, then the shell. Plain concatenation, no preprocessor.
-  const css = ['brand/tokens.css', 'web/fonts.css', 'web/shell.css']
+  const css = ['brand/tokens.css', 'web/fonts.css', 'web/shell.css', 'web/crt/crt.css']
     .map((f) => `/* ${f} */\n` + readFileSync(join(here, f), 'utf8')).join('\n');
   writeFileSync(join(outDir, 'assets', 'site.css'), css);
 

@@ -13,15 +13,18 @@ const QUESTION_WORDS = new Set([
   'what', 'who', 'where', 'when', 'why', 'how', 'which', 'can', 'could', 'does', 'do', 'did', 'has', 'have', 'is', 'are',
   'tell', 'explain', 'show', 'would', 'should', 'may', 'will',
 ]);
+// Attempts to break things get the Guru Meditation easter egg (plan §5a) instead of "not found".
+const DESTRUCTIVE = /^(?:sudo|su|rm|rmdir|format|mkfs(?:\.\w+)?|dd|shutdown|halt|poweroff|init\s+0|kill\s+-9|killall|chmod\s+-R|chown\s+-R)(?:\s|$)|^:\s*\(\s*\)\s*\{/;
 const SHELLISH = /(^|\s)-{1,2}\w|[|;&<>`$\\=]|\/|~|\.\w{1,4}(\s|$)/;
 
 /**
- * @returns {{kind: 'empty'} | {kind: 'command', name: string} | {kind: 'question', text: string}
+ * @returns {{kind: 'empty'} | {kind: 'destructive', text: string} | {kind: 'command', name: string} | {kind: 'question', text: string}
  *          | {kind: 'notFound', name: string, maybeQuestion: boolean}}
  */
 export function classify(input) {
   const text = String(input ?? '').trim();
   if (!text) return { kind: 'empty' };
+  if (DESTRUCTIVE.test(text)) return { kind: 'destructive', text };
   const first = text.split(/\s+/)[0];
   if (COMMAND_NAMES.includes(first)) return { kind: 'command', name: first };
   const words = text.split(/\s+/);

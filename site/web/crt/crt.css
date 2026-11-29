@@ -1,0 +1,107 @@
+/* CRT renderer: a presentation layer only. Every rule here hangs off a class on <html> that the
+   display settings control (html.crt, .crt-scanlines, .crt-glow, .crt-cursor, .crt-persistence), so
+   switching effects off removes them completely. Overlays never take pointer events or focus and are
+   hidden from assistive technology. Values: brief §3.4 and the prototype's final state. */
+
+/* ---------- scanlines: fine, horizontal only, 2px period ---------- */
+html.crt-scanlines .screen { background-image: repeating-linear-gradient(to bottom, #79FFAA11 0 1px, transparent 1px 2px); }
+html.crt-scanlines .screen::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 1px, #0004 1px 2px); opacity: .33;
+}
+html.crt-scanlines .input-area { background-image: repeating-linear-gradient(to bottom, #79FFAA0E 0 1px, transparent 1px 2px); }
+@media (max-width: 700px) { html.crt-scanlines .screen::after { opacity: .24; } }
+
+/* ---------- optical softness: minimal bloom, no blur on reading text ---------- */
+html.crt-glow .output, html.crt-glow .input-area, html.crt-glow .sidebar { text-shadow: 0 0 .85px #B5FFCC35, 0 0 3px #79FFAA0D; }
+html.crt-glow .page h1 .hl, html.crt-glow .shellprompt label { text-shadow: 0 0 1.2px #79FFAA44, 0 0 7px #79FFAA19; }
+html.crt-glow .screen { box-shadow: inset 0 0 60px #00000038; }
+
+/* ---------- block cursor and typing glow ---------- */
+.prompt-phosphor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; user-select: none; z-index: 2; display: none; }
+html.crt-cursor .prompt-phosphor { display: block; }
+html.crt-cursor .shellprompt input { caret-color: transparent; }
+.phosphor-caret {
+  position: absolute; top: 50%; height: 1.1em; width: .6em; transform: translateY(-50%);
+  background: var(--cursor); box-shadow: 0 0 3px #79FFAA90, 0 0 8px #79FFAA38;
+  animation: caret-persistence 1.05s ease-out infinite;
+}
+.phosphor-caret[hidden] { display: none; }
+/* on immediately each cycle, then a gradual fade; no fade-in */
+@keyframes caret-persistence { 0%, 23% { opacity: .86; } 63%, 100% { opacity: .07; } }
+.prompt-glow {
+  position: absolute; top: 50%; transform: translateY(-50%); white-space: pre; line-height: 1.5;
+  font: 600 15px/1.5 var(--mono); font-variant-ligatures: none; letter-spacing: 0;
+  color: #A1FFBF; text-shadow: 0 0 3px #79FFAA, 0 0 7px #79FFAA88; animation: typed-phosphor .45s ease-out both;
+}
+.prompt-glow.erased { color: var(--phosphor); animation: erased-phosphor .55s linear both; }
+.prompt-glow.entered { animation: erased-phosphor .55s linear both; }
+@keyframes typed-phosphor { from { opacity: .7; } 25% { opacity: .38; } to { opacity: 0; } }
+@keyframes erased-phosphor { from { opacity: .34; } 50% { opacity: .13; } to { opacity: 0; } }
+@media (max-width: 700px) { .prompt-glow { font-size: 16px; } }
+
+/* ---------- afterglow: old image at its old position, decaying ---------- */
+.afterimage {
+  position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; user-select: none;
+  opacity: 0; --persistence: .34; animation: phosphor-decay .6s linear forwards; filter: blur(.35px);
+}
+.afterimage.scroll-trail { --persistence: .24; animation-duration: .5s; }
+.afterimage > div {
+  position: absolute; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere;
+  color: #8EFFB6; text-shadow: 0 0 6px #79FFAA90;
+}
+@keyframes phosphor-decay { from { opacity: var(--persistence); } 25% { opacity: calc(var(--persistence) * .74); } 75% { opacity: calc(var(--persistence) * .19); } to { opacity: 0; } }
+
+/* ---------- power-on (once per session) and reboot ----------
+   An overlay mask opens from a horizontal line in the middle. The page underneath is live from the
+   first moment: the mask takes no pointer events and is hidden from assistive technology. */
+.crt-open { position: fixed; inset: 0; z-index: 90; pointer-events: none; display: none; }
+.crt-open i { position: absolute; left: 0; right: 0; background: var(--void); }
+.crt-open .top { top: 0; height: 50%; transform-origin: top; }
+.crt-open .bottom { bottom: 0; height: 50%; transform-origin: bottom; }
+.crt-open .beam { top: 50%; left: 5%; right: 5%; height: 1px; background: #6ACB85; box-shadow: 0 0 8px #61B77C; opacity: 0; }
+html.crt-persistence .crt-open.opening { display: block; }
+html.crt-persistence .crt-open.opening .top,
+html.crt-persistence .crt-open.opening .bottom { animation: mask-open .58s cubic-bezier(.28, .7, .3, 1) both; }
+html.crt-persistence .crt-open.opening .beam { animation: line-open .58s linear both; }
+html.crt-persistence .frame.powering { animation: screen-glow .58s ease-out both; }
+@keyframes mask-open { 0%, 14% { transform: scaleY(.997); } 28% { transform: scaleY(.84); } 100% { transform: scaleY(0); } }
+@keyframes line-open { 0%, 15% { opacity: .42; } 40%, 100% { opacity: 0; } }
+@keyframes screen-glow { 0%, 14% { opacity: .65; } 28% { opacity: .9; } 100% { opacity: 1; } }
+
+.crt-off { position: fixed; inset: 0; z-index: 89; background: var(--void); pointer-events: none; opacity: 0; }
+.crt-dot {
+  position: fixed; left: 50%; top: 50%; z-index: 91; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+  background: #D8FFE6; box-shadow: 0 0 10px 4px #79FFAA, 0 0 30px 10px #79FFAA55; pointer-events: none; opacity: 0;
+}
+
+/* ---------- effects toggle in the header ---------- */
+.fx-toggle { display: none; padding: 2px 7px; border: 1px solid var(--rule); background: none; color: var(--meta); font: 500 12px var(--mono); cursor: pointer; }
+html.js .fx-toggle { display: inline-block; }
+.fx-toggle[aria-pressed="true"] { color: var(--phosphor); border-color: var(--frame); }
+.fx-toggle:hover { color: var(--text); }
+
+/* ---------- Guru Meditation (easter egg, plan §5a): authentic red on black ---------- */
+.guru {
+  position: absolute; left: 0; right: 0; top: 0; z-index: 30; padding: 10px 12px; background: #000;
+  font: 600 15px/1.5 var(--mono); color: #FF1A1A; text-align: center; cursor: pointer;
+}
+.guru-box { border: 6px solid #FF1A1A; padding: 14px 10px 16px; animation: guru-blink 1.6s steps(1, end) infinite; }
+.guru p { margin: 0; color: #FF1A1A; max-width: none; font-size: 15px; line-height: 1.6; }
+.guru:focus { outline: none; }
+.guru:focus-visible .guru-box { outline: 2px solid #FF1A1A; outline-offset: 3px; }
+@keyframes guru-blink { 0% { border-color: #FF1A1A; } 50% { border-color: #000; } }
+html:not(.crt-persistence) .guru-box { animation: none; }
+@media (max-width: 700px) { .guru, .guru p { font-size: 12px; } .guru-box { border-width: 4px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .phosphor-caret, .afterimage, .frame.powering, .crt-open i, .guru-box { animation: none !important; }
+  .crt-open { display: none !important; }
+  .afterimage, .prompt-glow { display: none !important; }
+}
+@media print {
+  .screen, .input-area { background-image: none !important; box-shadow: none !important; }
+  .screen::after, .afterimage, .prompt-phosphor, .crt-open, .crt-off, .crt-dot, .guru, .fx-toggle { display: none !important; }
+  .output, .sidebar, .input-area { text-shadow: none !important; }
+}
+html:not(.js) .fx-divider { display: none; }

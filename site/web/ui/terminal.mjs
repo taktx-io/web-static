@@ -9,6 +9,7 @@ import { tildePath, vpathToUrl, dirOf, baseName, urlToVpath, isDir } from '../..
 import { execute, commandForVpath } from '../engine/engine.mjs';
 import { complete } from '../engine/complete.mjs';
 import { msg } from '../engine/messages.mjs';
+import { guruResult } from '../engine/commands.mjs';
 
 const HISTORY_KEY = 'taktx.history';
 const HISTORY_MAX = 100;
@@ -19,7 +20,7 @@ const store = {
   set(key, value) { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode: keep in memory */ } },
 };
 
-export async function initTerminal() {
+export async function initTerminal({ crt = null } = {}) {
   const body = document.body;
   const lang = body.dataset.lang || 'nl';
   const $ = (sel) => document.querySelector(sel);
@@ -46,13 +47,15 @@ export async function initTerminal() {
     fetch(`/assets/corpus.${lang}.json`).then((r) => r.json()),
   ]).then(([manifest, corpus]) => {
     const texts = new Map(corpus.docs.map((d) => [d.path, d.text]));
-    env = { vfs: new Vfs(manifest), text: (p) => texts.get(p), lang };
+    env = { vfs: new Vfs(manifest), text: (p) => texts.get(p), lang, display: () => crt?.settings.active() };
     return env;
   }).catch(() => null);
 
   const say = (text, kind = '') => { status.textContent = text; status.className = kind; };
   const resetStatus = () => say(defaultStatus);
-  const urlOf = (vpath) => vpathToUrl(isDir(vpath) ? vpath : vpath, lang);
+  const urlOf = (vpath) => vpathToUrl(vpath, lang);
+  // The CRT layer listens to these; the terminal does not know or care whether it is there.
+  const emit = (name, detail) => document.dispatchEvent(new CustomEvent(`terminal:${name}`, { detail }));
 
   function setCwd(cwd) {
     session.cwd = cwd;
@@ -111,6 +114,7 @@ export async function initTerminal() {
     output.append(block);
     const blocks = output.querySelectorAll('.term-block');
     if (blocks.length > MAX_BLOCKS) blocks[0].remove();
+    emit('changed');
     output.scrollTo({ top: block.offsetTop - 12 });
     return block;
   }
@@ -174,7 +178,9 @@ export async function initTerminal() {
     frag.append(executedLine(cmd));
     if (note) frag.append(renderLines([note]));
     frag.append(imported);
+    emit('beforechange');
     output.replaceChildren(frag);
+    emit('changed');
     output.scrollTo({ top: 0 });
     updateChrome(page.doc, vpath);
     if (push) history.pushState({ vpath, cmd }, '', page.url);
@@ -184,6 +190,7 @@ export async function initTerminal() {
   // ---------- less ----------
   function openPager(article, vpath, cmd) {
     closePager(false);
+    emit('beforechange');
     const saved = document.createDocumentFragment();
     saved.append(...output.childNodes);
     const savedScroll = output.scrollTop;
@@ -211,7 +218,9 @@ export async function initTerminal() {
     p.bar.remove();
     output.classList.remove('paging');
     if (restore) {
+      emit('beforechange');
       output.replaceChildren(p.saved);
+      emit('changed');
       output.scrollTo({ top: p.savedScroll });
       input.focus();
     }
@@ -248,13 +257,45 @@ export async function initTerminal() {
   const enqueue = (fn) => (queue = queue.then(fn, fn));
   const run = (cmd, opts) => enqueue(() => runNow(cmd, opts));
 
-  async function runNow(cmd, { source = 'typed' } = {}) {
+  async function runNow(cmd, opts) {
+    try {
+      await runChecked(cmd, opts);
+    } catch (error) {
+      // Easter egg with a purpose (plan §5a): a real failure shows a Guru Meditation instead of
+      // failing silently, and the terminal stays usable.
+      const g = guruResult(String(error?.stack ?? error), 'crash');
+      if (crt) await crt.guru(g.guru, msg(lang, 'guruAlert', { code: g.guru }));
+      appendBlock(cmd.trim(), [[{ t: msg(lang, 'crashed'), c: 'err' }]]);
+    }
+  }
+
+  async function runChecked(cmd, { source = 'typed' } = {}) {
     const line = cmd.trim();
     if (!line) return;
     if (!(await ready)) { say(msg(lang, 'notFound', { cmd: line.split(/\s+/)[0] }), 'error'); return; }
     remember(line);
     const result = execute(line, session, env);
-    if (result.effect === 'clear') { closePager(false); output.replaceChildren(); resetStatus(); return; }
+    if (result.effect === 'clear') { closePager(false); emit('beforechange'); output.replaceChildren(); emit('changed'); resetStatus(); return; }
+    if (result.effect === 'guru') {
+      closePager(false);
+      if (crt) await crt.guru(result.guru, msg(lang, 'guruAlert', { code: result.guru }));
+      appendBlock(line, result.lines ?? []);
+      resetStatus();
+      return;
+    }
+    if (result.effect === 'reboot') {
+      closePager(false);
+      const reset = async () => {
+        session.history = []; store.set(HISTORY_KEY, []); histIndex = null;
+        setCwd('');
+        await openDocument('README.md', { cmd: 'cat README.md', push: location.pathname !== vpathToUrl('README.md', lang) });
+        if (location.pathname === vpathToUrl('README.md', lang)) history.replaceState({ vpath: 'README.md', cmd: 'cat README.md' }, '', location.href);
+      };
+      if (crt) await crt.reboot(reset); else await reset();
+      resetStatus();
+      return;
+    }
+    if (result.effect === 'display' && crt) crt.settings.set(result.set);
     if (result.open) {
       // The executed line shows the prompt the command was typed at; the new directory applies after.
       await openDocument(result.open.vpath, { cmd: line, note: result.note, mode: result.open.mode, focus: source === 'click' });
@@ -273,6 +314,7 @@ export async function initTerminal() {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const value = input.value;
+    emit('submit', { value });
     input.value = '';
     run(value, { source: 'typed' });
   });

@@ -10,6 +10,7 @@ test('completes command names', () => {
   const r = c('c');
   assert.equal(r.value, 'c');
   assert.deepEqual(r.options.sort(), ['cat', 'cd', 'clear', 'contact']);
+  assert.deepEqual(c('gu'), { value: 'gu', caret: 2, options: [] }, 'hidden commands are not offered');
 });
 
 test('completes paths relative to cwd, directories end in /', () => {

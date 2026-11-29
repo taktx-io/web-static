@@ -36,6 +36,11 @@ const M = {
     manName: 'NAAM', manSynopsis: 'GEBRUIK', manDescription: 'BESCHRIJVING', manOptions: 'OPTIES', manExamples: 'VOORBEELDEN',
     lessHint: 'less: {path}  —  q of Esc sluit, spatie/b bladert',
     completions: 'Mogelijkheden: {list}',
+    on: 'aan', off: 'uit',
+    reducedMotion: 'Je systeem vraagt om minder beweging: knipperen, nagloed en opstartanimatie staan daarom uit.',
+    readOnly: 'Dit is een read-only website-terminal: er valt hier niets te wissen, te stoppen of als root te doen. Typ help voor wat wel kan.',
+    crashed: 'Er ging iets mis in de terminal. De pagina werkt verder; herlaad als iets niet reageert.',
+    guruAlert: 'Software Failure. Guru Meditation {code}. Klik, Enter of Esc om door te gaan.',
   },
   en: {
     notFound: '{cmd}: command not found. Type help for the available commands.',
@@ -72,6 +77,11 @@ const M = {
     manName: 'NAME', manSynopsis: 'SYNOPSIS', manDescription: 'DESCRIPTION', manOptions: 'OPTIONS', manExamples: 'EXAMPLES',
     lessHint: 'less: {path}  —  q or Esc to close, space/b to page',
     completions: 'Completions: {list}',
+    on: 'on', off: 'off',
+    reducedMotion: 'Your system asks for reduced motion, so blinking, afterglow and the start-up animation are off.',
+    readOnly: 'This is a read-only website terminal: there is nothing here to delete, stop or do as root. Type help for what you can do.',
+    crashed: 'Something went wrong in the terminal. The page keeps working; reload if something does not respond.',
+    guruAlert: 'Software Failure. Guru Meditation {code}. Click, Enter or Esc to continue.',
   },
 };
 

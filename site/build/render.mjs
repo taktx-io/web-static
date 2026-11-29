@@ -132,7 +132,7 @@ ${head({ title, description: doc.meta.description, lang, canonical: url, alterna
 <div class="frame">
 <header class="top">
 <a class="wordmark" href="${vpathToUrl('README.md', lang)}" data-vpath="README.md" aria-label="${e(strings.home)}"><img src="${LOGO.src}" srcset="${LOGO.srcset}" width="${LOGO.width}" height="${LOGO.height}" alt="TaktX"></a>
-<div class="topmeta">${langSwitch}<span class="divider" aria-hidden="true"></span><a class="top-contact" href="${vpathToUrl('contact.md', lang)}" data-vpath="contact.md" data-cmd="contact">Contact</a></div>
+<div class="topmeta"><button class="fx-toggle" type="button" aria-pressed="true" title="${e(strings.fxTitle)}">${e(strings.fx)}</button><span class="divider fx-divider" aria-hidden="true"></span>${langSwitch}<span class="divider" aria-hidden="true"></span><a class="top-contact" href="${vpathToUrl('contact.md', lang)}" data-vpath="contact.md" data-cmd="contact">Contact</a></div>
 </header>
 <div class="shell">
 ${sidebar(site, doc.path)}

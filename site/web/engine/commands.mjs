@@ -373,18 +373,51 @@ const DEFS = [
     run(ctx) { return err(msg(ctx.lang, 'later', { cmd: 'view' })); },
   },
   {
-    name: 'display', synopsis: 'display [effects on|off]', pipe: 'none', later: true,
+    name: 'display', synopsis: 'display [<setting> on|off]', pipe: 'source',
     summary: { nl: 'Weergave-instellingen', en: 'Display settings' },
-    description: { nl: 'Toont en wijzigt de lokale weergave-instellingen, zoals de CRT-effecten.', en: 'Shows and changes the local display settings, such as the CRT effects.' },
-    examples: ['display', 'display effects off'],
-    run(ctx) { return err(msg(ctx.lang, 'later', { cmd: 'display' })); },
+    description: {
+      nl: 'Toont en wijzigt de weergave-instellingen. effects zet alle CRT-effecten tegelijk aan of uit; scanlines, glow, cursor en persistence elk afzonderlijk. Instellingen blijven bewaard in deze browser. Met "verminderde beweging" in je systeeminstellingen staan bewegende effecten altijd uit.',
+      en: 'Shows and changes the display settings. effects switches all CRT effects on or off at once; scanlines, glow, cursor and persistence each on their own. Settings are kept in this browser. With "reduce motion" in your system settings, moving effects are always off.',
+    },
+    optionHelp: [
+      ['effects', { nl: 'alle effecten', en: 'all effects' }],
+      ['scanlines', { nl: 'fijne horizontale lijnen', en: 'fine horizontal lines' }],
+      ['glow', { nl: 'zachte fosforgloed op tekst', en: 'soft phosphor glow on text' }],
+      ['cursor', { nl: 'knipperende blokcursor', en: 'blinking block cursor' }],
+      ['persistence', { nl: 'nagloed bij wisselen, scrollen en typen', en: 'afterglow on change, scroll and typing' }],
+    ],
+    examples: ['display', 'display effects off', 'display scanlines on'],
+    run(ctx, args) {
+      const current = ctx.display ?? {};
+      const KEYS = ['effects', 'scanlines', 'glow', 'cursor', 'persistence'];
+      const word = (v) => msg(ctx.lang, v ? 'on' : 'off');
+      if (args.length === 0) {
+        const lines = KEYS.map((k) => line(span(k.padEnd(13)), span(word(current[k]), { c: current[k] ? 'strong' : 'meta' })));
+        if (current.reducedMotion) lines.push(line(span(msg(ctx.lang, 'reducedMotion'), { c: 'meta' })));
+        return { lines };
+      }
+      if (args.length !== 2 || !KEYS.includes(args[0]) || !['on', 'off'].includes(args[1])) {
+        return err(msg(ctx.lang, 'usage', { usage: this.synopsis }) + ' — ' + KEYS.join(', '));
+      }
+      if (ctx.inPipe) return err(msg(ctx.lang, 'notInPipe', { cmd: 'display' }));
+      const value = args[1] === 'on';
+      return { effect: 'display', set: { [args[0]]: value }, lines: [line(span(`${args[0]} ${word(value)}`, { c: 'meta' }))] };
+    },
   },
   {
-    name: 'reboot', synopsis: 'reboot', pipe: 'none', later: true,
+    name: 'reboot', synopsis: 'reboot', pipe: 'none',
     summary: { nl: 'Herstart de virtuele terminal', en: 'Restart the virtual terminal' },
-    description: { nl: 'Zet het virtuele scherm uit en weer aan en keert terug naar de start. Alleen in je browser; er wordt niets op een server herstart.', en: 'Switches the virtual screen off and on and returns home. Only in your browser; nothing on a server is restarted.' },
+    description: {
+      nl: 'Zet het virtuele scherm uit en weer aan, maakt het scherm, de huidige map en de geschiedenis van deze sessie leeg en toont de startpagina. Weergave-instellingen blijven. Alles gebeurt alleen in je browser; er wordt niets op een server herstart.',
+      en: 'Switches the virtual screen off and on, clears the screen, the working directory and this session’s history, and shows the home page. Display settings stay. Everything happens in your browser only; nothing on a server is restarted.',
+    },
     examples: ['reboot'],
-    run(ctx) { return err(msg(ctx.lang, 'later', { cmd: 'reboot' })); },
+    run(ctx, args) { return args.length ? tooMany(ctx, this) : { effect: 'reboot', cwd: '', open: { vpath: 'README.md', mode: 'cat' } }; },
+  },
+  {
+    name: 'guru', synopsis: 'guru', pipe: 'none', hidden: true,
+    summary: { nl: '', en: '' }, description: { nl: '', en: '' }, examples: [],
+    run() { return { ...guruResult('guru', 'meditate'), lines: [] }; },
   },
   {
     name: 'ask', synopsis: 'ask <question>', pipe: 'none',
@@ -401,8 +434,18 @@ const DEFS = [
   },
 ];
 
-export const COMMANDS = DEFS;
+/** Commands shown in help, man listings and completion (hidden easter eggs excluded). */
+export const COMMANDS = DEFS.filter((d) => !d.hidden);
+export const ALL_COMMANDS = DEFS;
 export const COMMAND_NAMES = DEFS.map((d) => d.name);
+
+/** Easter egg: the Amiga's Guru Meditation, for attempts to break the read-only terminal. */
+export function guruResult(input, kind) {
+  let h = 0x811c9dc5;
+  for (const ch of input) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+  const head = kind === 'crash' ? '8000000B' : kind === 'meditate' ? '00000000' : '81000005';
+  return { effect: 'guru', guru: `#${head}.${h.toString(16).toUpperCase().padStart(8, '0')}` };
+}
 export const getCommand = (name) => DEFS.find((d) => d.name === name);
 
 /** man page as lines. */

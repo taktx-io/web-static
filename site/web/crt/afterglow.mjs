@@ -1,0 +1,103 @@
+// Phosphor persistence: when the screen changes or scrolls, the old image stays briefly at its old
+// screen position and decays (brief §3.4).
+//
+// Cost is bounded: a snapshot is not a clone of the page but only the text of the visible blocks
+// (at most MAX_ITEMS), with their position and font, drawn as plain positioned text. No images,
+// no ids, no links, nothing focusable; the layer is aria-hidden, inert and pointer-events: none.
+// At most MAX_LAYERS layers exist at once; each removes itself when its animation ends.
+// Scroll trails are sampled at most every SAMPLE_MS while scrolling and nothing runs otherwise.
+
+const MAX_LAYERS = 3;
+const MAX_ITEMS = 160;
+const SAMPLE_MS = 56;
+const SELECTOR = [
+  'h1', 'h2', 'h3', 'p', 'li', 'dt', 'dd', 'pre', 'td', 'th', 'figcaption',
+  '.term-line', '.command-tile > *', '.file > *', '.route > *', '.status-list li > *', '.pager-bar',
+].join(',');
+const STYLE_PROPS = ['fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textAlign', 'paddingLeft', 'paddingTop'];
+
+export function initAfterglow({ screen, output, settings }) {
+  let candidates = null;
+  let lastSample = 0;
+  let previous = null;
+  let idleTimer = 0;
+  let quietUntil = 0;
+
+  const collect = () => {
+    const all = [...output.querySelectorAll(SELECTOR)];
+    const set = new Set(all);
+    // Keep the innermost-but-whole blocks: drop an element if an ancestor is already in the set.
+    candidates = all.filter((el) => { for (let p = el.parentElement; p && p !== output; p = p.parentElement) if (set.has(p)) return false; return true; });
+  };
+
+  function snapshot() {
+    if (!candidates) collect();
+    const box = screen.getBoundingClientRect();
+    const items = [];
+    for (const el of candidates) {
+      if (items.length >= MAX_ITEMS) break;
+      const r = el.getBoundingClientRect();
+      if (r.bottom < box.top || r.top > box.bottom || r.width === 0) continue;
+      const text = el.textContent.replace(/\s+\n/g, '\n');
+      if (!text.trim()) continue;
+      const cs = getComputedStyle(el);
+      const style = {};
+      for (const k of STYLE_PROPS) style[k] = cs[k];
+      style.whiteSpace = el.closest('.term-out, pre') ? 'pre-wrap' : 'normal';
+      items.push({ text, left: r.left - box.left, top: r.top - box.top, width: r.width, style });
+    }
+    return items;
+  }
+
+  function draw(items, cls) {
+    if (!items?.length) return;
+    const layers = screen.querySelectorAll('.afterimage');
+    if (layers.length >= MAX_LAYERS) layers[0].remove();
+    const layer = document.createElement('div');
+    layer.className = `afterimage ${cls}`;
+    layer.setAttribute('aria-hidden', 'true');
+    layer.inert = true;
+    for (const it of items) {
+      const d = document.createElement('div');
+      Object.assign(d.style, it.style, { left: `${it.left}px`, top: `${it.top}px`, width: `${it.width}px` });
+      d.textContent = it.text;
+      layer.append(d);
+    }
+    layer.addEventListener('animationend', () => layer.remove(), { once: true });
+    setTimeout(() => layer.remove(), 1200); // safety net when animations do not run
+    screen.append(layer);
+  }
+
+  const enabled = () => settings.active().persistence && !document.hidden;
+
+  // Screen change: the terminal announces it just before replacing the content.
+  document.addEventListener('terminal:beforechange', () => {
+    if (!enabled()) { candidates = null; return; }
+    draw(snapshot(), 'screen-change');
+    candidates = null;
+    previous = null;
+    quietUntil = performance.now() + 120; // the programmatic scroll to top is part of the change
+  });
+  document.addEventListener('terminal:changed', () => { candidates = null; previous = null; });
+
+  output.addEventListener('scroll', () => {
+    if (!enabled()) return;
+    const now = performance.now();
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => { previous = null; }, 160);
+    if (now < quietUntil) { previous = null; return; }
+    if (!previous) { previous = snapshot(); lastSample = now; return; }
+    if (now - lastSample < SAMPLE_MS) return;
+    // `previous` holds the text where it was at the last sample: draw it there, then resample.
+    draw(previous, 'scroll-trail');
+    previous = snapshot();
+    lastSample = now;
+  }, { passive: true });
+
+  // Before the user scrolls, remember where things are, so the first trail is in the right place.
+  for (const ev of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+    output.addEventListener(ev, () => { if (enabled() && !previous) { previous = snapshot(); lastSample = performance.now(); } }, { passive: true });
+  }
+
+  settings.onChange((a) => { if (!a.persistence) screen.querySelectorAll('.afterimage').forEach((l) => l.remove()); });
+}

@@ -38,3 +38,23 @@ for (const fg of ['text', 'reading', 'meta', 'phosphor', 'frame-label', 'error']
 test('print green on white meets WCAG AA', () => {
   assert.ok(contrast(token('print-green'), '#FFFFFF') >= 4.5);
 });
+
+// Scanlines (crt.css): every other row gets #79FFAA at alpha 0x11 on the screen background, the
+// other rows a #000 overlay at alpha 0x44 × opacity .33. Check essential text on the lightest row.
+const blend = (base, over, alpha) => '#' + [1, 3, 5].map((i) => {
+  const a = parseInt(base.slice(i, i + 2), 16); const b = parseInt(over.slice(i, i + 2), 16);
+  return Math.round(a * (1 - alpha) + b * alpha).toString(16).padStart(2, '0');
+}).join('');
+for (const fg of ['text', 'reading', 'meta', 'phosphor', 'frame-label']) {
+  test(`--${fg} stays AA on the screen with scanlines on`, () => {
+    const tinted = blend(token('screen'), token('phosphor'), 0x11 / 255);
+    const darkRowFg = blend(token(fg), '#000000', (0x44 / 255) * 0.33);
+    const darkRowBg = blend(token('screen'), '#000000', (0x44 / 255) * 0.33);
+    const worst = Math.min(contrast(token(fg), tinted), contrast(darkRowFg, darkRowBg));
+    assert.ok(worst >= 4.5, `${worst.toFixed(2)}:1`);
+  });
+}
+
+test('Guru Meditation red on black meets AA', () => {
+  assert.ok(contrast('#FF1A1A', '#000000') >= 4.5);
+});

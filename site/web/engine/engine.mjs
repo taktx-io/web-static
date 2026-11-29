@@ -2,7 +2,7 @@
 // catalogue give the same result. The UI renders the result; clicks and typed commands both come here.
 
 import { parse, ParseError } from './parse.mjs';
-import { getCommand, line, plain, LIMITS } from './commands.mjs';
+import { getCommand, line, plain, LIMITS, guruResult } from './commands.mjs';
 import { classify } from './router.mjs';
 import { msg } from './messages.mjs';
 
@@ -16,6 +16,10 @@ export function execute(input, session, env) {
   const { lang } = env;
   const route = classify(input);
   if (route.kind === 'empty') return { kind: 'empty' };
+  if (route.kind === 'destructive') {
+    const g = guruResult(route.text, 'destructive');
+    return { kind: 'destructive', ...g, lines: [line({ t: msg(lang, 'readOnly'), c: 'meta' })] };
+  }
   if (route.kind === 'question') {
     return { kind: 'question', effect: 'ask', question: route.text, lines: [line({ t: msg(lang, 'assistantUnavailable'), c: 'meta' })] };
   }
@@ -44,7 +48,7 @@ export function execute(input, session, env) {
       if (!last && def.pipe === 'none') return pipeError(lang, name);
       if (i > 0 && def.pipe !== 'filter' && name !== 'cat') return pipeError(lang, name);
     }
-    const ctx = { vfs: env.vfs, text: env.text, lang, cwd: session.cwd, history: session.history, input: input_, inPipe: stages.length > 1 };
+    const ctx = { vfs: env.vfs, text: env.text, lang, cwd: session.cwd, history: session.history, input: input_, inPipe: stages.length > 1, display: env.display?.() };
     result = def.run(ctx, args);
     if (result.error || last) break;
     input_ = (result.lines ?? []).map(plain);

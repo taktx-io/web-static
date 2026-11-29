@@ -135,11 +135,44 @@ test('man: commands, products, unknown topics', () => {
 });
 
 test('commands for later phases and the assistant answer honestly, without calling anything', () => {
-  for (const c of ['view x.jpg', 'display', 'reboot']) assert.match(text(run(c))[0], /later version/, c);
+  assert.match(text(run('view x.jpg'))[0], /later version/);
   const ask = run('ask What is Flow?');
   assert.equal(ask.effect, 'ask');
   assert.match(text(ask)[0], /not available yet/);
   assert.equal(run('Wat doet TaktX precies?').kind, 'question');
+});
+
+test('display shows and changes settings, validates its arguments', () => {
+  const e = { ...env, display: () => ({ effects: true, scanlines: true, glow: false, cursor: true, persistence: true, reducedMotion: true }) };
+  const shown = text(run('display', session(), e));
+  assert.deepEqual(shown.slice(0, 3), ['effects      on', 'scanlines    on', 'glow         off']);
+  assert.match(shown[shown.length - 1], /reduced motion/);
+  assert.deepEqual(run('display effects off', session(), e).set, { effects: false });
+  assert.equal(run('display effects off', session(), e).effect, 'display');
+  assert.deepEqual(run('display persistence on', session(), e).set, { persistence: true });
+  for (const bad of ['display effects', 'display colour off', 'display effects maybe', 'display a b c']) assert.ok(run(bad, session(), e).error, bad);
+});
+
+test('reboot resets to home', () => {
+  const r = run('reboot', session('products/'));
+  assert.equal(r.effect, 'reboot');
+  assert.equal(r.cwd, '');
+  assert.equal(r.open.vpath, 'README.md');
+  assert.ok(run('reboot now').error);
+});
+
+test('Guru Meditation: destructive attempts and the hidden guru command', () => {
+  for (const c of ['rm -rf /', 'rm about.md', 'sudo ls', 'sudo rm -rf /', 'shutdown -h now', 'halt', 'kill -9 1', 'mkfs.ext4 /dev/sda', 'dd if=/dev/zero of=/dev/sda', ':(){ :|:& };:', 'format c:']) {
+    const r = run(c);
+    assert.equal(r.effect, 'guru', c);
+    assert.match(r.guru, /^#[0-9A-F]{8}\.[0-9A-F]{8}$/, c);
+    assert.match(text(r)[0], /read-only website terminal/, c);
+  }
+  assert.equal(run('rm -rf /').guru, run('rm -rf /').guru, 'deterministic code');
+  assert.equal(run('guru').effect, 'guru');
+  for (const c of ['git status', 'kill', 'remove about.md', 'rmx']) assert.notEqual(run(c).effect, 'guru', c);
+  assert.match(text(run('help | grep guru'))[0], /no matches/, 'guru is not listed in help');
+  assert.match(text(run('man guru'))[0], /No manual entry/);
 });
 
 test('unknown commands and pipeline misuse', () => {

@@ -124,7 +124,7 @@ code, kbd, pre { font-family: var(--mono); }
 .page .status-list > li { display: grid; grid-template-columns: 17ch 16ch minmax(0, 1fr); gap: 14px; max-width: none; margin: 0; padding: 12px 0; border-bottom: 1px solid var(--rule); }
 .page .status-list > li::before { content: none; }
 .status-list .desc { color: var(--reading); }
-.status { display: inline-block; padding: 1px 7px; border: 1px solid var(--rule); color: var(--meta); font-size: 12px; line-height: 1.6; white-space: nowrap; align-self: start; }
+.status { display: inline-block; padding: 1px 7px; border: 1px solid var(--rule); color: var(--meta); font-size: 12px; line-height: 1.6; white-space: nowrap; align-self: start; justify-self: start; }
 .status-realised { color: var(--phosphor); border-color: var(--frame); }
 .project-meta { display: flex; gap: 10px; flex-wrap: wrap; margin: -6px 0 20px; }
 

@@ -7,6 +7,8 @@ navAria: Navigation
 dirAria: Files
 shortcuts: Shortcuts
 langAria: Language
+fx: CRT
+fxTitle: CRT effects on or off (also with display effects off)
 terminal: TERMINAL
 hint: Click a file or type a command
 command: Command
