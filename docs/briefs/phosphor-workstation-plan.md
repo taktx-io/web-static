@@ -100,6 +100,23 @@ links: [{ label, href }]               # external product sites, repos
 
 Each phase: screenshots compared with the prototype, short report, PR from `phosphor-workstation`, stop for review.
 
+## 5a. Easter egg: Guru Meditation (added 2026-11-29, built in phase 3)
+
+The Amiga's crash screen, shown in authentic red on black (the only colour exception on the site),
+with the blinking frame, "Software Failure. Press left mouse button to continue." and a
+"Guru Meditation #…" code. Click, Enter or Escape dismisses it; with `prefers-reduced-motion` or
+`display effects off` the frame does not blink. It is a presentation layer: focusable, announced to
+screen readers as an alert with a plain-language line, never trapping focus. Not listed in `help`,
+not offered by completion, never on the home page.
+
+Triggers, agreed with Eric:
+1. **Destructive commands**: `rm -rf /` and other `rm`, `sudo …`, `format`, `kill -9 1`, `shutdown`,
+   `halt`, `mkfs`, `dd`, and the fork bomb `:(){ :|:& };:`. After dismissal a line explains that this is
+   a read-only website terminal.
+2. **Real crashes**: an unexpected internal error in the terminal script shows a Guru Meditation with a
+   real error code (derived from the error) instead of failing silently; the page stays usable.
+3. **Hidden command** `guru`.
+
 ## 6. Not built in the first pass
 
 - `mode 80x25` easter egg (optional in the brief) — after phase 6 if wanted.
