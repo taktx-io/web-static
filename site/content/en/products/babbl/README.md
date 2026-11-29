@@ -6,7 +6,7 @@ order: 20
 status: prototype
 updated: 2026-11-29
 images:
-  - { src: "/assets/images/babbl.jpg", alt: "Four Babbl devices in fabric covers on a wooden table", width: 1200, height: 600 }
+  - { src: "/assets/images/babbl.jpg", alt: "Concept image: four Babbl devices in fabric covers on a wooden table", width: 1200, height: 600, concept: true }
 links:
   - { label: "babbl.family", href: "https://babbl.family" }
 ---

@@ -33,5 +33,5 @@ More autonomy is not better by definition. An agent that decides more on its own
 realised | TaktX Flow | A distributed BPMN engine on Kafka, open source. | /products/flow/README.md
 realised | GOESB | An open benchmark with reproducible measurements of speech recognition on local hardware. | /products/goesb/README.md
 prototype | Babbl | A prototype of a voice companion for the home, with a waitlist. | /products/babbl/README.md
-in-development | vroemmm | Scooter navigation in development; first test builds in the making. | /products/vroemmm/README.md
+in-review | vroemmm | Scooter navigation, submitted for App Store review. | /products/vroemmm/README.md
 ```

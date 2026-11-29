@@ -137,6 +137,7 @@ code, kbd, pre { font-family: var(--mono); }
 .doc-image { margin: 6px 0 26px; }
 .doc-image img { display: block; width: auto; max-width: min(100%, 720px); max-height: 46vh; object-fit: contain; border: 1px solid var(--rule); }
 .doc-image.portrait img { max-width: 260px; max-height: none; }
+.doc-image figcaption { margin-top: 8px; color: var(--meta); font-size: 12px; }
 
 .plain-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 0; }
 .action { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 15px; border: 1px solid var(--phosphor); background: var(--phosphor); color: var(--void); font-size: 14px; font-weight: 700; }

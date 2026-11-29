@@ -88,7 +88,7 @@ test('VFS manifest and corpus are generated per language', () => {
 
 test('no private or forbidden content leaks into the public output', () => {
   const all = walk(out).filter((f) => /\.(html|json)$/.test(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
-  for (const s of ['Huissen', 'Sinds 1995', 'since 1995', '30+ jaar', 'the-future-group.png']) assert.ok(!all.includes(s), s);
+  for (const s of ['Huissen', 'Sinds 1995', 'since 1995', '30+ jaar', '1972', '06-42', 'eric.hendriks@the-future-group.com', 'medium.com/@eric.hendriks']) assert.ok(!all.includes(s), s);
 });
 
 test('the content loader rejects unknown front-matter fields and unpaired trees', () => {

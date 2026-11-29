@@ -33,5 +33,5 @@ Meer autonomie is niet per definitie beter. Een agent die meer zelf beslist, hee
 realised | TaktX Flow | Een gedistribueerde BPMN-engine op Kafka, open source. | /products/flow/README.md
 realised | GOESB | Een open benchmark met reproduceerbare metingen van spraakherkenning op lokale hardware. | /products/goesb/README.md
 prototype | Babbl | Een prototype van een spraakhulp voor thuis, met wachtlijst. | /products/babbl/README.md
-in-development | vroemmm | Scooternavigatie in ontwikkeling; eerste testversies in de maak. | /products/vroemmm/README.md
+in-review | vroemmm | Scooternavigatie, ingediend voor review in de App Store. | /products/vroemmm/README.md
 ```

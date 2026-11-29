@@ -51,8 +51,13 @@ Playwright is pinned to the browser version installed in the dev container (`@pl
 - The site speaks as TaktX, not in the first person. No age or years of experience on the home page,
   no career timeline, no animated hero illustration.
 - CV data: only what Eric has approved for publication. Private source material never enters the repo.
-- The Future Group: text link only; no logo until Eric confirms the right to use it.
-- vroemmm and Terra Formata have no public domain: no external link.
+- The Future Group: Eric confirmed the logo may be used (2026-11-29); show it monochrome, never as co-branding.
+- vroemmm: submitted for App Store review, website live; link it only once Eric gives the exact URL.
+  Terra Formata has no public domain: no external link.
+- No link to the Medium profile; published Medium/LinkedIn articles are imported as Insights pages.
+- Concept images (e.g. Babbl) carry `concept: true` and a visible "concept image" caption.
+- CV: never publish birth date, home town, phone or private e-mail. Defence assignments get a general
+  one-line description only (no system names, sites or programmes). The source CVs are never committed.
 
 ## Design rules
 

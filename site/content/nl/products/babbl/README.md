@@ -6,7 +6,7 @@ order: 20
 status: prototype
 updated: 2026-11-29
 images:
-  - { src: "/assets/images/babbl.jpg", alt: "Vier Babbl-apparaten in stoffen hoezen op een houten tafel", width: 1200, height: 600 }
+  - { src: "/assets/images/babbl.jpg", alt: "Conceptbeeld: vier Babbl-apparaten in stoffen hoezen op een houten tafel", width: 1200, height: 600, concept: true }
 links:
   - { label: "babbl.family", href: "https://babbl.family" }
 ---

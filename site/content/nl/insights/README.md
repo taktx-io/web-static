@@ -12,4 +12,4 @@ updated: 2026-11-29
 
 Artikelen, architectuurnotities en lessen uit de praktijk van AI-native engineering.
 
-Er staan hier nog geen artikelen. Eric schrijft af en toe over zijn werk op [Medium](https://medium.com/@eric.hendriks); geselecteerde artikelen krijgen hier later een eigen pagina.
+Hier komen de gepubliceerde artikelen van Eric Hendriks, elk met een eigen pagina en een link naar het origineel. De eerste worden binnenkort toegevoegd.

@@ -55,9 +55,10 @@ function listing(site, dirVpath) {
   return rows.length ? `<nav class="directory" aria-label="${e(tildePath(dirVpath))}">${rows.join('')}</nav>` : '';
 }
 
-function figures(doc) {
+function figures(doc, strings) {
   return (doc.meta.images ?? []).map((img) => `<figure class="doc-image${img.height > img.width ? ' portrait' : ''}">`
     + `<img src="${e(img.src)}" alt="${e(img.alt)}" width="${img.width}" height="${img.height}" loading="lazy" decoding="async">`
+    + (img.concept ? `<figcaption>${e(strings.conceptImage)}</figcaption>` : '')
     + `</figure>`).join('');
 }
 
@@ -114,7 +115,7 @@ export function renderPage(site, doc) {
     : `<a href="${vpathToUrl(doc.path, l)}" lang="${l}" hreflang="${l}" data-lang-switch>${l.toUpperCase()}</a>`).join('<span aria-hidden="true">/</span>')}</nav>`;
 
   let article = doc.html;
-  const figs = figures(doc);
+  const figs = figures(doc, strings);
   if (figs) article = article.replace(/(<p class="lead">[\s\S]*?<\/p>\n)/, `$1${figs}`);
   const metaRow = doc.meta.status
     ? `<p class="project-meta"><span class="status status-${doc.meta.status}">${e(strings.statusLabels[doc.meta.status])}</span></p>` : '';

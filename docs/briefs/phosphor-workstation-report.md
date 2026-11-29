@@ -102,26 +102,40 @@ Removed: `site/template.html`, `site/i18n/*.json`, `site/site.css`, `site/public
 - Headline letter-spacing is less tight (−0.045 em instead of −0.075 em) because IBM Plex Mono is wider
   than the system fonts the prototype was tuned on.
 
+## Decisions taken (2026-11-29)
+
+| Point | Decision |
+|---|---|
+| CV source | Eric supplied his current CV (Feb 2026) and a 2017/2019 CV with earlier assignments, outside the repo. Only approved fields will be published; birth date, town, phone and private e-mail never. |
+| Earlier assignments | Published for completeness and as assistant knowledge, low on the CV page. |
+| Defence assignments | General only: organisation, role, period and a one-line domain description. No system names, sites or programmes. |
+| Education and training | HBO degree, Java certifications, process certifications (Prince2, Scrum Master, ITIL, ASL) and courses may be published. |
+| The Future Group logo | Allowed; shown monochrome. |
+| Vector logo | None exists; the recoloured PNG variants stay. |
+| `/about`, `/contact` | Company pages. |
+| URL slugs | English in both languages. |
+| Babbl image | Concept render; labelled as such (done). |
+| vroemmm | Submitted for App Store review, website live (status updated). |
+| Contact location | "Nederland" only. |
+| Medium | No profile link (removed); all Medium and LinkedIn posts to be imported as Insights pages. |
+| Server location | A German Hetzner location (Falkenstein or Nuremberg). |
+
 ## Open points for Eric
 
-1. The approved CV (source file), so the CV section can go beyond what the old site already published.
-2. Is there a vector original of the TaktX logo? The variants are recoloured from the 1503×630 PNG.
-3. May The Future Group logo be used? For now a text link only.
-4. Mistral model and spending limits (proposal comes with phase 5).
-5. Server: CX23 availability/price at order time and location (Falkenstein, Nuremberg or Helsinki).
-6. DNS cutover date.
-7. Status and links of each product. Current wording: Flow realised (open source), GOESB realised
-   (public benchmark), Babbl prototype with waitlist, Terra Formata in the making by invitation, vroemmm
-   in development with no public site. Also confirm that vroemmm is "developed with agents under human
-   direction" — the brief lists it as an AI-native development example.
-8. Town on the contact page: left out ("Nederland") unless confirmed.
-9. Which Insights articles (Medium) are published and approved for import. The index is empty for now
-   and links to the Medium profile.
-10. OK that `/about` and `/contact` are now company pages instead of redirects to `/flow/about` and
-    `/flow/contact`?
-11. English URL slugs in both languages, or Dutch slugs for the Dutch site?
-12. Factual review of the new expertise and engineering texts.
-13. Is the Babbl image a photo of real devices or a concept render? The brief asks to label concept
-    images as such.
-14. The Medium profile `medium.com/@eric.hendriks` is linked from About and Insights, as on the old site;
-    confirm it should stay.
+1. CV, Enexis: start month, and whether Rabobank ended the month before. Role is Business Process
+   Automation engineer (Flowable, TypeScript), per Eric.
+2. CV, detail level for recent assignments: may internal system names and figures appear publicly
+   (Rabobank's ~30 % time-to-market, Alliander's Grid Contingency Manager / Autonomous Grid Manager /
+   GaaS, Politie's AVR, NS's Donna, KvK's HRIP, RIGD-LOXIA's railCloud)?
+3. CV, conflicting dates: NS is "February 2018 – present" in the 2026 CV while Google starts June 2020
+   (old site: 2018–2020); Vitatron is 1997–2000 in the 2026 CV but 1997–1999 plus ICT Automatisering
+   1999–2001 in the 2019 CV; the old site mentions "Koninklijke Landmacht", the CVs list C2SC (which
+   worked for the Army).
+4. vroemmm: the website URL, and whether it is developed with agents under human direction.
+5. Insights: Medium articles can be fetched from the public profile; LinkedIn posts need an export from
+   Eric (LinkedIn is not readable without a login).
+6. Mistral model and spending limits (proposal comes with phase 5).
+7. DNS cutover date.
+8. Status and links of the other products (Flow realised, GOESB realised, Babbl prototype with waitlist,
+   Terra Formata by invitation).
+9. Factual review of the new expertise and engineering texts.

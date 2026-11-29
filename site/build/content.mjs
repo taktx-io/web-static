@@ -12,7 +12,7 @@ const FIELDS = {
   listing: 'boolean', status: 'string', updated: 'date', images: 'array', links: 'array',
 };
 const REQUIRED = ['title', 'label', 'description', 'updated'];
-const STATUSES = ['realised', 'prototype', 'in-development'];
+const STATUSES = ['realised', 'in-review', 'prototype', 'in-development'];
 
 function walk(dir) {
   const out = [];

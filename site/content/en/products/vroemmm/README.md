@@ -3,7 +3,7 @@ title: vroemmm
 label: vroemmm
 description: Navigation for mopeds and scooters, with routes that fit your licence plate.
 order: 30
-status: in-development
+status: in-review
 updated: 2026-11-29
 images:
   - { src: "/assets/images/vroemmm-app.jpg", alt: "vroemmm screenshot: 3D map with route, next turn and speed 25 km/h", width: 245, height: 470 }
@@ -15,7 +15,7 @@ The route your licence plate is allowed to take.
 
 Navigation for mopeds and scooters. Routes that fit your licence plate, a 3D map with your live speed on screen, and simply nice to look at. Built on a fully European stack, without Big Tech.
 
-Status: in development for iOS and Android. First test builds in the making. There is no public website yet.
+Status: submitted for App Store review. The website is live.
 
 ## Engineering
 

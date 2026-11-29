@@ -22,7 +22,8 @@ footerName: independent engineering studio
 founder: Eric Hendriks
 founderRole: Oprichter en engineer
 consultancyVia: Consultancy via
-statusLabels: { realised: gerealiseerd, prototype: prototype, in-development: in ontwikkeling }
+statusLabels: { realised: gerealiseerd, in-review: in App Store-review, prototype: prototype, in-development: in ontwikkeling }
 dirType: map
+conceptImage: Conceptbeeld, geen foto van een bestaand product.
 links: Links
 notFoundTitle: Deze pagina bestaat niet (meer).
