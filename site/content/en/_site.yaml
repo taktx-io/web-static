@@ -1,0 +1,28 @@
+# Interface strings for the English site. Not part of the virtual file system (leading underscore).
+locale: en_GB
+langName: English
+skip: Skip to content
+home: TaktX home page
+navAria: Navigation
+dirAria: Files
+shortcuts: Shortcuts
+langAria: Language
+terminal: TERMINAL
+hint: Click a file or type a command
+command: Command
+inputAria: Enter a command
+enter: Enter
+enterAria: Run command
+status: Type help or use the clickable navigation.
+history: history
+notSupported: "Not available in this preview yet: {cmd}. Try cat, ls, cd, whoami, contact or help."
+notFound: "Not found: {path}"
+identity: Different tools. Same curiosity.
+footerName: independent engineering studio
+founder: Eric Hendriks
+founderRole: Founder and engineer
+consultancyVia: Consultancy via
+statusLabels: { realised: realised, prototype: prototype, in-development: in development }
+dirType: dir
+links: Links
+notFoundTitle: This page does not exist.

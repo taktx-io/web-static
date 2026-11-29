@@ -1,0 +1,28 @@
+# Interface strings for the Dutch site. Not part of the virtual file system (leading underscore).
+locale: nl_NL
+langName: Nederlands
+skip: Direct naar inhoud
+home: TaktX startpagina
+navAria: Navigatie
+dirAria: Bestanden
+shortcuts: Shortcuts
+langAria: Taal
+terminal: TERMINAL
+hint: Klik op een bestand of typ een commando
+command: Command
+inputAria: Voer een commando in
+enter: Enter
+enterAria: Voer commando uit
+status: Typ help of gebruik de klikbare navigatie.
+history: history
+notSupported: "Nog niet beschikbaar in deze preview: {cmd}. Probeer cat, ls, cd, whoami, contact of help."
+notFound: "Niet gevonden: {path}"
+identity: Different tools. Same curiosity.
+footerName: independent engineering studio
+founder: Eric Hendriks
+founderRole: Oprichter en engineer
+consultancyVia: Consultancy via
+statusLabels: { realised: gerealiseerd, prototype: prototype, in-development: in ontwikkeling }
+dirType: map
+links: Links
+notFoundTitle: Deze pagina bestaat niet (meer).

@@ -1,60 +1,106 @@
 #!/usr/bin/env node
-// Renders site/template.html with site/i18n/<lang>.json into dist/site/.
-//   {{a.b}}            escaped text
-//   {{{a.b}}}          raw HTML
-//   {{#each a.b}}…{{/each}}   loop; inside, {{.}} is the item, {{key}} a field of it
-//   {{#nl}}…{{/nl}}    only when lang === "nl" (same for any lang code)
-// Deliberately tiny: no dependencies, no logic in the template beyond this.
+// Builds the TaktX company site into dist/site/:
+//   one pre-rendered HTML page per document and language (site/content/<lang>/…),
+//   the virtual file system manifests (assets/vfs.<lang>.json) the terminal browses,
+//   the search/assistant corpus (assets/corpus.<lang>.json),
+//   sitemap.xml, robots.txt, 404.html, the stylesheet and the terminal script.
+// See CLAUDE.md for the module layout.
 
-import { readFileSync, writeFileSync, mkdirSync, cpSync, readdirSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build as esbuild } from 'esbuild';
+import { LANGS, DEFAULT_LANG, SITE_ORIGIN, vpathToUrl } from './lib/routes.mjs';
+import { Vfs } from './lib/vfs.mjs';
+import { loadContent } from './build/content.mjs';
+import { renderMarkdown } from './build/markdown.mjs';
+import { renderPage } from './build/render.mjs';
+import { renderNotFound } from './build/notfound.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const out = join(here, '..', 'dist', 'site');
-const template = readFileSync(join(here, 'template.html'), 'utf8');
+const root = join(here, '..');
+const out = process.env.SITE_OUT ?? join(root, 'dist', 'site');
 
-const escape = (s) => String(s)
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export async function buildSite({ outDir = out, log = console.log } = {}) {
+  const content = loadContent(join(here, 'content'));
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(join(outDir, 'assets'), { recursive: true });
+  cpSync(join(here, 'assets'), join(outDir, 'assets'), { recursive: true });
+  cpSync(join(here, 'public'), outDir, { recursive: true });
 
-const get = (ctx, path) => {
-  if (path === '.') return ctx.stack[ctx.stack.length - 1];
-  for (let i = ctx.stack.length - 1; i >= 0; i--) {
-    const scope = ctx.stack[i];
-    if (scope && typeof scope === 'object') {
-      const v = path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), scope);
-      if (v !== undefined) return v;
+  // Stylesheet: tokens first, then the shell. Plain concatenation, no preprocessor.
+  const css = ['brand/tokens.css', 'web/fonts.css', 'web/shell.css']
+    .map((f) => `/* ${f} */\n` + readFileSync(join(here, f), 'utf8')).join('\n');
+  writeFileSync(join(outDir, 'assets', 'site.css'), css);
+
+  // Terminal script.
+  await esbuild({
+    entryPoints: [join(here, 'web', 'main.mjs')],
+    bundle: true, minify: true, format: 'esm', target: ['es2022'],
+    outfile: join(outDir, 'assets', 'terminal.js'), legalComments: 'none', logLevel: 'warning',
+  });
+  const js = readFileSync(join(outDir, 'assets', 'terminal.js'));
+  const version = createHash('sha256').update(css).update(js).digest('hex').slice(0, 10);
+
+  const sitemap = [];
+  const pages = [];
+  for (const lang of LANGS) {
+    const { strings, docs } = content.langs[lang];
+
+    // Manifest first (links and listings are validated against it), then render.
+    const manifest = { lang, docs: [...docs.values()].map((d) => ({
+      path: d.path, title: d.meta.title, label: d.meta.label, description: d.meta.description,
+      url: vpathToUrl(d.path, lang), updated: d.meta.updated, order: d.meta.order ?? 100,
+      nav: d.meta.nav ?? false, status: d.meta.status, size: 0,
+    })) };
+    const vfs = new Vfs(manifest);
+    const corpus = [];
+    for (const d of docs.values()) {
+      const { html, text } = renderMarkdown(d.body, { vpath: d.path, lang, vfs, strings });
+      d.html = html;
+      d.text = text;
+      vfs.get(d.path).size = Buffer.byteLength(text, 'utf8');
+      corpus.push({ path: d.path, url: vpathToUrl(d.path, lang), title: d.meta.title, updated: d.meta.updated, text });
+    }
+    writeFileSync(join(outDir, 'assets', `vfs.${lang}.json`), JSON.stringify(manifest));
+    writeFileSync(join(outDir, 'assets', `corpus.${lang}.json`), JSON.stringify({ lang, docs: corpus }));
+
+    const site = { lang, strings, vfs };
+    for (const d of docs.values()) {
+      const url = vpathToUrl(d.path, lang);
+      const html = renderPage(site, d).replaceAll('{{ASSET_VERSION}}', version);
+      const target = join(outDir, url, 'index.html');
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, html);
+      pages.push(url);
+      if (lang === DEFAULT_LANG) sitemap.push(d);
     }
   }
-  throw new Error(`Missing key: ${path}`);
-};
 
-function render(src, ctx) {
-  // language blocks
-  src = src.replace(/\{\{#([a-z]{2})\}\}([\s\S]*?)\{\{\/\1\}\}/g, (_, code, body) =>
-    ctx.lang === code ? body : '');
-  // loops
-  src = src.replace(/\{\{#each ([\w.]+)\}\}([\s\S]*?)\{\{\/each\}\}/g, (_, path, body) => {
-    const list = get(ctx, path);
-    return list.map((item) => render(body, { ...ctx, stack: [...ctx.stack, item] })).join('');
-  });
-  // raw then escaped
-  src = src.replace(/\{\{\{([\w.]+)\}\}\}/g, (_, path) => String(get(ctx, path)));
-  src = src.replace(/\{\{([\w.]+)\}\}/g, (_, path) => escape(get(ctx, path)));
-  return src;
+  // sitemap.xml: every document with its language alternates, then the /flow/ product site.
+  const alt = (path) => LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${SITE_ORIGIN}${vpathToUrl(path, l)}"/>`).join('');
+  const urls = sitemap.flatMap((d) => LANGS.map((l) =>
+    `  <url><loc>${SITE_ORIGIN}${vpathToUrl(d.path, l)}</loc><lastmod>${d.meta.updated}</lastmod>${alt(d.path)}</url>`));
+  const flow = readFileSync(join(here, 'sitemap-flow.txt'), 'utf8').split('\n')
+    .filter((l) => l.trim() && !l.startsWith('#')).map((l) => {
+      const [path, freq, prio] = l.trim().split(/\s+/);
+      return `  <url><loc>${SITE_ORIGIN}${path}</loc><changefreq>${freq}</changefreq><priority>${prio}</priority></url>`;
+    });
+  writeFileSync(join(outDir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${[...urls, ...flow].join('\n')}
+</urlset>
+`);
+
+  const redirects = JSON.parse(readFileSync(join(root, 'tools', 'redirects.json'), 'utf8'));
+  writeFileSync(join(outDir, '404.html'),
+    renderNotFound({ redirects, strings: content.langs, version }));
+
+  log(`site: ${pages.length} pages (${LANGS.join(', ')}) → ${outDir}`);
+  return { pages, outDir };
 }
 
-mkdirSync(out, { recursive: true });
-cpSync(join(here, 'assets'), join(out, 'assets'), { recursive: true });
-cpSync(join(here, 'site.css'), join(out, 'site.css'));
-
-const year = String(new Date().getFullYear());
-for (const file of readdirSync(join(here, 'i18n'))) {
-  const strings = JSON.parse(readFileSync(join(here, 'i18n', file), 'utf8'));
-  strings.footer.copyright = strings.footer.copyright.replace('{year}', year);
-  const html = render(template, { lang: strings.lang, stack: [strings] });
-  const target = join(out, strings.path.replace(/^\//, ''), 'index.html');
-  mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, html);
-  console.log(`site: ${strings.path} → ${target}`);
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  buildSite().catch((err) => { console.error(`site build failed: ${err.message}`); process.exit(1); });
 }

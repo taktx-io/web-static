@@ -1,0 +1,9 @@
+{
+  "_comment": "Old URLs. Used by site/build to write 404.html (GitHub Pages) and by deploy/Caddyfile (real 301s). Paths match exactly or as a prefix followed by '/'.",
+  "toFlowHome": ["/pricing", "/beta", "/qr"],
+  "prefixWithFlow": ["/features", "/documentation", "/decisions", "/why-taktx", "/case-studies", "/privacy", "/terms", "/cookies", "/license", "/blog"],
+  "nowCompanyPages": {
+    "_comment": "Used to redirect to /flow/…; since the Phosphor Workstation these are real company pages.",
+    "paths": ["/about", "/contact"]
+  }
+}

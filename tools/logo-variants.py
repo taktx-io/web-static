@@ -10,7 +10,7 @@ Source: src/assets/images/taktx-logo-transparent.png (1503x630, white letters, c
   white  everything #FFFFFF                           (single-colour on dark)
 
 Run:  python3 tools/logo-variants.py      (needs Pillow)
-Output goes to site/assets/brand/. The results are committed; this script is the recipe.
+Output goes to site/assets/brand/, plus og-image.png (1200x630 link preview). The results are committed; this script is the recipe.
 """
 from pathlib import Path
 from PIL import Image
@@ -66,6 +66,12 @@ def main():
                 path = OUT / f'taktx-logo-{name}-{width}.png'
             target.save(path, optimize=True)
             print(path.relative_to(ROOT), target.size)
+        if name == 'dark':
+            og = Image.new('RGBA', (1200, 630), (0x08, 0x0E, 0x0B, 255))
+            mark = img.resize((720, round(720 * img.height / img.width)), Image.LANCZOS)
+            og.alpha_composite(mark, ((1200 - mark.width) // 2, (630 - mark.height) // 2))
+            og.convert('RGB').save(OUT / 'og-image.png', optimize=True)
+            print('site/assets/brand/og-image.png', og.size)
 
 
 if __name__ == '__main__':
