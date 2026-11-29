@@ -47,7 +47,7 @@ It is Dutch only and has no English version, no mobile keyboard handling and no 
 - `site/` is the company home at `/` (Dutch) and `/en/` (English). It is plain HTML with no framework: `site/template.html` is rendered with `site/i18n/nl.json` and `site/i18n/en.json` by `site/build.mjs`, a dependency-free Node script, and styled by `site/site.css`. This is what you are replacing.
 - `src/` is the Angular 19 product site for TaktX Flow, served under `/flow/`. Do not restyle or restructure it. Its routes and its redirects for old URLs must keep working.
 - `npm run build` runs `build:site`, `build:flow` and `build:compose` and produces `dist/pages/`. `npm run build:site` builds only the company home and is fast.
-- Hosting is GitHub Pages with the custom domain taktx.io (`site/public/CNAME`). **Every push to `main` deploys to production.**
+- Hosting today is GitHub Pages with the custom domain taktx.io (`site/public/CNAME`). **Every push to `main` deploys to production.**
 - The current home page has good content to reuse in `site/i18n/*.json`: five product tiles (TaktX Flow, GOESB, Babbl, Terra Formata, vroemmm), the consulting text, the list of recent assignments, the about text, and a notice for visitors looking for the old BPMN platform. Product images are in `site/assets/images/`.
 - There is no `CLAUDE.md`, no `docs/` folder and no test setup for `site/` yet.
 
@@ -55,8 +55,8 @@ It is Dutch only and has no English version, no mobile keyboard handling and no 
 
 These are places where the brief asks for something the current setup does not provide. Handle them as described.
 
-1. **Hosting is static.** GitHub Pages cannot run the server-side AI endpoint the brief requires. Build the AI service as a separate, self-contained deployable in this repo (for example `assistant/`), with a provider adapter, the public corpus, rate and cost limits, and streaming. The site reads the endpoint URL from build-time configuration. With no endpoint configured, the prompt shows an honest "assistant not available" state and everything else works. Do not deploy the service and do not choose a hosting provider or model vendor yourself; list both as open decisions. Eric self-hosts on Hetzner and prefers European infrastructure, so design for a small container that can run there.
-2. **Every document needs a real URL.** The brief asks for indexable, deep-linkable routes that also read without JavaScript. Extend the existing static build so that each virtual file becomes a pre-rendered HTML page per language, and the terminal shell enhances that page in the browser. Keep `/` and `/en/` as the language roots. Do not introduce a hash-only router. Do not bring in a large framework for this unless you can show the current build approach cannot do it; explain the choice in your plan.
+1. **Hosting moves to one small Hetzner server.** Eric has decided that the whole of taktx.io (the company home, `/flow/` and the assistant) will run on a single cheap Hetzner Cloud server, replacing GitHub Pages. See "Hosting" below. The assistant is a small server-side service on that same machine, with a provider adapter, the public corpus, rate and cost limits, and streaming. The model provider is not chosen yet: build against the adapter, and with no provider configured the prompt shows an honest "assistant not available" state while everything else works.
+2. **Every document needs a real URL.** The brief asks for indexable, deep-linkable routes that also read without JavaScript. Extend the existing static build so that each virtual file becomes a pre-rendered HTML page per language, and the terminal shell enhances that page in the browser. Keep `/` and `/en/` as the language roots. Do not introduce a hash-only router. The output stays static files that the proxy serves. Do not bring in a large framework for this unless you can show the current build approach cannot do it; explain the choice in your plan.
 3. **One source of truth for content.** Move content into version-controlled documents with metadata, one tree per language (for example `site/content/nl/...` and `site/content/en/...`). Generate everything else from them: the pages, the virtual file system the terminal browses, the search index and the assistant's corpus. Migrate the reusable text out of `site/i18n/*.json` instead of rewriting it from scratch.
 4. **The logo exists only as PNG.** There is no vector source. `site/assets/images/taktx-logo-dark.png` (600×251) has dark lettering; `src/assets/images/taktx-logo-transparent.png` (1503×630) has light lettering. The chevrons in these files are `#00CFFF`. Produce the variants the brief lists from the largest PNG by recolouring only the chevrons, and keep the geometry untouched. Ask Eric whether a vector original exists; do not redraw the logo.
 5. **Fonts are self-hosted.** No requests to outside font services. IBM Plex Mono is already in `site/assets/fonts/` under the OFL. Use it, or bundle one other free monospace family, and say which and why.
@@ -64,6 +64,19 @@ These are places where the brief asks for something the current setup does not p
 7. **Product claims.** Use only what is already public on the current site, on the linked product sites, or supplied by Eric. vroemmm has no public domain yet, so it gets no external link.
 8. **The CV is not in this repository.** Build the structure, the public allowlist and the pages. Seed it only with what the current site already publishes: client, period and role for the recent assignments, and the names of earlier clients. Mark everything else as waiting for Eric's approved CV. Never fill gaps from assumptions.
 9. **Rejected earlier, do not bring back:** an animated hero illustration, a career timeline on the home page, and any light green text on a light background. On light backgrounds green text is `#17663A` or darker.
+
+## Hosting
+
+Target: one low-cost Hetzner Cloud server in an EU location, running everything in containers.
+
+- **Shape.** A reverse proxy that terminates TLS with automatic certificates and serves the pre-rendered site as static files, plus the assistant service behind it on the same origin (for example under `/api/assistant`), so the browser needs no cross-origin setup. Keep it to what a server with 2 vCPU and 4 GB of memory runs comfortably; say so if your design needs more.
+- **The site stays static.** Pages are still built ahead of time and served as files. The site and the terminal must keep working when the assistant container is stopped.
+- **Parity with GitHub Pages.** Reproduce what Pages does today: the `/flow/` Angular app with its fallback for client-side routes (Pages uses `404.html`), the redirects for the old URLs, the `www` and apex handling, sensible cache headers, compression and security headers.
+- **Deliver in the repo:** the container definitions, a compose file, the proxy configuration, an example environment file without secrets, a deploy workflow that only runs when triggered by hand, and a runbook in `docs/` covering first-time server setup, deploy, rollback, logs, backups and certificate renewal.
+- **Do not touch production.** Do not create servers, change DNS, add repository secrets or remove the GitHub Pages workflow. The existing Pages deploy on `main` keeps working unchanged until Eric does the cutover himself. Describe the cutover as a checklist in the runbook: bring the server up, verify it on a temporary hostname, switch DNS, then retire Pages.
+- **Privacy.** Keep access logs minimal and short-lived, and say in the runbook what is logged and for how long. No third-party analytics, fonts or scripts.
+
+Verify the setup locally by running the compose stack and testing the site, `/flow/`, the old-URL redirects and the assistant with the mock provider against it.
 
 ## How to work
 
@@ -91,8 +104,8 @@ Scanlines, bloom, the block cursor, phosphor afterglow on screen change, scroll 
 **Phase 4: product documents and images.**
 A document per product with the monochrome image renderer and the colour view. External product sites stay untouched.
 
-**Phase 5: assistant.**
-The routing rule between commands and questions. The assistant service with the provider adapter and a clearly labelled mock provider for development and tests only. Retrieval over the public corpus, streaming with cancel, source links, the small set of validated site actions. The evaluation set from the brief's section 7.4. Documentation for configuring a real provider.
+**Phase 5: assistant and hosting.**
+The container setup, proxy configuration, manual deploy workflow and runbook from the "Hosting" section. The routing rule between commands and questions. The assistant service with the provider adapter and a clearly labelled mock provider for development and tests only. Retrieval over the public corpus, streaming with cancel, source links, the small set of validated site actions. The evaluation set from the brief's section 7.4. Documentation for configuring a real provider.
 
 **Phase 6: CV, verification and polish.**
 The CV structure and pages with the seeded public data. The full checklist in the brief's section 8 ("Uitvoer en verificatie"), items 1 to 11, checked one by one in the browser at desktop, laptop and narrow mobile widths. Accessibility and contrast checks with the effects on. Print styles.
@@ -108,6 +121,6 @@ The brand assets outside the site (brief section 9) are a later step. Deliver on
 
 ## What to hand back at the end
 
-An implementation report in `docs/briefs/phosphor-workstation-report.md` with: what was built, what was tested and how, the files and routes that changed, how content, CV and the assistant are maintained and configured, and the list of points Eric still has to confirm. That list includes at least: the approved CV, a vector logo if one exists, use of The Future Group logo, the assistant's hosting and model provider, the status and links of each product, whether the town appears on the contact page, and which Insights articles are published and approved.
+An implementation report in `docs/briefs/phosphor-workstation-report.md` with: what was built, what was tested and how, the files and routes that changed, how content, CV and the assistant are maintained and configured, and the list of points Eric still has to confirm. That list includes at least: the approved CV, a vector logo if one exists, use of The Future Group logo, the assistant's model provider, the server size and location, the DNS cutover date, the status and links of each product, whether the town appears on the contact page, and which Insights articles are published and approved.
 
 Begin by reading the brief and the repository, then write the plan and stop.
