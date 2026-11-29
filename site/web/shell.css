@@ -228,6 +228,14 @@ body.notfound .page { max-width: 640px; }
   .prompt-hint .keyhint { display: none; }
   .footer { padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); font-size: 10px; }
 }
+@media (max-height: 820px) and (min-width: 701px) {
+  .side-foot { display: none; }
+  .side-link { padding-block: 6px; }
+  .side-section { margin-top: 16px; }
+}
+@media (max-height: 640px) and (min-width: 701px) {
+  .side-link small { display: none; }
+}
 @media (max-height: 510px) and (min-width: 701px) {
   .top { min-height: 45px; padding-block: 4px; }
   .wordmark img { width: 90px; }
