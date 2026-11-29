@@ -119,23 +119,17 @@ Removed: `site/template.html`, `site/i18n/*.json`, `site/site.css`, `site/public
 | Contact location | "Nederland" only. |
 | Medium | No profile link (removed); all Medium and LinkedIn posts to be imported as Insights pages. |
 | Server location | A German Hetzner location (Falkenstein or Nuremberg). |
+| vroemmm website | https://www.vroemmm.com, linked from the product page (done). "Developed with agents" stays; the brief lists vroemmm as AI-native development evidence. |
+| Enexis / Rabobank | Enexis from March 2026, Business Process Automation engineer (Flowable, TypeScript); Rabobank January 2025 – February 2026 (CV table updated). |
+| Assignment detail | Generic: no internal system or programme names, and no client figures (so the ~30 % time-to-market figure stays out too). |
+| Dates | NS February 2018 – 2020, ended before Google (June 2020). Vitatron 1997–2000, ICT Automatisering 2000–2001. |
+| LinkedIn posts | Eric sends an archive export. |
 
 ## Open points for Eric
 
-1. CV, Enexis: start month, and whether Rabobank ended the month before. Role is Business Process
-   Automation engineer (Flowable, TypeScript), per Eric.
-2. CV, detail level for recent assignments: may internal system names and figures appear publicly
-   (Rabobank's ~30 % time-to-market, Alliander's Grid Contingency Manager / Autonomous Grid Manager /
-   GaaS, Politie's AVR, NS's Donna, KvK's HRIP, RIGD-LOXIA's railCloud)?
-3. CV, conflicting dates: NS is "February 2018 – present" in the 2026 CV while Google starts June 2020
-   (old site: 2018–2020); Vitatron is 1997–2000 in the 2026 CV but 1997–1999 plus ICT Automatisering
-   1999–2001 in the 2019 CV; the old site mentions "Koninklijke Landmacht", the CVs list C2SC (which
-   worked for the Army).
-4. vroemmm: the website URL, and whether it is developed with agents under human direction.
-5. Insights: Medium articles can be fetched from the public profile; LinkedIn posts need an export from
-   Eric (LinkedIn is not readable without a login).
-6. Mistral model and spending limits (proposal comes with phase 5).
-7. DNS cutover date.
-8. Status and links of the other products (Flow realised, GOESB realised, Babbl prototype with waitlist,
+1. LinkedIn archive export for the Insights import.
+2. Mistral model and spending limits (proposal comes with phase 5).
+3. DNS cutover date.
+4. Status and links of the other products (Flow realised, GOESB realised, Babbl prototype with waitlist,
    Terra Formata by invitation).
-9. Factual review of the new expertise and engineering texts.
+5. Factual review of the new expertise and engineering texts.

@@ -11,19 +11,19 @@ updated: 2026-11-29
 
 Eric Hendriks, oprichter van TaktX. Softwarearchitect en engineer met een achtergrond in Java- en backendengineering, BPMN en procesorkestratie, event-driven architectuur en DevOps; tegenwoordig met de nadruk op agentic AI, AI-native development en productengineering.
 
-> Het volledige, goedgekeurde CV volgt. Hieronder staat alleen wat al eerder publiek is gemaakt.
+> Het uitgebreide CV, met eerdere opdrachten, opleiding en certificeringen, volgt binnenkort.
 
 ## Recente opdrachten
 
 | Periode | Opdrachtgever | Rol |
 |---|---|---|
-| 2026 – nu | Enexis | BPMN / process orchestration engineer |
-| 2025 – 2026 | Rabobank | Principal Java & BPMN engineer |
-| 2022 – 2025 | Alliander | Senior DevOps engineer |
-| 2021 – 2022 | Politie Nederland | Senior Java developer |
-| 2020 – 2021 | Google | Mainframe naar Java op GCP |
-| 2018 – 2020 | Nederlandse Spoorwegen | Java developer |
-| 2014 – 2018 | Kamer van Koophandel | Java developer |
+| mrt 2026 – nu | Enexis | Business process automation engineer |
+| jan 2025 – feb 2026 | Rabobank | Java & BPMN principal engineer |
+| sep 2022 – dec 2024 | Alliander | Senior DevOps engineer |
+| sep 2021 – aug 2022 | Politie Nederland | Senior Java developer |
+| jun 2020 – aug 2021 | Google | Senior Java developer |
+| feb 2018 – 2020 | Nederlandse Spoorwegen | Senior Java developer |
+| jun 2014 – jan 2018 | Kamer van Koophandel | Senior Java developer / DevOps engineer |
 
 Eerder onder meer Thales, Koninklijke Landmacht en Luchtmacht, NATO NC3A, NXP en Ericsson.
 
