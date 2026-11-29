@@ -1,0 +1,353 @@
+// Terminal UI: connects the pre-rendered page to the engine.
+// - Typing a command and clicking a link go through the same run() and the same engine.
+// - Documents are the pre-rendered pages themselves, fetched and swapped in; the URL follows with
+//   history.pushState, so back/forward, reload, deep links and new tabs all work.
+// - Nothing here talks to a server except fetching the site's own static files.
+
+import { Vfs } from '../../lib/vfs.mjs';
+import { tildePath, vpathToUrl, dirOf, baseName, urlToVpath, isDir } from '../../lib/routes.mjs';
+import { execute, commandForVpath } from '../engine/engine.mjs';
+import { complete } from '../engine/complete.mjs';
+import { msg } from '../engine/messages.mjs';
+
+const HISTORY_KEY = 'taktx.history';
+const HISTORY_MAX = 100;
+const MAX_BLOCKS = 40;
+
+const store = {
+  get(key, fallback) { try { return JSON.parse(sessionStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode: keep in memory */ } },
+};
+
+export async function initTerminal() {
+  const body = document.body;
+  const lang = body.dataset.lang || 'nl';
+  const $ = (sel) => document.querySelector(sel);
+  const output = $('#output');
+  const form = $('#cmd-form');
+  const input = $('#cmd');
+  const status = $('#status');
+  const promptLabel = $('#prompt-label');
+  const panelCwd = $('.terminal-bar .cwd');
+  const main = $('#content');
+  if (!output || !form || !input) return;
+
+  const defaultStatus = status.textContent;
+  const session = { cwd: body.dataset.cwd || '', history: store.get(HISTORY_KEY, []) };
+  let currentVpath = body.dataset.vpath || 'README.md';
+  let histIndex = null;
+  let draft = '';
+  let pager = null;
+
+  // Catalogue and texts, fetched once. Until they arrive, links simply navigate the normal way.
+  let env = null;
+  const ready = Promise.all([
+    fetch(`/assets/vfs.${lang}.json`).then((r) => r.json()),
+    fetch(`/assets/corpus.${lang}.json`).then((r) => r.json()),
+  ]).then(([manifest, corpus]) => {
+    const texts = new Map(corpus.docs.map((d) => [d.path, d.text]));
+    env = { vfs: new Vfs(manifest), text: (p) => texts.get(p), lang };
+    return env;
+  }).catch(() => null);
+
+  const say = (text, kind = '') => { status.textContent = text; status.className = kind; };
+  const resetStatus = () => say(defaultStatus);
+  const urlOf = (vpath) => vpathToUrl(isDir(vpath) ? vpath : vpath, lang);
+
+  function setCwd(cwd) {
+    session.cwd = cwd;
+    body.dataset.cwd = cwd;
+    promptLabel.textContent = `visitor@taktx:${tildePath(cwd)}$`;
+    if (panelCwd) panelCwd.textContent = tildePath(cwd);
+  }
+
+  // ---------- rendering ----------
+  function executedLine(cmd) {
+    const p = document.createElement('p');
+    p.className = 'executed';
+    p.innerHTML = '<span class="prompt-user">visitor@taktx</span> <span class="prompt"></span> <span class="cmd"></span>';
+    p.querySelector('.prompt').textContent = `${tildePath(session.cwd)}$`;
+    p.querySelector('.cmd').textContent = cmd;
+    return p;
+  }
+
+  function renderLines(lines) {
+    const out = document.createElement('div');
+    out.className = 'term-out';
+    for (const l of lines) {
+      const row = document.createElement('div');
+      row.className = 'term-line';
+      for (const s of l) {
+        let el;
+        if (s.v !== undefined && env?.vfs && (env.vfs.isFile(s.v) || env.vfs.isDir(s.v))) {
+          el = document.createElement('a');
+          el.href = urlOf(s.v);
+          el.dataset.vpath = isDir(s.v) ? s.v + 'README.md' : s.v;
+          if (isDir(s.v)) el.dataset.cmd = commandForVpath(s.v + 'README.md', session.cwd);
+        } else if (s.cmd) {
+          el = document.createElement('button');
+          el.type = 'button';
+          el.className = 'linklike';
+          el.dataset.cmd = s.cmd;
+        } else {
+          el = document.createElement('span');
+        }
+        if (s.c) el.classList.add(`t-${s.c}`);
+        el.textContent = s.t;
+        row.append(el);
+      }
+      if (!l.length) row.append(' ');
+      out.append(row);
+    }
+    return out;
+  }
+
+  function appendBlock(cmd, lines, note) {
+    const block = document.createElement('section');
+    block.className = 'term-block';
+    block.append(executedLine(cmd));
+    if (note) block.append(renderLines([note]));
+    if (lines?.length) block.append(renderLines(lines));
+    output.append(block);
+    const blocks = output.querySelectorAll('.term-block');
+    if (blocks.length > MAX_BLOCKS) blocks[0].remove();
+    output.scrollTo({ top: block.offsetTop - 12 });
+    return block;
+  }
+
+  const pageCache = new Map();
+  async function fetchPage(vpath) {
+    const url = vpathToUrl(vpath, lang);
+    if (!pageCache.has(url)) {
+      pageCache.set(url, fetch(url).then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.text();
+      }).then((html) => new DOMParser().parseFromString(html, 'text/html')).catch((e) => { pageCache.delete(url); throw e; }));
+    }
+    return { url, doc: await pageCache.get(url) };
+  }
+
+  function updateChrome(doc, vpath) {
+    document.title = doc.title;
+    for (const sel of ['link[rel=canonical]', 'meta[name=description]', 'meta[property="og:url"]', 'meta[property="og:title"]', 'meta[property="og:description"]']) {
+      const mine = document.head.querySelector(sel); const theirs = doc.head.querySelector(sel);
+      if (mine && theirs) for (const a of ['href', 'content']) if (theirs.hasAttribute(a)) mine.setAttribute(a, theirs.getAttribute(a));
+    }
+    document.head.querySelectorAll('link[rel=alternate]').forEach((l) => {
+      const t = doc.head.querySelector(`link[rel=alternate][hreflang="${l.getAttribute('hreflang')}"]`);
+      if (t) l.href = t.href;
+    });
+    const langNav = document.querySelector('.lang'); const theirLang = doc.querySelector('.lang');
+    if (langNav && theirLang) langNav.innerHTML = theirLang.innerHTML;
+    const side = document.querySelector('.side-main'); const theirSide = doc.querySelector('.side-main');
+    if (side && theirSide) {
+      side.querySelectorAll('a').forEach((a, i) => {
+        const t = theirSide.querySelectorAll('a')[i];
+        if (!t) return;
+        if (t.hasAttribute('aria-current')) a.setAttribute('aria-current', t.getAttribute('aria-current'));
+        else a.removeAttribute('aria-current');
+      });
+      side.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    body.dataset.vpath = vpath;
+    currentVpath = vpath;
+  }
+
+  async function openDocument(vpath, { cmd, note, push = true, mode = 'cat', focus = false }) {
+    let page;
+    try {
+      page = await fetchPage(vpath);
+    } catch {
+      window.location.assign(vpathToUrl(vpath, lang));
+      return;
+    }
+    const article = page.doc.querySelector('article.page');
+    if (!article) { window.location.assign(page.url); return; }
+    const imported = document.importNode(article, true);
+
+    if (mode === 'less') {
+      openPager(imported, vpath, cmd);
+      return;
+    }
+    closePager(false);
+    const frag = document.createDocumentFragment();
+    frag.append(executedLine(cmd));
+    if (note) frag.append(renderLines([note]));
+    frag.append(imported);
+    output.replaceChildren(frag);
+    output.scrollTo({ top: 0 });
+    updateChrome(page.doc, vpath);
+    if (push) history.pushState({ vpath, cmd }, '', page.url);
+    if (focus) main.focus({ preventScroll: true });
+  }
+
+  // ---------- less ----------
+  function openPager(article, vpath, cmd) {
+    closePager(false);
+    const saved = document.createDocumentFragment();
+    saved.append(...output.childNodes);
+    const savedScroll = output.scrollTop;
+    const view = document.createElement('section');
+    view.className = 'pager';
+    view.tabIndex = 0;
+    view.setAttribute('role', 'document');
+    view.setAttribute('aria-label', `less ${vpath}`);
+    view.append(executedLine(cmd), article);
+    const bar = document.createElement('div');
+    bar.className = 'pager-bar';
+    bar.textContent = msg(lang, 'lessHint', { path: vpath });
+    output.append(view);
+    output.after(bar);
+    output.classList.add('paging');
+    output.scrollTo({ top: 0 });
+    pager = { saved, savedScroll, bar, view };
+    view.focus({ preventScroll: true });
+    say(msg(lang, 'lessHint', { path: vpath }));
+  }
+
+  function closePager(restore = true) {
+    if (!pager) return;
+    const p = pager; pager = null;
+    p.bar.remove();
+    output.classList.remove('paging');
+    if (restore) {
+      output.replaceChildren(p.saved);
+      output.scrollTo({ top: p.savedScroll });
+      input.focus();
+    }
+    resetStatus();
+  }
+
+  // Escape closes the pager wherever focus is (but q only inside it, so typing stays possible).
+  document.addEventListener('keydown', (e) => {
+    if (pager && e.key === 'Escape' && !output.contains(e.target)) { e.preventDefault(); closePager(); }
+  });
+  output.addEventListener('keydown', (e) => {
+    if (!pager) return;
+    const page = output.clientHeight * 0.9;
+    if (e.key === 'q' || e.key === 'Escape') { e.preventDefault(); closePager(); }
+    else if (e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); output.scrollBy({ top: e.shiftKey ? -page : page }); }
+    else if (e.key === 'b' || e.key === 'PageUp') { e.preventDefault(); output.scrollBy({ top: -page }); }
+    else if (e.key === 'g' || e.key === 'Home') { e.preventDefault(); output.scrollTo({ top: 0 }); }
+    else if (e.key === 'G' || e.key === 'End') { e.preventDefault(); output.scrollTo({ top: output.scrollHeight }); }
+    else if (e.key === 'j' || e.key === 'ArrowDown') { e.preventDefault(); output.scrollBy({ top: 40 }); }
+    else if (e.key === 'k' || e.key === 'ArrowUp') { e.preventDefault(); output.scrollBy({ top: -40 }); }
+  });
+
+  // ---------- run ----------
+  function remember(cmd) {
+    if (session.history[session.history.length - 1] !== cmd) session.history.push(cmd);
+    if (session.history.length > HISTORY_MAX) session.history.splice(0, session.history.length - HISTORY_MAX);
+    store.set(HISTORY_KEY, session.history);
+    histIndex = null;
+  }
+
+  // Commands, clicks and back/forward run one at a time, in order: a command typed while a document
+  // is still loading sees the directory the previous command left behind.
+  let queue = Promise.resolve();
+  const enqueue = (fn) => (queue = queue.then(fn, fn));
+  const run = (cmd, opts) => enqueue(() => runNow(cmd, opts));
+
+  async function runNow(cmd, { source = 'typed' } = {}) {
+    const line = cmd.trim();
+    if (!line) return;
+    if (!(await ready)) { say(msg(lang, 'notFound', { cmd: line.split(/\s+/)[0] }), 'error'); return; }
+    remember(line);
+    const result = execute(line, session, env);
+    if (result.effect === 'clear') { closePager(false); output.replaceChildren(); resetStatus(); return; }
+    if (result.open) {
+      // The executed line shows the prompt the command was typed at; the new directory applies after.
+      await openDocument(result.open.vpath, { cmd: line, note: result.note, mode: result.open.mode, focus: source === 'click' });
+      if (result.cwd !== undefined) setCwd(result.cwd);
+      resetStatus();
+      if (source === 'typed' && matchMedia('(pointer: coarse)').matches) input.blur();
+      return;
+    }
+    if (result.cwd !== undefined) setCwd(result.cwd);
+    closePager(false);
+    appendBlock(line, result.lines ?? []);
+    if (result.error) say((result.lines?.[0] ?? []).map((s) => s.t).join(''), 'error'); else resetStatus();
+  }
+
+  // Typed commands
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const value = input.value;
+    input.value = '';
+    run(value, { source: 'typed' });
+  });
+
+  // Clicks on documents, directories, shortcuts and command tiles: the same run().
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-cmd], a[data-vpath]');
+    if (!el || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!el.closest('.frame')) return;
+    if (el.tagName === 'A' && el.target && el.target !== '_self') return;
+    e.preventDefault();
+    const cmd = el.dataset.cmd || commandForVpath(el.dataset.vpath, session.cwd);
+    run(cmd, { source: 'click' });
+  });
+
+  // Back / forward: show the document for the URL without adding a history entry.
+  history.replaceState({ vpath: currentVpath, cmd: null }, '', location.href);
+  window.addEventListener('popstate', (e) => enqueue(() => restore(e)));
+  async function restore(e) {
+    let vpath = e.state?.vpath;
+    if (!vpath) {
+      const r = urlToVpath(location.pathname);
+      const e2 = await ready;
+      vpath = r && e2 ? r.candidates.find((c) => e2.vfs.isFile(c)) : null;
+    }
+    if (!vpath) { location.reload(); return; }
+    const cwd = dirOf(vpath);
+    setCwd(baseName(vpath) === 'README.md' ? cwd : session.cwd);
+    await openDocument(vpath, { cmd: e.state?.cmd ?? commandForVpath(vpath, session.cwd), push: false });
+  }
+
+  // ---------- keyboard: history, completion, escape ----------
+  input.addEventListener('keydown', async (e) => {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      const h = session.history;
+      if (!h.length) return;
+      e.preventDefault();
+      if (histIndex === null) { if (e.key === 'ArrowDown') return; draft = input.value; histIndex = h.length; }
+      histIndex += e.key === 'ArrowUp' ? -1 : 1;
+      if (histIndex < 0) histIndex = 0;
+      if (histIndex >= h.length) { histIndex = null; input.value = draft; } else input.value = h[histIndex];
+      const end = input.value.length;
+      input.setSelectionRange(end, end);
+      input.dispatchEvent(new Event('caretmove'));
+      return;
+    }
+    if (e.key === 'Tab' && !e.shiftKey && input.value.trim()) {
+      e.preventDefault();
+      const env_ = await ready;
+      if (!env_) return;
+      const r = complete(input.value, input.selectionStart ?? input.value.length, { vfs: env_.vfs, cwd: session.cwd });
+      input.value = r.value;
+      input.setSelectionRange(r.caret, r.caret);
+      input.dispatchEvent(new Event('caretmove'));
+      if (r.options.length) say(msg(lang, 'completions', { list: r.options.join('  ') }));
+      else resetStatus();
+      return;
+    }
+    if (e.key === 'Escape') {
+      if (pager) { closePager(); return; }
+      if (input.value) { input.value = ''; histIndex = null; resetStatus(); }
+    }
+  });
+
+  // ---------- mobile: keep the workstation inside the visible viewport (virtual keyboard) ----------
+  const vv = window.visualViewport;
+  if (vv) {
+    const fit = () => {
+      document.documentElement.style.setProperty('--app-h', `${Math.round(vv.height)}px`);
+      if (vv.offsetTop) window.scrollTo(0, 0);
+    };
+    vv.addEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+    fit();
+  }
+
+  return { run, session, ready };
+}

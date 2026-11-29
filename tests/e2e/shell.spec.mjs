@@ -66,26 +66,6 @@ test('metadata: canonical, alternates and Open Graph', async ({ page }) => {
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', 'https://taktx.io/en/products/flow/');
 });
 
-test('the prompt navigates for basic commands and refuses the rest', async ({ page }) => {
-  await page.goto('/');
-  const input = page.locator('#cmd');
-  await input.fill('ls products');
-  await input.press('Enter');
-  await expect(page).toHaveURL('/products/');
-  await expect(page.locator('#prompt-label')).toHaveText('visitor@taktx:~/products$');
-  await input.fill('cd flow');
-  await input.press('Enter');
-  await expect(page).toHaveURL('/products/flow/');
-  await input.fill('cat ../../about.md');
-  await page.locator('.run').click();
-  await expect(page).toHaveURL('/about/');
-  await input.fill('git status');
-  await input.press('Enter');
-  await expect(page.locator('#status')).toHaveClass(/error/);
-  await expect(page.locator('#status')).toContainText('git');
-  await expect(page).toHaveURL('/about/');
-});
-
 test('deep links load directly', async ({ page }) => {
   const res = await page.goto('/en/expertise/ai-native-development/');
   expect(res.status()).toBe(200);

@@ -7,7 +7,8 @@
 
 import { Marked } from 'marked';
 import { vpathToUrl, dirOf } from '../lib/routes.mjs';
-import { commandTarget } from '../lib/links.mjs';
+import { execute } from '../web/engine/engine.mjs';
+import { COMMANDS } from '../web/engine/commands.mjs';
 
 export const escapeHtml = (s) => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -38,17 +39,17 @@ export function renderMarkdown(body, ctx) {
   const blocks = {
     commands(text) {
       const items = rows(text).map(([cmd, desc]) => {
-        const target = commandTarget(cmd, vfs, dirOf(ctx.vpath));
+        const target = commandTarget(cmd, vfs, dirOf(ctx.vpath), lang);
         if (!target) { errors.push(`command tile "${cmd}" does not resolve`); return ''; }
         return `<a class="command-tile" href="${target.url}" data-cmd="${escapeHtml(cmd)}" data-vpath="${target.vpath}">`
-          + `<code>${escapeHtml(cmd)}</code><span class="desc">${escapeHtml(desc)}</span><span class="enter" aria-hidden="true">↵</span></a>`;
+          + `<code>${escapeHtml(cmd)}</code> <span class="desc">${escapeHtml(desc)}</span><span class="enter" aria-hidden="true">↵</span></a>`;
       });
       return `<div class="commands">${items.join('')}</div>\n`;
     },
     routes(text) {
       const items = rows(text).map(([href, title, desc]) => {
         const t = internal(href);
-        return `<a class="route" href="${t.url}" data-vpath="${t.vpath}"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(desc)}</span></a>`;
+        return `<a class="route" href="${t.url}" data-vpath="${t.vpath}"><strong>${escapeHtml(title)}</strong> <span>${escapeHtml(desc)}</span></a>`;
       });
       return `<div class="routes">${items.join('')}</div>\n`;
     },
@@ -57,10 +58,19 @@ export function renderMarkdown(body, ctx) {
         const t = internal(href);
         const label = strings.statusLabels[status];
         if (!label) errors.push(`unknown status ${status}`);
-        return `<li><span class="status status-${status}">${escapeHtml(label ?? status)}</span>`
-          + `<a href="${t.url}" data-vpath="${t.vpath}">${escapeHtml(name)}</a><span class="desc">${escapeHtml(desc)}</span></li>`;
+        return `<li><span class="status status-${status}">${escapeHtml(label ?? status)}</span> `
+          + `<a href="${t.url}" data-vpath="${t.vpath}">${escapeHtml(name)}</a> <span class="desc">${escapeHtml(desc)}</span></li>`;
       });
       return `<ul class="status-list">${items.join('')}</ul>\n`;
+    },
+    'help-commands'() {
+      const soon = lang === 'nl' ? 'binnenkort' : 'coming soon';
+      const rows = COMMANDS.map((d) => `<tr><td><a href="#cmd-${d.name}" data-cmd="man ${d.name}"><code>${escapeHtml(d.synopsis)}</code></a></td>`
+        + `<td>${escapeHtml(d.summary[lang])}${d.later ? ` <span class="status">${soon}</span>` : ''}</td></tr>`).join('');
+      const details = COMMANDS.map((d) => `<dt id="cmd-${d.name}"><code>${escapeHtml(d.synopsis)}</code></dt><dd><p>${escapeHtml(d.description[lang])}</p>`
+        + (d.optionHelp?.length ? `<p>${d.optionHelp.map(([f, t]) => `<code>${escapeHtml(f)}</code> ${escapeHtml(t[lang])}`).join(' · ')}</p>` : '')
+        + `<p class="examples">${d.examples.map((x) => `<code>${escapeHtml(x)}</code>`).join(' ')}</p></dd>`).join('');
+      return `<div class="table-wrap"><table class="table commands-table"><tbody>${rows}</tbody></table></div>\n<dl class="man-list">${details}</dl>\n`;
     },
   };
 
@@ -102,7 +112,32 @@ export function renderMarkdown(body, ctx) {
   html = html.replace(/(<\/h1>\n)<p>/, '$1<p class="lead">');
   if (errors.length) throw new Error(`${ctx.vpath} (${lang}): ${errors.join('; ')}`);
 
-  const text = html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+  const text = toPlainText(html);
   return { html, text };
+}
+
+/** Plain text for cat | grep, wc and the assistant corpus: one line per block, list items as "- ". */
+export function toPlainText(html) {
+  return html
+    .replace(/<li[^>]*>/g, '\n- ')
+    .replace(/<h([1-6])[^>]*>/g, (_, n) => '\n' + '#'.repeat(Number(n)) + ' ')
+    .replace(/<(td|th)(\s[^>]*)?>/g, ' | ')
+    .replace(/<\/(p|h[1-6]|li|tr|pre|blockquote|div|ul|ol|table|figure)>|<br\s*\/?>/g, '\n')
+    .replace(/<a class="(command-tile|route|file)"/g, '\n$&')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim().replace(/^\| /, '')).filter(Boolean).join('\n');
+}
+
+/** The document a navigation command shows, resolved by the terminal engine itself. */
+function commandTarget(cmd, vfs, cwd, lang) {
+  const r = execute(cmd, { cwd, history: [] }, { vfs, text: () => '', lang });
+  if (r.open) return { vpath: r.open.vpath, url: vpathToUrl(r.open.vpath, lang) };
+  // Listing commands print output in the terminal; without JavaScript the link shows the directory.
+  const [name, ...args] = cmd.trim().split(/\s+/);
+  if (!r.error && (name === 'ls' || name === 'tree')) {
+    const hit = vfs.lookup(args.filter((a) => !a.startsWith('-'))[0] ?? '.', cwd);
+    if (hit.kind === 'dir') return { vpath: hit.vpath + 'README.md', url: vpathToUrl(hit.vpath, lang) };
+  }
+  return null;
 }

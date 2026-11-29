@@ -176,7 +176,8 @@ html.js .sidebar { min-height: 0; }
 html.js .side-main { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
 html.js .terminal { min-height: 0; }
 html.js .screen { overflow: hidden; }
-html.js .output { height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #3B6047 transparent; }
+html.js .screen { display: flex; flex-direction: column; }
+html.js .output { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #3B6047 transparent; }
 html.js .output::-webkit-scrollbar { width: 7px; }
 html.js .output::-webkit-scrollbar-thumb { background: #3B6047; border-radius: 3px; }
 
@@ -267,3 +268,34 @@ body.notfound .page { max-width: 640px; }
   .page blockquote, .action { background: #fff !important; color: var(--print-green) !important; }
   .table th, .table td, .file, .directory, .routes, .status-list, .page .status-list > li { border-color: #BCCCBF !important; }
 }
+
+/* ---------- terminal output (phase 2) ---------- */
+html.js .frame { height: var(--app-h, 100dvh); }
+.term-block { margin: 26px 0 0; padding-top: 18px; border-top: 1px dashed var(--rule); }
+.output > .term-block:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.term-block .executed { margin-bottom: 10px; }
+.term-out { font-size: 14px; line-height: 1.6; color: var(--reading); white-space: pre-wrap; overflow-wrap: anywhere; }
+.term-out + .term-out { margin-top: 6px; }
+.term-line { min-height: 1.6em; }
+.term-out a, .term-out .linklike { color: var(--phosphor); }
+.term-out a.t-dir { font-weight: 600; }
+.term-out .t-meta { color: var(--meta); }
+.term-out .t-err { color: var(--error); }
+.term-out .t-hit { background: var(--current); color: var(--text); }
+.term-out .t-strong { color: var(--text); font-weight: 600; }
+.linklike { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--frame); text-underline-offset: 4px; }
+.prompt-hint #status.error { color: var(--error); }
+
+.output.paging { outline: none; }
+.pager { outline: none; }
+.pager:focus-visible { outline: 1px solid var(--frame); outline-offset: 4px; }
+.pager-bar { flex: none; margin: 0 10px; padding: 4px 12px; background: var(--phosphor); color: var(--void); font-size: 13px; font-weight: 600; }
+
+.commands-table td:first-child { white-space: nowrap; }
+.commands-table td:first-child a { text-decoration: none; }
+.man-list { margin: 22px 0 0; }
+.man-list dt { margin-top: 18px; color: var(--phosphor); font-weight: 600; }
+.man-list dd { margin: 6px 0 0 2ch; }
+.man-list dd p { margin: 0 0 6px; }
+.man-list .examples code { margin-right: 1.5ch; color: var(--text); }
+@media print { .pager-bar, .term-block { display: none !important; } }

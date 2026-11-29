@@ -18,3 +18,15 @@ ls products | Eigen producten
 whoami | Profiel van Eric Hendriks
 contact | Contactgegevens
 ```
+
+## Toetsen
+
+- **Tab** vult commando’s en paden aan; bij meerdere mogelijkheden staan ze in de statusregel.
+- **↑ ↓** bladeren door eerdere commando’s.
+- **Esc** maakt de prompt leeg of sluit `less`.
+- Pipes werken tussen tekstcommando’s, bijvoorbeeld `ls products | grep a` of `cat engineering.md | grep -i agentic | wc -l`.
+
+## Commando’s
+
+```help-commands
+```

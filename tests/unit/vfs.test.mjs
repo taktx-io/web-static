@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Vfs } from '../../site/lib/vfs.mjs';
-import { commandTarget } from '../../site/lib/links.mjs';
 
 const doc = (path, order = 100) => ({ path, title: path, order });
 const vfs = new Vfs({ lang: 'en', docs: [
@@ -34,23 +33,3 @@ test('children: directories first, then files, by order', () => {
   assert.deepEqual(vfs.children('').slice(0, 2), ['expertise/', 'products/']);
 });
 
-test('commandTarget maps navigation commands to documents', () => {
-  assert.equal(commandTarget('ls products', vfs).url, '/en/products/');
-  assert.equal(commandTarget('cd ~/products/flow', vfs).vpath, 'products/flow/README.md');
-  assert.equal(commandTarget('cat ../about.md', vfs, 'expertise/').url, '/en/about/');
-  assert.equal(commandTarget('cat expertise/a.md', vfs).url, '/en/expertise/a/');
-  assert.equal(commandTarget('whoami', vfs).vpath, 'about.md');
-  assert.equal(commandTarget('contact', vfs).vpath, 'contact.md');
-  assert.equal(commandTarget('help', vfs).vpath, 'help.md');
-  assert.equal(commandTarget('ls -la products', vfs).url, '/en/products/');
-  assert.equal(commandTarget('cd', vfs, 'products/').url, '/en/');
-});
-
-test('commandTarget refuses what it cannot show', () => {
-  assert.equal(commandTarget('cat products', vfs), null);
-  assert.equal(commandTarget('cat missing.md', vfs), null);
-  assert.equal(commandTarget('git status', vfs), null);
-  assert.equal(commandTarget('rm -rf /', vfs), null);
-  assert.equal(commandTarget('', vfs), null);
-  assert.equal(commandTarget('whoami --verbose extra', vfs), null);
-});

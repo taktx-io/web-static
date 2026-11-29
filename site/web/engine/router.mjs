@@ -1,0 +1,36 @@
+// Deterministic router (brief §7.1): decides, without any model, whether a submitted line is a known
+// command, a natural-language question for the assistant, or an unknown command.
+// Known commands are always handled locally, syntax errors included. An unknown single command-like
+// word, or anything with options or shell syntax, is "command not found" — never sent to the AI.
+
+import { COMMAND_NAMES } from './commands.mjs';
+
+const QUESTION_WORDS = new Set([
+  // nl
+  'wat', 'wie', 'waar', 'wanneer', 'waarom', 'hoe', 'welke', 'welk', 'kan', 'kun', 'kunt', 'heeft', 'heb', 'hebben',
+  'is', 'zijn', 'doet', 'doe', 'werkt', 'vertel', 'leg', 'geef', 'zou', 'mag', 'wil',
+  // en
+  'what', 'who', 'where', 'when', 'why', 'how', 'which', 'can', 'could', 'does', 'do', 'did', 'has', 'have', 'is', 'are',
+  'tell', 'explain', 'show', 'would', 'should', 'may', 'will',
+]);
+const SHELLISH = /(^|\s)-{1,2}\w|[|;&<>`$\\=]|\/|~|\.\w{1,4}(\s|$)/;
+
+/**
+ * @returns {{kind: 'empty'} | {kind: 'command', name: string} | {kind: 'question', text: string}
+ *          | {kind: 'notFound', name: string, maybeQuestion: boolean}}
+ */
+export function classify(input) {
+  const text = String(input ?? '').trim();
+  if (!text) return { kind: 'empty' };
+  const first = text.split(/\s+/)[0];
+  if (COMMAND_NAMES.includes(first)) return { kind: 'command', name: first };
+  const words = text.split(/\s+/);
+  const lowerFirst = first.toLowerCase().replace(/[^\p{L}]/gu, '');
+  const looksLikeSentence = !SHELLISH.test(text) && (
+    /[?？]$/.test(text)
+    || (words.length >= 3 && QUESTION_WORDS.has(lowerFirst))
+    || words.length >= 5
+  );
+  if (looksLikeSentence) return { kind: 'question', text };
+  return { kind: 'notFound', name: first.slice(0, 40), maybeQuestion: words.length >= 3 && !SHELLISH.test(text) };
+}

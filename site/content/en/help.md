@@ -18,3 +18,15 @@ ls products | Our own products
 whoami | Eric Hendriks' profile
 contact | Contact details
 ```
+
+## Keys
+
+- **Tab** completes commands and paths; with several options they appear in the status line.
+- **↑ ↓** step through earlier commands.
+- **Esc** clears the prompt or closes `less`.
+- Pipes work between text commands, for example `ls products | grep a` or `cat engineering.md | grep -i agentic | wc -l`.
+
+## Commands
+
+```help-commands
+```

@@ -1,0 +1,431 @@
+// The command set of the virtual terminal (brief §6). Every command is a pure function of its
+// arguments, the public virtual file system and the session; none touches the DOM, the network,
+// the host or anything outside the public catalogue.
+//
+// A command returns a Result:
+//   { lines?: Line[], open?: {vpath, mode: 'cat'|'less'}, cwd?: string, effect?: string,
+//     note?: Line, error?: boolean }
+// A Line is an array of spans { t: text, v?: vpath (makes it a link), c?: css class }.
+
+import { parseOptions } from './parse.mjs';
+import { msg } from './messages.mjs';
+import { dirOf, displayName, isDir, tildePath, baseName } from '../../lib/routes.mjs';
+
+export const LIMITS = { lines: 500, grepResults: 50, grepTerm: 80, lineChars: 200, treeEntries: 300 };
+
+const span = (t, extra = {}) => ({ t: String(t), ...extra });
+export const line = (...parts) => parts.map((p) => (typeof p === 'string' ? span(p) : p));
+export const plain = (l) => l.map((s) => s.t).join('');
+const err = (text) => ({ lines: [line(span(text, { c: 'err' }))], error: true });
+const pathSpan = (vpath, label) => span(label ?? (vpath === '' ? '~' : displayName(vpath) + (isDir(vpath) && vpath ? '' : '')), { v: vpath, c: isDir(vpath) ? 'dir' : 'file' });
+
+/** Text lines of a document, for pipes and counting. */
+function docLines(ctx, vpath) {
+  return (ctx.text(vpath) ?? '').split('\n');
+}
+
+/** Resolve an operand or produce a ready-made error result. */
+function need(ctx, cmd, operand, want) {
+  const hit = ctx.vfs.lookup(operand, ctx.cwd);
+  if (hit.kind === 'missing') return { fail: err(msg(ctx.lang, 'noSuchPath', { cmd, path: operand })) };
+  if (want === 'file' && hit.kind === 'dir') return { fail: err(msg(ctx.lang, 'isADir', { cmd, path: operand })) };
+  if (want === 'dir' && hit.kind === 'file') return { fail: err(msg(ctx.lang, 'notADir', { cmd, path: operand })) };
+  return { hit };
+}
+
+function opts(ctx, def, args) {
+  const r = parseOptions(args, def.options ?? {});
+  if (r.error) return { fail: err(msg(ctx.lang, r.error, { cmd: def.name, option: r.option, usage: def.synopsis })) };
+  return { o: r };
+}
+
+const tooMany = (ctx, def) => err(msg(ctx.lang, 'tooManyArgs', { cmd: def.name, usage: def.synopsis }));
+const missing = (ctx, def) => err(msg(ctx.lang, 'missingOperand', { cmd: def.name, usage: def.synopsis }));
+
+/** Input lines for filters: piped input, or the text of one file operand. */
+function filterInput(ctx, def, operands) {
+  if (operands.length > 1) return { fail: tooMany(ctx, def) };
+  if (operands.length === 1) {
+    const { hit, fail } = need(ctx, def.name, operands[0], 'file');
+    if (fail) return { fail };
+    return { input: docLines(ctx, hit.vpath), label: displayName(hit.vpath) };
+  }
+  if (ctx.input) return { input: ctx.input };
+  return { fail: err(msg(ctx.lang, 'needsInput', { cmd: def.name })) };
+}
+
+function globToRegExp(glob) {
+  const esc = glob.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.');
+  return new RegExp(`^${esc}$`, 'i');
+}
+
+/** All document and directory vpaths under a directory, depth first, in listing order. */
+function walk(vfs, dir, out = []) {
+  for (const child of vfs.children(dir)) {
+    out.push(child);
+    if (isDir(child)) walk(vfs, child, out);
+  }
+  return out;
+}
+
+const DEFS = [
+  {
+    name: 'ls', synopsis: 'ls [-l] [-a] [path]', pipe: 'source',
+    options: { flags: 'la' },
+    summary: { nl: 'Toon de inhoud van een map', en: 'List directory contents' },
+    description: {
+      nl: 'Toont de bestanden en mappen in de huidige map of in path. Met -l ook type, grootte, datum van de laatste inhoudswijziging en titel; met -a ook . en ..',
+      en: 'Lists the files and directories in the current directory or in path. With -l also type, size, date of the last content change and title; with -a also . and ..',
+    },
+    optionHelp: [['-l', { nl: 'lang formaat met metadata', en: 'long format with metadata' }], ['-a', { nl: 'toon ook . en ..', en: 'also show . and ..' }]],
+    examples: ['ls', 'ls -l products', 'ls -la ~/expertise'],
+    run(ctx, args) {
+      const { o, fail } = opts(ctx, this, args); if (fail) return fail;
+      if (o.operands.length > 1) return tooMany(ctx, this);
+      const { hit, fail: f2 } = need(ctx, 'ls', o.operands[0] ?? '.', 'any'); if (f2) return f2;
+      const entries = hit.kind === 'file' ? [hit.vpath] : ctx.vfs.children(hit.vpath);
+      const long = o.flags.has('l');
+      const lines = [];
+      if (o.flags.has('a') && hit.kind === 'dir') {
+        lines.push(line(span('./', { v: hit.vpath, c: 'dir' })));
+        lines.push(line(span('../', { v: dirOf(hit.vpath), c: 'dir' })));
+      }
+      for (const p of entries) {
+        const name = isDir(p) ? baseName(p) : displayName(p);
+        if (!long) { lines.push(line(span(name, { v: p, c: isDir(p) ? 'dir' : 'file' }))); continue; }
+        const doc = ctx.vfs.get(isDir(p) ? p + 'README.md' : p);
+        const type = isDir(p) ? 'd' : '-';
+        const size = isDir(p) ? '-' : String(doc.size);
+        lines.push(line(span(`${type}  ${size.padStart(6)}  ${doc.updated}  `, { c: 'meta' }), span(name.padEnd(30), { v: p, c: isDir(p) ? 'dir' : 'file' }), span(' ' + doc.title, { c: 'meta' })));
+      }
+      return { lines };
+    },
+  },
+  {
+    name: 'cd', synopsis: 'cd [path]', pipe: 'none',
+    summary: { nl: 'Ga naar een map en toon de index', en: 'Change directory and show its index' },
+    description: {
+      nl: 'Maakt path de huidige map en toont de README van die map. Zonder path, of met ~, ga je naar de start. .. is de bovenliggende map.',
+      en: 'Makes path the current directory and shows that directory’s README. Without path, or with ~, you go home. .. is the parent directory.',
+    },
+    examples: ['cd products', 'cd ..', 'cd ~/expertise'],
+    run(ctx, args) {
+      const { o, fail } = opts(ctx, this, args); if (fail) return fail;
+      if (o.operands.length > 1) return tooMany(ctx, this);
+      const { hit, fail: f2 } = need(ctx, 'cd', o.operands[0] ?? '~', 'dir'); if (f2) return f2;
+      return { cwd: hit.vpath, open: { vpath: hit.vpath + 'README.md', mode: 'cat' } };
+    },
+  },
+  {
+    name: 'pwd', synopsis: 'pwd', pipe: 'source',
+    summary: { nl: 'Toon de huidige map', en: 'Print the current directory' },
+    description: { nl: 'Toont het pad van de huidige virtuele map.', en: 'Prints the path of the current virtual directory.' },
+    examples: ['pwd'],
+    run(ctx, args) {
+      if (args.length) return tooMany(ctx, this);
+      return { lines: [line(span(tildePath(ctx.cwd), { v: ctx.cwd, c: 'dir' }))] };
+    },
+  },
+  {
+    name: 'cat', synopsis: 'cat <file>', pipe: 'source',
+    summary: { nl: 'Lees een document', en: 'Read a document' },
+    description: {
+      nl: 'Toont een document. In een pipe levert cat de platte tekst, bijvoorbeeld voor grep of wc.',
+      en: 'Shows a document. In a pipe cat produces the plain text, for example for grep or wc.',
+    },
+    examples: ['cat about.md', 'cat expertise/software-architecture.md', 'cat engineering.md | grep agents'],
+    run(ctx, args) {
+      const { o, fail } = opts(ctx, this, args); if (fail) return fail;
+      if (o.operands.length === 0) return ctx.input ? { lines: ctx.input.map((l) => line(l)) } : missing(ctx, this);
+      if (o.operands.length > 1) return tooMany(ctx, this);
+      const { hit, fail: f2 } = need(ctx, 'cat', o.operands[0], 'file'); if (f2) return f2;
+      if (ctx.inPipe) return { lines: docLines(ctx, hit.vpath).map((l) => line(l)) };
+      return { open: { vpath: hit.vpath, mode: 'cat' } };
+    },
+  },
+  {
+    name: 'less', synopsis: 'less <file>', pipe: 'none',
+    summary: { nl: 'Lees een document in een pager', en: 'Read a document in a pager' },
+    description: {
+      nl: 'Opent een document in een pager met eigen scrollgebied. q of Esc sluit, spatie en b bladeren, de pijltjes scrollen.',
+      en: 'Opens a document in a pager with its own scroll area. q or Esc closes, space and b page, the arrow keys scroll.',
+    },
+    examples: ['less engineering.md'],
+    run(ctx, args) {
+      if (ctx.input) return err(msg(ctx.lang, 'pipeReading', { cmd: 'less' }));
+      const { o, fail } = opts(ctx, this, args); if (fail) return fail;
+      if (o.operands.length !== 1) return o.operands.length ? tooMany(ctx, this) : missing(ctx, this);
+      const { hit, fail: f2 } = need(ctx, 'less', o.operands[0], 'file'); if (f2) return f2;
+      return { open: { vpath: hit.vpath, mode: 'less' } };
+    },
+  },
+  {
+    name: 'grep', synopsis: 'grep [-i] <term> [path]', pipe: 'filter',
+    options: { flags: 'i' },
+    summary: { nl: 'Zoek in de inhoud', en: 'Search the content' },
+    description: {
+      nl: 'Zoekt letterlijk naar term (geen reguliere expressies) in path, standaard de huidige map en alles daaronder. Met -i hoofdletterongevoelig. In een pipe filtert grep de regels van de invoer. Maximaal 50 resultaten.',
+      en: 'Searches literally for term (no regular expressions) in path, by default the current directory and everything below it. With -i case-insensitive. In a pipe grep filters the input lines. At most 50 results.',
+    },
+    optionHelp: [['-i', { nl: 'hoofdletterongevoelig', en: 'ignore case' }]],
+    examples: ['grep Kafka', 'grep -i bpmn ~/cv', 'ls products | grep a', 'cat engineering.md | grep -i agent'],
+    run(ctx, args) {
+      const { o, fail } = opts(ctx, this, args); if (fail) return fail;
+      const [term, where, ...rest] = o.operands;
+      if (!term) return missing(ctx, this);
+      if (rest.length) return tooMany(ctx, this);
+      if (term.length > LIMITS.grepTerm) return err(msg(ctx.lang, 'termTooLong', { max: LIMITS.grepTerm }));
+      const ci = o.flags.has('i');
+      const needle = ci ? term.toLowerCase() : term;
+      const has = (s) => (ci ? s.toLowerCase() : s).includes(needle);
+      const clip = (s) => (s.length > LIMITS.lineChars ? s.slice(0, LIMITS.lineChars - 1) + '…' : s);
+      const mark = (s) => {
+        const hay = ci ? s.toLowerCase() : s; const i = hay.indexOf(needle);
+        return i < 0 ? [span(clip(s))] : [span(clip(s.slice(0, i))), span(s.slice(i, i + term.length), { c: 'hit' }), span(clip(s.slice(i + term.length)))];
+      };
+      if (ctx.input && where === undefined) {
+        const lines = ctx.input.filter(has).map((l) => mark(l));
+        return lines.length ? { lines } : err(msg(ctx.lang, 'noMatches', { term }));
+      }
+      const { hit, fail: f2 } = need(ctx, 'grep', where ?? '.', 'any'); if (f2) return f2;
+      const files = hit.kind === 'file' ? [hit.vpath] : walk(ctx.vfs, hit.vpath).filter((p) => !isDir(p));
+      const lines = []; let total = 0;
+      for (const f of files) {
+        for (const l of docLines(ctx, f)) {
+          if (!has(l)) continue;
+          total++;
+          if (lines.length < LIMITS.grepResults) lines.push([span(f, { v: f, c: 'file' }), span(':', { c: 'meta' }), ...mark(l)]);
+        }
+      }
+      if (!total) return err(msg(ctx.lang, 'noMatches', { term }));
+      if (total > lines.length) lines.push(line(span(msg(ctx.lang, 'truncated', { n: total - lines.length, max: LIMITS.grepResults }), { c: 'meta' })));
+      return { lines };
+    },
+  },
+  {
+    name: 'tree', synopsis: 'tree [path]', pipe: 'source',
+    summary: { nl: 'Toon de mapstructuur', en: 'Show the directory tree' },
+    description: { nl: 'Toont de virtuele mapstructuur onder path, standaard de huidige map.', en: 'Shows the virtual directory structure below path, by default the current directory.' },
+    examples: ['tree', 'tree ~/products'],
+    run(ctx, args) {
+      const { o, fail } = opts(ctx, this, args); if (fail) return fail;
+      if (o.operands.length > 1) return tooMany(ctx, this);
+      const { hit, fail: f2 } = need(ctx, 'tree', o.operands[0] ?? '.', 'dir'); if (f2) return f2;
+      const lines = [line(span(tildePath(hit.vpath), { v: hit.vpath, c: 'dir' }))];
+      let dirs = 0; let files = 0;
+      const rec = (dir, prefix) => {
+        const kids = ctx.vfs.children(dir);
+        kids.forEach((p, i) => {
+          if (lines.length > LIMITS.treeEntries) return;
+          const last = i === kids.length - 1;
+          const name = isDir(p) ? baseName(p) : displayName(p);
+          lines.push(line(span(prefix + (last ? '└── ' : '├── '), { c: 'meta' }), span(name, { v: p, c: isDir(p) ? 'dir' : 'file' })));
+          if (isDir(p)) { dirs++; rec(p, prefix + (last ? '    ' : '│   ')); } else files++;
+        });
+      };
+      rec(hit.vpath, '');
+      lines.push(line(span(ctx.lang === 'nl' ? `\n${dirs} mappen, ${files} bestanden` : `\n${dirs} directories, ${files} files`, { c: 'meta' })));
+      return { lines };
+    },
+  },
+  {
+    name: 'find', synopsis: 'find [path] -name <pattern>', pipe: 'source',
+    options: { valued: { name: 'string' } },
+    summary: { nl: 'Vind bestanden op naam', en: 'Find files by name' },
+    description: {
+      nl: 'Vindt bestanden en mappen onder path (standaard de huidige map) waarvan de naam overeenkomt met pattern. * staat voor willekeurige tekens, ? voor één teken; hoofdletterongevoelig.',
+      en: 'Finds files and directories below path (default: the current directory) whose name matches pattern. * matches any characters, ? one character; case-insensitive.',
+    },
+    examples: ['find -name "*.md"', 'find ~ -name "*architecture*"', 'find products -name README.md'],
+    run(ctx, args) {
+      const { o, fail } = opts(ctx, this, args); if (fail) return fail;
+      if (o.operands.length > 1) return tooMany(ctx, this);
+      if (!o.values.name) return missing(ctx, this);
+      const { hit, fail: f2 } = need(ctx, 'find', o.operands[0] ?? '.', 'dir'); if (f2) return f2;
+      const re = globToRegExp(o.values.name);
+      const found = walk(ctx.vfs, hit.vpath).filter((p) => re.test(isDir(p) ? baseName(p).replace(/\/$/, '') : displayName(p)));
+      if (!found.length) return err(msg(ctx.lang, 'noFind', { pattern: o.values.name }));
+      return { lines: found.slice(0, LIMITS.lines).map((p) => line(span(tildePath(dirOf(p)) + '/' + (isDir(p) ? baseName(p) : displayName(p)), { v: p, c: isDir(p) ? 'dir' : 'file' }))) };
+    },
+  },
+  {
+    name: 'head', synopsis: 'head [-n N] [file]', pipe: 'filter',
+    options: { valued: { n: 'number' } },
+    summary: { nl: 'Toon de eerste regels', en: 'Show the first lines' },
+    description: { nl: 'Toont de eerste N regels (standaard 10) van een document of van de invoer.', en: 'Shows the first N lines (default 10) of a document or of the input.' },
+    optionHelp: [['-n N', { nl: 'aantal regels', en: 'number of lines' }]],
+    examples: ['head about.md', 'head -n 3 engineering.md', 'ls -l | head -n 5'],
+    run(ctx, args) {
+      const { o, fail } = opts(ctx, this, args); if (fail) return fail;
+      const { input, fail: f2 } = filterInput(ctx, this, o.operands); if (f2) return f2;
+      return { lines: input.slice(0, o.values.n ?? 10).map((l) => line(l)) };
+    },
+  },
+  {
+    name: 'tail', synopsis: 'tail [-n N] [file]', pipe: 'filter',
+    options: { valued: { n: 'number' } },
+    summary: { nl: 'Toon de laatste regels', en: 'Show the last lines' },
+    description: { nl: 'Toont de laatste N regels (standaard 10) van een document of van de invoer.', en: 'Shows the last N lines (default 10) of a document or of the input.' },
+    optionHelp: [['-n N', { nl: 'aantal regels', en: 'number of lines' }]],
+    examples: ['tail contact.md', 'tail -n 3 cv/README.md'],
+    run(ctx, args) {
+      const { o, fail } = opts(ctx, this, args); if (fail) return fail;
+      const { input, fail: f2 } = filterInput(ctx, this, o.operands); if (f2) return f2;
+      const n = o.values.n ?? 10;
+      return { lines: (n === 0 ? [] : input.slice(-n)).map((l) => line(l)) };
+    },
+  },
+  {
+    name: 'wc', synopsis: 'wc [-l] [-w] [-c] [file]', pipe: 'filter',
+    options: { flags: 'lwc' },
+    summary: { nl: 'Tel regels, woorden en tekens', en: 'Count lines, words and characters' },
+    description: { nl: 'Telt regels, woorden en tekens van de platte tekst van een document of van de invoer.', en: 'Counts lines, words and characters of a document’s plain text or of the input.' },
+    optionHelp: [['-l', { nl: 'alleen regels', en: 'lines only' }], ['-w', { nl: 'alleen woorden', en: 'words only' }], ['-c', { nl: 'alleen tekens', en: 'characters only' }]],
+    examples: ['wc about.md', 'ls products | wc -l'],
+    run(ctx, args) {
+      const { o, fail } = opts(ctx, this, args); if (fail) return fail;
+      const { input, label, fail: f2 } = filterInput(ctx, this, o.operands); if (f2) return f2;
+      const text = input.join('\n');
+      const counts = { l: input.length, w: text.split(/\s+/).filter(Boolean).length, c: [...text].length };
+      const pick = ['l', 'w', 'c'].filter((k) => o.flags.size === 0 || o.flags.has(k));
+      return { lines: [line(pick.map((k) => String(counts[k]).padStart(7)).join(' ') + (label ? ` ${label}` : ''))] };
+    },
+  },
+  {
+    name: 'whoami', synopsis: 'whoami', pipe: 'none',
+    summary: { nl: 'Profiel van TaktX en Eric Hendriks', en: 'Profile of TaktX and Eric Hendriks' },
+    description: {
+      nl: 'Je bezoekt deze site als visitor; er is geen login. Op deze site opent whoami het profiel van TaktX en oprichter Eric Hendriks.',
+      en: 'You browse this site as visitor; there is no login. On this site whoami opens the profile of TaktX and its founder Eric Hendriks.',
+    },
+    examples: ['whoami'],
+    run(ctx, args) {
+      if (args.length) return tooMany(ctx, this);
+      return { note: line(span(msg(ctx.lang, 'whoami'), { c: 'meta' })), open: { vpath: 'about.md', mode: 'cat' } };
+    },
+  },
+  {
+    name: 'history', synopsis: 'history', pipe: 'source',
+    summary: { nl: 'Toon eerdere commando’s', en: 'Show earlier commands' },
+    description: {
+      nl: 'Toont de commando’s van deze sessie, ook die van klikken. Pijltje omhoog en omlaag in de prompt bladeren erdoor. De geschiedenis blijft alleen in dit browsertabblad.',
+      en: 'Shows the commands of this session, including those from clicks. Arrow up and down in the prompt step through them. History stays in this browser tab only.',
+    },
+    examples: ['history', 'history | grep cat'],
+    run(ctx, args) {
+      if (args.length) return tooMany(ctx, this);
+      if (!ctx.history.length) return { lines: [line(span(msg(ctx.lang, 'historyEmpty'), { c: 'meta' }))] };
+      return { lines: ctx.history.map((h, i) => line(span(String(i + 1).padStart(4) + '  ', { c: 'meta' }), span(h))) };
+    },
+  },
+  {
+    name: 'clear', synopsis: 'clear', pipe: 'none',
+    summary: { nl: 'Maak het scherm leeg', en: 'Clear the screen' },
+    description: {
+      nl: 'Maakt de zichtbare terminaluitvoer leeg. Inhoud van de site en de geschiedenis blijven bestaan; cat README.md of cd brengt je terug naar de start.',
+      en: 'Clears the visible terminal output. Site content and history stay; cat README.md or cd takes you back home.',
+    },
+    examples: ['clear'],
+    run(ctx, args) { return args.length ? tooMany(ctx, this) : { effect: 'clear' }; },
+  },
+  {
+    name: 'help', synopsis: 'help', pipe: 'source',
+    summary: { nl: 'Overzicht van de commando’s', en: 'Overview of the commands' },
+    description: { nl: 'Toont alle commando’s met een korte uitleg.', en: 'Lists all commands with a short explanation.' },
+    examples: ['help', 'help | grep map'],
+    run(ctx, args) {
+      if (args.length) return tooMany(ctx, this);
+      if (ctx.inPipe) return { lines: COMMANDS.map((d) => line(`${d.synopsis.padEnd(30)} ${d.summary[ctx.lang]}`)) };
+      return { open: { vpath: 'help.md', mode: 'cat' } };
+    },
+  },
+  {
+    name: 'man', synopsis: 'man <command>', pipe: 'source',
+    summary: { nl: 'Handleiding van een commando', en: 'Manual for a command' },
+    description: {
+      nl: 'Toont de handleiding van een commando. man <product> verwijst naar de documentatie van dat product.',
+      en: 'Shows the manual for a command. man <product> points to that product’s documentation.',
+    },
+    examples: ['man ls', 'man grep', 'man flow'],
+    run(ctx, args) {
+      if (args.length === 0) return err(msg(ctx.lang, 'whatManual'));
+      if (args.length > 1) return tooMany(ctx, this);
+      const topic = args[0].toLowerCase();
+      const def = COMMANDS.find((d) => d.name === topic);
+      if (def) return { lines: manPage(def, ctx.lang) };
+      const product = ctx.vfs.children('products/').find((p) => isDir(p) && baseName(p).replace(/\/$/, '') === topic);
+      if (product) return { lines: [line(msg(ctx.lang, 'manProduct', { topic: args[0] })), line(span(product + 'README.md', { v: product + 'README.md', c: 'file' }))] };
+      return err(msg(ctx.lang, 'noManual', { topic: args[0] }));
+    },
+  },
+  {
+    name: 'contact', synopsis: 'contact', pipe: 'none',
+    summary: { nl: 'Contactgegevens', en: 'Contact details' },
+    description: { nl: 'Opent de contactgegevens van TaktX.', en: 'Opens the TaktX contact details.' },
+    examples: ['contact'],
+    run(ctx, args) { return args.length ? tooMany(ctx, this) : { open: { vpath: 'contact.md', mode: 'cat' } }; },
+  },
+  {
+    name: 'view', synopsis: 'view <image> [--color]', pipe: 'none', later: true,
+    summary: { nl: 'Toon een productbeeld', en: 'Show a product image' },
+    description: { nl: 'Toont een productbeeld in fosforgroen, of met --color in de originele kleuren.', en: 'Shows a product image in phosphor green, or with --color in its original colours.' },
+    examples: ['view products/babbl/babbl.jpg --color'],
+    run(ctx) { return err(msg(ctx.lang, 'later', { cmd: 'view' })); },
+  },
+  {
+    name: 'display', synopsis: 'display [effects on|off]', pipe: 'none', later: true,
+    summary: { nl: 'Weergave-instellingen', en: 'Display settings' },
+    description: { nl: 'Toont en wijzigt de lokale weergave-instellingen, zoals de CRT-effecten.', en: 'Shows and changes the local display settings, such as the CRT effects.' },
+    examples: ['display', 'display effects off'],
+    run(ctx) { return err(msg(ctx.lang, 'later', { cmd: 'display' })); },
+  },
+  {
+    name: 'reboot', synopsis: 'reboot', pipe: 'none', later: true,
+    summary: { nl: 'Herstart de virtuele terminal', en: 'Restart the virtual terminal' },
+    description: { nl: 'Zet het virtuele scherm uit en weer aan en keert terug naar de start. Alleen in je browser; er wordt niets op een server herstart.', en: 'Switches the virtual screen off and on and returns home. Only in your browser; nothing on a server is restarted.' },
+    examples: ['reboot'],
+    run(ctx) { return err(msg(ctx.lang, 'later', { cmd: 'reboot' })); },
+  },
+  {
+    name: 'ask', synopsis: 'ask <question>', pipe: 'none',
+    summary: { nl: 'Stel de TaktX Assistant een vraag', en: 'Ask the TaktX Assistant a question' },
+    description: {
+      nl: 'Stelt een vraag aan de TaktX Assistant, een AI-assistent namens TaktX die alleen de publieke inhoud van deze site gebruikt.',
+      en: 'Asks the TaktX Assistant, an AI assistant on behalf of TaktX that only uses the public content of this site.',
+    },
+    examples: ['ask Welke ervaring heeft Eric met BPMN?'],
+    run(ctx, args) {
+      if (!args.length) return missing(ctx, this);
+      return { effect: 'ask', question: args.join(' '), lines: [line(span(msg(ctx.lang, 'assistantUnavailable'), { c: 'meta' }))] };
+    },
+  },
+];
+
+export const COMMANDS = DEFS;
+export const COMMAND_NAMES = DEFS.map((d) => d.name);
+export const getCommand = (name) => DEFS.find((d) => d.name === name);
+
+/** man page as lines. */
+export function manPage(def, lang) {
+  const h = (k) => line(span(msg(lang, k), { c: 'strong' }));
+  const out = [h('manName'), line(`    ${def.name} — ${def.summary[lang]}`), line(''), h('manSynopsis'), line(`    ${def.synopsis}`), line(''), h('manDescription')];
+  for (const w of wrap(def.description[lang], 72)) out.push(line(`    ${w}`));
+  if (def.optionHelp?.length) {
+    out.push(line(''), h('manOptions'));
+    for (const [flag, text] of def.optionHelp) out.push(line(`    ${flag.padEnd(8)}${text[lang]}`));
+  }
+  if (def.examples?.length) {
+    out.push(line(''), h('manExamples'));
+    for (const ex of def.examples) out.push(line(span('    '), span(ex, { cmd: ex, c: 'cmd' })));
+  }
+  return out;
+}
+
+function wrap(text, width) {
+  const words = text.split(' '); const out = []; let cur = '';
+  for (const w of words) {
+    if ((cur + ' ' + w).trim().length > width) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim();
+  }
+  if (cur) out.push(cur);
+  return out;
+}
