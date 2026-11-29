@@ -102,6 +102,64 @@ Removed: `site/template.html`, `site/i18n/*.json`, `site/site.css`, `site/public
 - Headline letter-spacing is less tight (−0.045 em instead of −0.075 em) because IBM Plex Mono is wider
   than the system fonts the prototype was tuned on.
 
+## Phase 3 — CRT renderer
+
+Status: **done, waiting for review.** Screenshots in `docs/briefs/screenshots/phase-3/`.
+
+### What was built (`site/web/crt/`)
+
+- **Settings** (`settings.mjs`): `effects` (master), `scanlines`, `glow`, `cursor`, `persistence`, stored per
+  browser (localStorage; defaults when unavailable) and applied as classes on `<html>`, so every effect
+  is plain CSS that disappears completely when off. `prefers-reduced-motion` switches off everything that
+  moves (cursor blink and glow, afterglow, power-on, reboot animation, Guru blink) whatever is stored.
+  Controlled by `display`, `display <setting> on|off`, and a visible **CRT** switch in the header
+  (`aria-pressed`), so no keyboard is needed.
+- **Scanlines and bloom**: the brief's values: 2 px horizontal lines on the screen and the prompt, the
+  dark overlay at .33 (.24 on mobile), `0 0 .85px #b5ffcc35, 0 0 3px #79ffaa0d` bloom, stronger on the
+  headline accent, a faint edge vignette. No blur on reading text, no moving scan bar.
+- **Block cursor** (`cursor.mjs`): drawn in an aria-hidden overlay over the real `<input>`; follows the
+  caret through typing, deleting, arrow keys, history, completion and horizontal scroll; blinks also
+  without focus (on immediately, then fades, 1.05 s); hides while text is selected so the selection
+  shows; the native caret returns when effects are off or motion is reduced. Typed characters glow
+  .45 s, erased ones leave a .55 s trace, and on Enter the command lingers at its old position.
+- **Afterglow** (`afterglow.mjs`): on a screen change the old image decays at its old position (.6 s from
+  .34); on scroll a trail (.5 s from .24) sampled at most every 56 ms. Bounded: only the text of visible
+  blocks (max 160) is redrawn, no images, links, ids or focusable elements; layers are `inert`,
+  aria-hidden and click-through; at most three exist; each removes itself; nothing runs when idle.
+- **Power-on** (`power.mjs`): once per session, .58 s, a line opening from the middle. Built as a mask
+  over the page, so the page is clickable from the first moment (the first version clipped the page and
+  swallowed early clicks; caught by a test and fixed).
+- **`reboot`**: the picture collapses to a line, shrinks to a glowing dot, goes black, and powers on
+  (≈1.5 s); underneath, the screen, working directory and session history are reset and the home page is
+  shown. Display settings stay. With reduced motion it resets immediately.
+- **Guru Meditation** (plan §5a): authentic red on black with the blinking frame and a
+  `#XXXXXXXX.XXXXXXXX` code. Triggered by destructive commands (`rm`, `sudo`, `shutdown`, `kill -9`,
+  `mkfs`, `dd`, the fork bomb, …), by real failures in the terminal (the terminal keeps working and says
+  so), and by the hidden `guru` command. Announced as an alert, focused while shown, closed with click,
+  Enter, Space or Escape, focus back to the prompt. Not in `help`, `man` or completion.
+
+### How it was tested
+
+- Unit: 85 tests. New: `display` (show, set, invalid input), `reboot`, the Guru triggers and the
+  hidden command, completion not offering `guru`, and contrast: all essential text stays WCAG AA on the
+  screen with scanlines on (worst case of the tinted and the darkened rows), Guru red on black 5.4:1.
+- E2E (desktop + mobile): 11 new scenarios: scanlines only horizontal and no blur on text; cursor
+  position, blink without focus, hidden on selection, transparent native caret; typing/erasing glow and
+  cleanup; afterglow inert, bounded and click-through, gone after ~1 s; scroll trail never more than 3
+  layers; power-on once per session; reboot timing (0.9–3 s) and reset; `display effects off` persists
+  across reload and removes everything; header switch; Guru on `sudo rm -rf /` (role, colour, focus,
+  Enter) and on a simulated real failure; reduced motion. 64 per run; four repeated full runs: 256/256.
+- `npm run build` + `E2E_DIR=dist/pages`: 72 pass, `/flow/` intact.
+- Looked at in Chromium, including frames captured mid-animation (power-on, afterglow, reboot) and the
+  scanlines at 2× pixel density (no moiré visible).
+
+### Not done / not verified
+
+- No `brightness` setting: lowering brightness would push text below AA; the four switches cover the rest.
+- Not checked on real phones, other browsers (Firefox, Safari) or high-refresh/low-end hardware; the
+  effects use only CSS animations and event-driven sampling, but this needs a real-device pass in phase 6.
+- `mode 80x25` is still not built.
+
 ## Phase 2 — terminal engine
 
 Status: **done, waiting for review.**
