@@ -19,4 +19,4 @@ Status: in de maak, op uitnodiging. Meer volgt. Er is nog geen publieke website.
 
 ## Engineering
 
-Digitale fabricage, ontwerp, kaartdata en geometrie. Een maakproject van TaktX.
+Digitale fabricage, ontwerp, kaartdata en geometrie. Een maakproject van TaktX, volledig gebouwd met agentic AI, onder menselijke regie.

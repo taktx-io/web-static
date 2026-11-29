@@ -21,4 +21,4 @@ Status: prototype, wachtlijst open.
 
 ## Engineering
 
-Spraak en conversational AI, productontwerp, privacy, en de samenhang tussen hardware en software.
+Spraak en conversational AI, productontwerp, privacy, en de samenhang tussen hardware en software. Volledig gebouwd met agentic AI, onder menselijke regie.

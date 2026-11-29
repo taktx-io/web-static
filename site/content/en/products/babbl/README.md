@@ -21,4 +21,4 @@ Status: prototype, waitlist open.
 
 ## Engineering
 
-Speech and conversational AI, product design, privacy, and the interplay of hardware and software.
+Speech and conversational AI, product design, privacy, and the interplay of hardware and software. Built entirely with agentic AI, under human direction.

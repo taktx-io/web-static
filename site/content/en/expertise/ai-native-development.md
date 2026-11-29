@@ -28,4 +28,4 @@ An analysis of the current way of working, setting up the harness in a real code
 
 ## Background and evidence
 
-TaktX's own products, such as [vroemmm](/products/vroemmm/README.md), are developed with agents under human direction.
+Three of TaktX's own products were built entirely with agentic AI, under human direction: [vroemmm](/products/vroemmm/README.md) (a navigation app, submitted to the App Store), [Babbl](/products/babbl/README.md) (a voice companion) and [Terra Formata](/products/terra-formata/README.md) (3D-printed landscapes).

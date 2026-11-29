@@ -21,4 +21,4 @@ Status: ingediend voor review in de App Store. De website is live: [vroemmm.com]
 
 ## Engineering
 
-Mobiele frontend, routing en backendarchitectuur, ontwikkeld met agents onder menselijke regie.
+Mobiele frontend, routing en backendarchitectuur. Volledig gebouwd met agentic AI, onder menselijke regie.

@@ -29,6 +29,8 @@ Meer autonomie is niet per definitie beter. Een agent die meer zelf beslist, hee
 
 ## Voorbeelden uit eigen werk
 
+vroemmm, Babbl en Terra Formata zijn volledig met agentic AI gebouwd, onder menselijke regie. TaktX Flow en GOESB laten de architectuurkant zien.
+
 ```status
 realised | TaktX Flow | Een gedistribueerde BPMN-engine op Kafka, open source. | /products/flow/README.md
 realised | GOESB | Een open benchmark met reproduceerbare metingen van spraakherkenning op lokale hardware. | /products/goesb/README.md

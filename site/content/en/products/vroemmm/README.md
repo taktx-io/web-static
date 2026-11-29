@@ -21,4 +21,4 @@ Status: submitted for App Store review. The website is live: [vroemmm.com](https
 
 ## Engineering
 
-Mobile frontend, routing and backend architecture, developed with agents under human direction.
+Mobile frontend, routing and backend architecture. Built entirely with agentic AI, under human direction.

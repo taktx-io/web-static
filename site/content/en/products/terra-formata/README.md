@@ -19,4 +19,4 @@ Status: in the making, by invitation. More to come. There is no public website y
 
 ## Engineering
 
-Digital fabrication, design, map data and geometry. A TaktX maker project.
+Digital fabrication, design, map data and geometry. A TaktX maker project, built entirely with agentic AI, under human direction.

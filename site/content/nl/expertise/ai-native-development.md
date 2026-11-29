@@ -28,4 +28,4 @@ Een analyse van de huidige werkwijze, het inrichten van de harness in een echte 
 
 ## Achtergrond en bewijs
 
-De eigen producten van TaktX, zoals [vroemmm](/products/vroemmm/README.md), worden met agents ontwikkeld onder menselijke regie.
+Drie eigen producten van TaktX zijn volledig met agentic AI gebouwd, onder menselijke regie: [vroemmm](/products/vroemmm/README.md) (een navigatie-app, ingediend voor de App Store), [Babbl](/products/babbl/README.md) (een spraakhulp) en [Terra Formata](/products/terra-formata/README.md) (3D-geprinte landschappen).

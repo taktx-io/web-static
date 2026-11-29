@@ -29,6 +29,8 @@ More autonomy is not better by definition. An agent that decides more on its own
 
 ## Examples from our own work
 
+vroemmm, Babbl and Terra Formata were built entirely with agentic AI, under human direction. TaktX Flow and GOESB show the architecture side.
+
 ```status
 realised | TaktX Flow | A distributed BPMN engine on Kafka, open source. | /products/flow/README.md
 realised | GOESB | An open benchmark with reproducible measurements of speech recognition on local hardware. | /products/goesb/README.md
