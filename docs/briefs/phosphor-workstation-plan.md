@@ -1,6 +1,6 @@
 # Implementation plan — TaktX Phosphor Workstation
 
-Status: **draft, waiting for Eric's go-ahead.** Nothing below phase 1 is built yet.
+Status: **approved for phase 1 on 2026-11-29.** Deviations found during the work are marked *(changed)*.
 Inputs: `phosphor-workstation.md` (the brief, authoritative), `phosphor-workstation-prompt.md` (repository and process),
 `reference/taktx-terminal.html` (visual reference, looked at in Chromium at 1440×900 and 390×844).
 
@@ -27,11 +27,12 @@ site/
   content/{nl,en}/…          the single source of truth (Markdown + front matter)
   content/cv/public/…        sanitised, allowlisted CV data (YAML); no private source in the repo
   brand/tokens.css           design tokens (brief §3.2) + tokens.json for future carriers
-  build/                     (1) content store + route mapping
+  lib/                       (1) pure modules shared by build and browser (changed: was under build/)
+    routes.mjs vfs.mjs links.mjs
+  build/                     (1) content store + rendering
     content.mjs              load + validate the tree, front-matter schema, nl/en pairing
-    routes.mjs               virtual path ⇄ URL mapping (pure, unit-tested)
-    render.mjs               page HTML (head, metadata, shell markup, article)
-    emit.mjs                 pages, sitemap, robots, vfs.<lang>.json, corpus.<lang>.json, search index
+    markdown.mjs render.mjs notfound.mjs
+  build.mjs                  pages, sitemap, vfs.<lang>.json, corpus.<lang>.json, CSS, JS
   web/
     engine/                  (2) terminal parser + engine — pure, no DOM
       tokenize.mjs parse.mjs paths.mjs vfs.mjs commands/*.mjs pipeline.mjs complete.mjs router.mjs
@@ -40,7 +41,7 @@ site/
     main.mjs                 wiring; feature-detects and stays out of the way when anything fails
 assistant/                   (4) server: http, rate/cost limits, retrieval, prompt assembly, providers/{mistral,mock}.mjs
 deploy/                      Caddyfile, Dockerfiles, compose.yaml, .env.example
-tools/                       logo-variants.py, compose-dist.mjs (kept), snapshot-docs.mjs (kept)
+tools/                       logo-variants.py, compose-dist.mjs (kept), snapshot-docs.mjs (kept), redirects.json, serve.mjs
 tests/                       unit (node:test) and e2e (Playwright)
 ```
 
@@ -80,11 +81,11 @@ links: [{ label, href }]               # external product sites, repos
 | `engineering.md` | `/engineering/` | `/en/engineering/` |
 | `products/<p>/README.md` | `/products/<p>/` | `/en/products/<p>/` |
 | `insights/…`, `cv/…` | `/insights/…`, `/cv/…` | `/en/…` |
-| `about.md`, `contact.md`, `privacy.md` | `/about/`, `/contact/`, `/privacy/` | `/en/about/` … |
+| `about.md`, `contact.md` | `/about/`, `/contact/` | `/en/about/` … |
 | `help` | `/help/` | `/en/help/` |
 
 - Each page has `<link rel=canonical>`, `hreflang` nl/en/x-default alternates, Open Graph, `<html lang>`; the language switch keeps the current document.
-- **Old URLs.** Unchanged: `/flow/**` and its SPA fallback; `/pricing`, `/beta`, `/qr` → `/flow/`; `/features`, `/documentation`, `/decisions`, `/why-taktx`, `/case-studies/**`, `/terms`, `/cookies`, `/license`, `/blog` → `/flow/…`. **Changed:** `/about` and `/contact` (and `/privacy`) are now real company pages, so they stop redirecting to `/flow/about`, `/flow/contact`, `/flow/privacy`. These were the TaktX-era company pages, so the new pages are the right target; Eric confirms. Redirects are implemented twice from one list in `tools/redirects.json`: in `404.html` for GitHub Pages and as real 301s in the Caddyfile.
+- **Old URLs.** Unchanged: `/flow/**` and its SPA fallback; `/pricing`, `/beta`, `/qr` → `/flow/`; `/features`, `/documentation`, `/decisions`, `/why-taktx`, `/case-studies/**`, `/terms`, `/cookies`, `/license`, `/blog` → `/flow/…`. **Changed:** `/about` and `/contact` are now real company pages, so they stop redirecting to `/flow/about`, `/flow/contact`. *(changed)* `/privacy` keeps redirecting to the existing Flow privacy page; a company privacy statement follows with the assistant in phase 5. These were the TaktX-era company pages, so the new pages are the right target; Eric confirms. Redirects are implemented twice from one list in `tools/redirects.json`: in `404.html` for GitHub Pages and as real 301s in the Caddyfile.
 - Products live under `/products/<p>/` so `/products/flow/` (the TaktX document about Flow) never collides with `/flow/` (the Flow product site itself, untouched).
 - English slugs in both languages so the terminal paths stay identical. Eric can decide on Dutch slugs later; it would be a mapping change in `routes.mjs` plus redirects.
 
@@ -120,6 +121,6 @@ Each phase: screenshots compared with the prototype, short report, PR from `phos
 7. Status and links per product (vroemmm has no public domain yet, so no link).
 8. Town on the contact page: left out unless confirmed.
 9. Which Insights articles (Medium) are published and approved for import.
-10. OK that `/about`, `/contact`, `/privacy` become company pages instead of redirecting to `/flow/…`?
+10. OK that `/about` and `/contact` become company pages instead of redirecting to `/flow/…`?
 11. English slugs in both languages, or Dutch slugs for the Dutch site?
 12. Expertise and engineering texts are newly written within the brief's constraints; they need a factual review.
