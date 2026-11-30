@@ -157,3 +157,27 @@ server or a laptop before building level 3 or 4.
   sound, with our existing SSE.
 - Dutch has exactly one voice; English several. A cloned TaktX voice remains an option (Eric's call).
 - `phoneme_hints` for "TaktX" and `conversation_history` for natural delivery are worth trying in level 2.
+
+## 8. Level 2 built (2026-11-30)
+
+Eric chose level 2 with **Lotte** (Dutch, `voice_3145`) and **Oliver** (English, `gb_oliver_neutral`),
+now the defaults of `VOICE_PROVIDER=mistral`.
+
+- **Server** (`assistant/src/voice/pipeline.mjs`): when the browser asks with `speak: true`, the
+  answer text that passed the output guard is cut into sentences; each goes to Voxtral streaming TTS
+  as soon as it is complete (two at a time, audio passed on in order) and the audio is written into
+  the same SSE stream as the text: `say {seq, start, end}`, `audio {seq, pcm, rate}` (16-bit PCM,
+  base64), `audio-end`, `speech-done`. Only the server's own answer is spoken; the separate
+  `/voice/speak` endpoint is gone. A spoken question gets a spoken-style answer: two to four short
+  sentences, at most 200 tokens. Voice spend counts towards the monthly ceiling.
+- **Browser** (`site/web/ui/voice.mjs`, `voice-core.mjs`): plays the chunks gap-free with Web Audio
+  and reveals the answer in step with the voice (`revealCount`), with a text level meter in the
+  status line (`♪ ▃▅▇▅`; a plain `♪` under reduced motion). Esc, stop or ♪ ends the voice and shows
+  the whole text; if no audio arrives within 6 s the text simply appears. Typed questions stay silent.
+- **Measured in a real browser** (real Mistral model and voices, only the transcription stubbed):
+  first sound 2.0–2.4 s after Enter, answers of ~300 characters spoken in ~20 s, no errors.
+- **Tests:** pipeline order, failures and cut-off, streaming TTS parsing, the `/ask` speech events,
+  reveal logic (unit); spoken answer with partial reveal, Esc (browser, stubbed stream).
+
+Open: `phoneme_hints` for how "TaktX" is pronounced (how does Eric say it?), and
+`conversation_history` for more natural delivery in follow-ups.

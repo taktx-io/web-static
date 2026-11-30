@@ -46,7 +46,7 @@ Brief: `docs/briefs/phosphor-workstation-followup.md`.
   - If the microphone is refused, a calm message appears and the terminal keeps working.
 - **Limits and privacy:**
   - Recordings are limited to 20 s, 6 per minute and 60 per day per visitor, 600 per day in total, and 2 at once.
-  - `/speak` reads only answers that the server signed.
+  - Only the server's own answers are spoken (since level 2: inside `/ask`).
   - No audio or text is stored or logged.
   - There is a privacy section "Voice (when available)" in both languages.
   - The Permissions-Policy now allows `microphone=(self)`.
@@ -76,6 +76,8 @@ Brief: `docs/briefs/phosphor-workstation-followup.md`.
 - Not verified here, because Mistral's docs and API are not reachable from this environment: the speech request format and the voice ids. Check them once with `assistant/src/voice/smoke.mjs` and a real key.
 - Tests: 156 unit tests and 134 site-only browser tests pass; the composed site passes 144 of 144.
 - Babbl itself uses its own recogniser (with Mistral Voxtral as fallback STT) and Piper; ElevenLabs is a second voice on staging. Babbl uses no Mistral TTS.
+
+**Update — level 2 (2026-11-30):** answers to spoken questions are spoken while they stream, with Lotte (nl) and Oliver (en), and the text appears in step with the voice. In a real browser with the real Mistral model, first sound came 2.0–2.4 s after Enter. Spoken questions get short, conversational answers. Tests: 163 unit tests and 136 site-only browser tests pass. Details: `docs/briefs/voxtral-conversational-ai.md` §8.
 
 **Eric to decide (voice):**
 1. Where the speech services run. The CX23's capacity for Parakeet is unmeasured. Options: measure it there, use a larger server, or use a separate speech server.

@@ -1,20 +1,20 @@
 // Voice endpoints (follow-up brief §5, ADR 0008). Off unless VOICE_PROVIDER is `recogniser` (TaktX's
-// own instances of Babbl's recogniser and Piper) or `mistral` (Voxtral) and its key is configured; the site then shows no microphone and the `voice`
-// command says so honestly. Nothing is a stand-in: without a real recogniser there is no voice.
+// own instances of Babbl's recogniser and Piper) or `mistral` (Voxtral) and its key is configured;
+// the site then shows no microphone and the `voice` command says so honestly. Nothing is a
+// stand-in: without a real recogniser there is no voice.
 //
 //   GET  /api/assistant/voice              → { stt, tts, sttLanguages, ttsLanguages, maxSeconds }
 //   POST /api/assistant/voice/transcribe?lang=nl   body: PCM s16le mono 16 kHz → { text }
-//   POST /api/assistant/voice/speak        { question, answer, sig, lang } → audio/wav
 //
-// `speak` reads aloud only answers this server signed (so it is no free text-to-speech service).
+// Answers are read aloud inside /api/assistant/ask (`speak: true`, voice/pipeline.mjs), so only the
+// server's own answer text is ever spoken; there is no endpoint that speaks arbitrary text.
 // Audio and text pass through memory only: never stored, never logged. Logs get route, status,
 // code, duration and audio length.
 
-import { json, sameSite, clientAddress, readBody, readJson } from '../http.mjs';
+import { json, sameSite, clientAddress, readBody } from '../http.mjs';
 import { createRateLimiter } from '../limits.mjs';
-import { normalizeQuestion } from '../guard.mjs';
 import { createRecogniser, VoiceError, RATE } from './recogniser.mjs';
-import { createPiper, speakable } from './tts.mjs';
+import { createPiper } from './tts.mjs';
 import { createMistralStt, createMistralTts } from './mistral.mjs';
 
 const MIN_BYTES = RATE * 2 * 0.3; // 0.3 s
@@ -34,7 +34,7 @@ export function voiceServices(config) {
     return {
       kind: 'mistral', paid: true,
       recogniser: createMistralStt({ baseUrl: M.baseUrl, apiKey: M.apiKey, model: M.sttModel, contextBias: M.contextBias, timeoutMs: V.timeoutMs }),
-      tts: Object.keys(M.ttsVoices).length ? createMistralTts({ baseUrl: M.baseUrl, apiKey: M.apiKey, model: M.ttsModel, voices: M.ttsVoices, timeoutMs: V.timeoutMs }) : null,
+      tts: Object.keys(M.ttsVoices).length ? createMistralTts({ baseUrl: M.baseUrl, apiKey: M.apiKey, model: M.ttsModel, voices: M.ttsVoices, rate: M.ttsRate, timeoutMs: V.timeoutMs }) : null,
     };
   }
   return { kind: 'off', paid: false, recogniser: null, tts: null };
@@ -63,7 +63,7 @@ export function createVoice({ config, signer, log = () => {}, assistantOn = () =
   // The checks every voice request passes, in order; returns the refusal or null.
   function gate(req, res, done, kind) {
     const refuse = (status, code) => { done({ status, code }); json(res, status, { code }); return true; };
-    if (!caps().stt || (kind === 'speak' && !tts)) return refuse(503, 'unavailable');
+    if (!caps().stt) return refuse(503, 'unavailable');
     if (overBudget()) return refuse(429, 'budget');
     if (req.method !== 'POST') { res.writeHead(405, { allow: 'POST' }); res.end(); done({ status: 405 }); return true; }
     if (!sameSite(req)) return refuse(403, 'origin');
@@ -113,46 +113,24 @@ export function createVoice({ config, signer, log = () => {}, assistantOn = () =
     }
   }
 
-  async function speak(req, res) {
-    const started = Date.now();
-    const done = (entry) => log({ route: 'voice-speak', ms: Date.now() - started, ...entry });
-    if (gate(req, res, done, 'speak')) return;
-    if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) { done({ status: 415, code: 'content-type' }); return json(res, 415, { code: 'content-type' }); }
-    let body;
-    try { body = await readJson(req, 16 * 1024); } catch (e) { done({ status: 400, code: e.code }); return json(res, e.code === 'too-large' ? 413 : 400, { code: e.code }); }
-    const question = typeof body.question === 'string' ? normalizeQuestion(body.question) : '';
-    if (!signer.check(question, body.answer, body.sig)) { done({ status: 403, code: 'unsigned' }); return json(res, 403, { code: 'unsigned' }); }
-    const language = typeof body.lang === 'string' ? body.lang : '';
-    if (!tts.languages.includes(language)) { done({ status: 400, code: 'language' }); return json(res, 400, { code: 'language' }); }
-    const text = speakable(body.answer, V.maxSpeakChars);
-    if (!text) { done({ status: 400, code: 'empty' }); return json(res, 400, { code: 'empty' }); }
-    active++;
-    const ctl = new AbortController();
-    const onClose = () => { if (!res.writableEnded) ctl.abort(); };
-    res.on('close', onClose);
-    try {
-      const wav = await tts.speak(text, { language, signal: ctl.signal });
-      charge((text.length / 1e6) * V.priceTtsPerMChars);
-      done({ status: 200, code: 'ok', chars: text.length });
-      res.writeHead(200, { 'content-type': 'audio/wav', 'content-length': wav.length, 'cache-control': 'no-store' });
-      res.end(wav);
-    } catch (e) {
-      const f = failure(e);
-      done({ status: f.status, code: f.detail });
-      if (!res.writableEnded && f.status !== 499) json(res, f.status, { code: f.code });
-    } finally {
-      active--;
-      res.off('close', onClose);
-    }
+  /**
+   * Level 2: may this answer be spoken while it streams? Returns the TTS and a cost hook, or null.
+   * Counts as one voice request for the visitor's limits.
+   */
+  function speech({ language, address }) {
+    if (!caps().tts || !tts.stream || !tts.languages.includes(language) || overBudget()) return null;
+    if (rate.take(address)) return null;
+    return { tts, maxChars: V.maxSpeakChars, charge: (chars) => charge((chars / 1e6) * V.priceTtsPerMChars) };
   }
 
-  return async function handle(req, res, url) {
+  const handle = async function handle(req, res, url) {
     if (url.pathname === '/api/assistant/voice') {
       if (req.method !== 'GET') { res.writeHead(405, { allow: 'GET' }); return res.end(); }
       return json(res, 200, caps());
     }
     if (url.pathname === '/api/assistant/voice/transcribe') return transcribe(req, res, url);
-    if (url.pathname === '/api/assistant/voice/speak') return speak(req, res);
     return json(res, 404, { code: 'not-found' });
   };
+  handle.speech = speech;
+  return handle;
 }

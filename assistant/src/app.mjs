@@ -2,7 +2,7 @@
 //   GET  /api/assistant/health  → { available, provider, mock }
 //   POST /api/assistant/ask     → text/event-stream of: meta, delta, action, done | error
 //   GET  /api/assistant/voice   → what speech input/output this server offers (voice/routes.mjs)
-//   POST /api/assistant/voice/transcribe, /api/assistant/voice/speak
+//   POST /api/assistant/voice/transcribe; with `speak: true` an answer is also streamed as audio
 // The request carries the question, the page language and path, and a short history; the answer is
 // grounded in retrieved public passages. Nothing of the conversation is stored or logged.
 
@@ -12,6 +12,7 @@ import { buildMessages, trimHistory } from './prompt.mjs';
 import { normalizeQuestion, screen, refusal, createOutputGuard, createSigner } from './guard.mjs';
 import { json, sameSite, clientAddress, readJson as readJsonBody } from './http.mjs';
 import { createVoice } from './voice/routes.mjs';
+import { createSpeechPipeline } from './voice/pipeline.mjs';
 
 const MAX_BODY = 16 * 1024;
 const readJson = (req) => readJsonBody(req, MAX_BODY);
@@ -81,21 +82,25 @@ export function createApp({ config, knowledge, provider, rate, budget, log = () 
     active++;
     res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no', connection: 'keep-alive' });
     const send = (event, data) => { if (!res.writableEnded) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
-    send('meta', { lang, provider: provider.name, mock: provider.mock, sources: sourceList });
+    // Level 2 voice: a spoken question's answer is read aloud while it streams (voice/pipeline.mjs).
+    const speech = body.speak === true ? voice.speech({ language: lang, address }) : null;
+    send('meta', { lang, provider: provider.name, mock: provider.mock, sources: sourceList, ...(body.speak === true ? { speech: !!speech } : {}) });
+    const speechCtl = new AbortController();
+    const pipeline = speech ? createSpeechPipeline({ tts: speech.tts, language: lang, send, signal: speechCtl.signal, maxChars: speech.maxChars, charge: speech.charge }) : null;
 
     const ctl = new AbortController();
     let finished = false; let timedOut = false;
-    const onClose = () => { if (!finished) ctl.abort(); };
+    const onClose = () => { if (!finished) ctl.abort(); speechCtl.abort(); };
     res.on('close', onClose);
     const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, L.timeoutMs);
     const catalogue = k;
     const actions = [];
     let outChars = 0;
-    const guard = createOutputGuard((t) => { outChars += t.length; send('delta', { t }); });
+    const guard = createOutputGuard((t) => { outChars += t.length; send('delta', { t }); pipeline?.push(t); });
     try {
       const usage = await provider.stream({
-        messages: buildMessages({ lang, path, sources, history, question }),
-        maxTokens: L.answerTokens, signal: ctl.signal, sources, lang,
+        messages: buildMessages({ lang, path, sources, history, question, spoken: !!speech }),
+        maxTokens: speech ? Math.min(L.answerTokens, 200) : L.answerTokens, signal: ctl.signal, sources, lang,
         onText: (t) => { if (!guard.feed(t)) ctl.abort(); },
         onTool: (name, args) => {
           const a = validateAction(name, args, catalogue);
@@ -110,9 +115,13 @@ export function createApp({ config, knowledge, provider, rate, budget, log = () 
       finished = true;
       guard.end();
       send('done', { sig: signer.sign(question, guard.text) });
-      done({ status: 200, code: 'ok', in: usage?.promptTokens ?? 0, out: usage?.completionTokens ?? 0, chars: outChars });
+      clearTimeout(timer);
+      if (pipeline) { const t = setTimeout(() => speechCtl.abort(), 60_000); await pipeline.end(); clearTimeout(t); }
+      done({ status: 200, code: 'ok', in: usage?.promptTokens ?? 0, out: usage?.completionTokens ?? 0, chars: outChars, ...(pipeline ? { spoken: true } : {}) });
     } catch (e) {
       finished = true;
+      speechCtl.abort();
+      if (pipeline) await pipeline.end();
       if (guard.leaked) { send('error', { code: 'filtered' }); done({ status: 200, code: 'filtered' }); }
       else if (e?.name === 'AbortError' && !timedOut) { done({ status: 499, code: 'cancelled' }); }
       else {

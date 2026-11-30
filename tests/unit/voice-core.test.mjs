@@ -47,3 +47,18 @@ test('audio: float chunks at 48 kHz become 16 kHz 16-bit PCM', () => {
   assert.equal(recogniseLanguage('nl', ['nl', 'en']), 'nl');
   assert.equal(recogniseLanguage('en', []), null);
 });
+
+import { revealCount, meterBlock } from '../../site/web/ui/voice-core.mjs';
+
+test('level 2 reveal: text follows the audio sentence by sentence; unannounced text waits', () => {
+  const segs = [{ start: 0, end: 20, t0: 1, t1: 3, done: true }, { start: 20, end: 40, t0: 3, t1: 4, done: false }];
+  assert.equal(revealCount({ segments: segs, now: 0.5, length: 60 }), 0, 'nothing before the first sound');
+  assert.equal(revealCount({ segments: segs, now: 2, length: 60 }), 10, 'half of the first sentence');
+  assert.equal(revealCount({ segments: segs, now: 3, length: 60 }), 20);
+  const mid = revealCount({ segments: segs, now: 3.5, length: 60 });
+  assert.ok(mid > 20 && mid < 40, 'second sentence still arriving: estimated pace');
+  assert.equal(revealCount({ segments: segs, now: 99, length: 60 }), 40, 'text after the last sentence waits');
+  assert.equal(revealCount({ segments: segs, now: 2, length: 60, final: true }), 60, 'stopped or finished: everything');
+  assert.equal(revealCount({ segments: [{ start: 0, end: 20, failed: true }, { start: 20, end: 30 }], now: 0, length: 30 }), 20, 'a failed sentence shows at once');
+  assert.equal(meterBlock(0), ' '); assert.equal(meterBlock(1), '█'); assert.ok('▁▂▃'.includes(meterBlock(0.02)));
+});

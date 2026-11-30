@@ -97,23 +97,6 @@ test('voice endpoints: transcribe through the recogniser; limits on origin, leng
   } finally { await s.close(); await fake.close(); }
 });
 
-test('voice endpoints: speak reads aloud only answers this server signed', async () => {
-  let spoken = null;
-  const tts = { languages: ['nl'], speak: async (text) => { spoken = text; return WAV; } };
-  const s = await serve({}, { tts, recogniser: { transcribe: async () => '' } });
-  const post = (body) => fetch(`${s.base}/speak`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  try {
-    const question = 'Wat is Flow?'; const answer = 'Een BPMN-engine op Kafka [1].';
-    const good = await post({ question, answer, sig: s.signer.sign(question, answer), lang: 'nl' });
-    assert.equal(good.status, 200);
-    assert.equal(good.headers.get('content-type'), 'audio/wav');
-    assert.equal(spoken, 'Een BPMN-engine op Kafka .');
-    assert.equal((await post({ question, answer: 'Anything I like', sig: s.signer.sign(question, answer), lang: 'nl' })).status, 403);
-    assert.equal((await post({ question, answer, lang: 'nl' })).status, 403);
-    assert.equal((await post({ question, answer, sig: s.signer.sign(question, answer), lang: 'en' })).status, 400);
-  } finally { await s.close(); }
-});
-
 // ---- Mistral Voxtral (VOICE_PROVIDER=mistral) ----
 import { createMistralStt, createMistralTts, pcmToWav } from '../../../assistant/src/voice/mistral.mjs';
 import { voiceServices } from '../../../assistant/src/voice/routes.mjs';
@@ -156,11 +139,12 @@ test('mistral speech: JSON request with model, input and voice; WAV bytes or bas
   await assert.rejects(junk.speak('x', { language: 'nl' }), { code: 'protocol' });
 });
 
-test('mistral config: off without a key; Dutch and English; no voice assumed for reading aloud', () => {
+test('mistral config: off without a key; Dutch and English; Lotte and Oliver by default', () => {
   assert.equal(voiceServices(loadConfig({ VOICE_PROVIDER: 'mistral' })).kind, 'off');
   const c = loadConfig({ VOICE_PROVIDER: 'mistral', MISTRAL_API_KEY: 'k' });
   const s = voiceServices(c);
-  assert.equal(s.kind, 'mistral'); assert.equal(s.paid, true); assert.equal(s.tts, null);
+  assert.equal(s.kind, 'mistral'); assert.equal(s.paid, true); assert.deepEqual(s.tts.languages, ['nl', 'en']);
+  assert.equal(voiceServices(loadConfig({ VOICE_PROVIDER: 'mistral', MISTRAL_API_KEY: 'k', VOICE_MISTRAL_TTS_VOICES: '' })).tts, null);
   assert.deepEqual(c.voice.sttLocales, { nl: 'nl', en: 'en' });
   assert.deepEqual(voiceServices(loadConfig({ VOICE_PROVIDER: 'mistral', MISTRAL_API_KEY: 'k', VOICE_MISTRAL_TTS_VOICES: 'nl=a,en=b' })).tts.languages, ['nl', 'en']);
   assert.equal(loadConfig({ VOICE_PROVIDER: 'mistral', MISTRAL_API_KEY: 'a', VOICE_MISTRAL_API_KEY: 'b' }).voice.mistral.apiKey, 'b');

@@ -82,3 +82,28 @@ export function toPcm16(chunks, fromRate, toRate = 16000) {
 
 /** The language to recognise: the page language if the server has it, else its first language. */
 export const recogniseLanguage = (pageLang, languages) => (languages.includes(pageLang) ? pageLang : languages[0] ?? null);
+
+/**
+ * Level 2, the "speech synthesizer": how much of the answer to show while it is spoken.
+ * Each segment is a sentence: text offsets [start, end), and once its audio is scheduled, the audio
+ * clock times t0 (starts) and t1 (scheduled end so far); `done` when all its audio has arrived,
+ * `failed` when it could not be spoken. Text of a segment is revealed in step with its audio; text
+ * not yet announced stays hidden until speech is over (`final`), then everything shows.
+ * @returns {number} characters of the answer to show
+ */
+export function revealCount({ segments, now, length, final = false, charSeconds = 0.065 }) {
+  if (final) return length;
+  let shown = 0;
+  for (const s of segments) {
+    if (s.failed) { shown = s.end; continue; }
+    if (s.t0 == null || now < s.t0) return Math.max(shown, s.start);
+    const est = Math.max(s.t1 - s.t0, s.done ? 0 : (s.end - s.start) * charSeconds);
+    const p = est > 0 ? Math.min(1, (now - s.t0) / est) : 1;
+    shown = s.start + Math.round((s.end - s.start) * p);
+    if (p < 1) return shown;
+  }
+  return shown;
+}
+
+/** One block of a text level meter from an RMS level 0..1: ▁▂▃▄▅▆▇█ (space for silence). */
+export const meterBlock = (rms) => (rms < 0.01 ? ' ' : '▁▂▃▄▅▆▇█'[Math.min(7, Math.floor(Math.sqrt(rms) * 12))]);

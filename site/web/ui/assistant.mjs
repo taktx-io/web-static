@@ -25,11 +25,11 @@ export const forgetHealth = () => { health = null; };
  * @param {{question: string, lang: string, path: string, history: Array, signal: AbortSignal,
  *          on: (event: string, data: object) => void}} req
  */
-export async function ask({ question, lang, path, history, signal, on }) {
+export async function ask({ question, lang, path, history, signal, on, speak = false }) {
   const res = await fetch(`${ENDPOINT}/ask`, {
     method: 'POST', signal,
     headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
-    body: JSON.stringify({ question, lang, path, history }),
+    body: JSON.stringify({ question, lang, path, history, ...(speak ? { speak: true } : {}) }),
   });
   if (!res.ok || !res.body) {
     const body = await res.json().catch(() => ({}));

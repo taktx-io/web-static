@@ -5,7 +5,7 @@
 // Audio goes to this site's own endpoint (/api/assistant/voice/), never to a third party from the
 // browser; no keys or service addresses are in this bundle.
 
-import { createVoiceMachine, toPcm16, recogniseLanguage } from './voice-core.mjs';
+import { createVoiceMachine, toPcm16, recogniseLanguage, revealCount, meterBlock } from './voice-core.mjs';
 import { msg } from '../engine/messages.mjs';
 
 const ENDPOINT = '/api/assistant/voice';
@@ -22,7 +22,7 @@ export function createVoice({ lang, input, say, resetStatus, onChange = () => {}
   let capsReady = null;
   let rec = null;        // { stream, ctx, proc, chunks, timer, started }
   let upload = null;     // AbortController for the transcription request
-  let playing = null;    // { ctx, source, ctl }
+  let playing = null;    // the speech session that is playing
   let enabled = false;   // voice mode: the visitor started it (mic or voice on)
   const channel = 'BroadcastChannel' in window ? new BroadcastChannel('taktx.voice') : null;
   const hasMicApi = !!navigator.mediaDevices?.getUserMedia && !!(window.AudioContext || window.webkitAudioContext);
@@ -149,40 +149,95 @@ export function createVoice({ lang, input, say, resetStatus, onChange = () => {}
     if (m.send('cancel') && !quiet && (was === 'listening' || was === 'permission' || was === 'transcribing')) say(msg(lang, 'voiceCancelled'));
   }
 
-  // ----- reading aloud -----
+  // ----- reading aloud: level 2, spoken while it streams -----
+  // The server sends the answer's audio sentence by sentence in the same stream as the text
+  // (events say / audio / audio-end / speech-done); this plays it gap-free and tells the terminal
+  // how much text to show, so the words appear as they are spoken.
   function stopAudio() {
     if (!playing) return;
     const p = playing; playing = null;
-    p.ctl.abort();
-    try { p.source?.stop(); } catch { /* not started */ }
-    p.ctx?.close().catch(() => {});
+    p.stop();
     if (m.state === 'speaking') { m.send('done'); resetStatus(); }
   }
 
-  async function speakAnswer({ question, answer, sig, lang: answerLang }) {
-    const ctl = new AbortController();
+  function createSpeech() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new Ctx(); // created right after the visitor's Enter: allowed to play
-    playing = { ctx, ctl, source: null };
-    m.send('speak');
-    channel?.postMessage('speaking');
-    say(msg(lang, 'voiceSpeaking'));
-    try {
-      const res = await fetch(`${ENDPOINT}/speak`, {
-        method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ question, answer, sig, lang: answerLang }),
-      });
-      if (!res.ok) throw new Error('tts');
-      const buf = await ctx.decodeAudioData(await res.arrayBuffer());
-      if (playing?.ctl !== ctl) return;
-      const source = ctx.createBufferSource();
-      source.buffer = buf; source.connect(ctx.destination);
-      playing.source = source;
-      source.onended = () => { if (playing?.ctl === ctl) stopAudio(); };
-      source.start();
-    } catch (e) {
-      if (playing?.ctl === ctl) { stopAudio(); if (e?.name !== 'AbortError') say(msg(lang, 'voiceTtsFailed')); }
-    }
+    const ctx = new Ctx(); // made right after the visitor's Enter: allowed to play
+    const analyser = ctx.createAnalyser(); analyser.fftSize = 512; analyser.connect(ctx.destination);
+    const sources = []; const segments = new Map(); const order = [];
+    let cursor = 0; let stopped = false; let serverDone = false; let started = false; let fallback = null;
+    let resolveDone; const finished = new Promise((r) => { resolveDone = r; });
+    const levels = []; const data = new Float32Array(analyser.fftSize);
+    const reduced = () => document.documentElement.classList.contains('reduced-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let meterTimer = 0;
+    const meter = () => {
+      if (stopped) return;
+      analyser.getFloatTimeDomainData(data);
+      let sum = 0; for (const v of data) sum += v * v;
+      levels.push(meterBlock(Math.sqrt(sum / data.length))); if (levels.length > 8) levels.shift();
+      say(`${msg(lang, 'voiceSpeaking')}  ${reduced() ? '♪' : levels.join('')}`, 'listening');
+    };
+    const end = () => {
+      if (stopped) return;
+      stopped = true;
+      clearInterval(meterTimer); clearTimeout(fallback);
+      for (const src of sources) { try { src.stop(); } catch { /* ended */ } }
+      ctx.close().catch(() => {});
+      if (playing === session) { playing = null; if (m.state === 'speaking') { m.send('done'); resetStatus(); } }
+      resolveDone();
+    };
+    const maybeEnd = () => { if (serverDone && ctx.currentTime >= cursor - 0.02) end(); };
+    const session = {
+      speak: true,
+      get active() { return !stopped; },
+      finished,
+      stop: end,
+      /** Characters of the answer to show now. */
+      visible(length) {
+        if (stopped) return length;
+        if (!started && fallback === null) fallback = setTimeout(() => { if (!started) end(); }, 6000); // no audio arrived: show the text
+        return revealCount({ segments: order.map((k) => segments.get(k)), now: ctx.currentTime, length, final: false });
+      },
+      handle(event, d) {
+        if (stopped) return;
+        if (event === 'meta' && d.speech === false) {
+          const l = caps.ttsLanguages[0];
+          if (l) say(msg(lang, 'voiceTtsLang', { lang: msg(lang, `voiceLang_${l}`) }));
+          end();
+        } else if (event === 'say') {
+          segments.set(d.seq, { start: d.start, end: d.end, t0: null, t1: null, done: false, failed: false }); order.push(d.seq);
+        } else if (event === 'audio') {
+          const seg = segments.get(d.seq); if (!seg || typeof d.pcm !== 'string') return;
+          const bytes = Uint8Array.from(atob(d.pcm), (c) => c.charCodeAt(0));
+          const pcm = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
+          if (!pcm.length) return;
+          const buf = ctx.createBuffer(1, pcm.length, d.rate || 24000);
+          const ch = buf.getChannelData(0); for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 0x8000;
+          const src = ctx.createBufferSource(); src.buffer = buf; src.connect(analyser);
+          const at = Math.max(ctx.currentTime + 0.06, cursor);
+          src.start(at); sources.push(src);
+          src.onended = () => { sources.splice(sources.indexOf(src), 1); maybeEnd(); };
+          cursor = at + buf.duration;
+          if (seg.t0 == null) seg.t0 = at;
+          seg.t1 = cursor;
+          if (!started) {
+            started = true; clearTimeout(fallback);
+            if (m.state === 'generating') m.send('speak');
+            channel?.postMessage('speaking');
+            meterTimer = setInterval(meter, 90);
+          }
+        } else if (event === 'audio-end') {
+          const seg = segments.get(d.seq); if (!seg) return;
+          seg.done = true;
+          if (d.failed) { seg.failed = true; say(msg(lang, 'voiceTtsFailed')); }
+        } else if (event === 'speech-done') {
+          serverDone = true;
+          if (!started) end(); else maybeEnd();
+        }
+      },
+    };
+    playing = session;
+    return session;
   }
 
   // ----- the terminal's hooks -----
@@ -201,17 +256,17 @@ export function createVoice({ lang, input, say, resetStatus, onChange = () => {}
       if (m.state === 'speaking') stopAudio();
       if (m.state === 'review') { if (/\S/.test(value)) m.send('submit'); else m.send('cancel'); }
     },
-    /** runAsk finished: read the answer aloud if this was a spoken question and the visitor wants audio. */
-    answered(result) {
-      if (m.state !== 'generating') return;
-      if (!result?.answer || !result.sig || m.muted || !caps.tts) { m.send('answered'); return; }
-      if (!caps.ttsLanguages.includes(result.lang)) {
-        m.send('answered');
-        const l = caps.ttsLanguages[0];
-        if (l) say(msg(lang, 'voiceTtsLang', { lang: msg(lang, `voiceLang_${l}`) }));
-        return;
-      }
-      speakAnswer(result);
+    /**
+     * runAsk is about to send a question: a speech session when this is a spoken question and the
+     * visitor wants audio (voice on, not muted, the server reads aloud), else null.
+     */
+    speechFor() {
+      if (m.state !== 'generating' || m.muted || !caps.tts) return null;
+      try { return createSpeech(); } catch { return null; }
+    },
+    /** runAsk finished (and its speech, if any): voice is idle again. */
+    answered() {
+      if (m.state === 'generating') m.send('answered');
     },
     /** Keys on the prompt while voice is busy. Returns true when handled. */
     key(e) {

@@ -31,9 +31,8 @@ Read-only inspection of `babbl-pilot` (commit 41b26b3) found:
    (including shared staging) is called; no Babbl credentials are used.
 2. **The Node assistant is the only client.** The browser posts 16 kHz PCM to
    `/api/assistant/voice/transcribe`; Node speaks wire v1 to the recogniser
-   (`assistant/src/voice/recogniser.mjs`) and returns the final text. Spoken answers:
-   `/api/assistant/voice/speak` accepts only an answer this server signed (HMAC, as the history), so
-   it is not a free TTS service. No keys or service addresses reach the browser.
+   (`assistant/src/voice/recogniser.mjs`) and returns the final text. Spoken answers: originally
+   a signed `/voice/speak`; replaced on 2026-11-30 by speech inside `/ask` (see the last update). No keys or service addresses reach the browser.
 3. **Push-to-talk first** (brief §5.1): mic or `voice on` → listening → stop/Enter → transcript at the
    prompt as `ask …` for correction → Enter. Partials are not shown in this first version (one
    request per utterance); hands-free mode with Babbl's turn detection is not built.
@@ -92,3 +91,10 @@ Eric asked to compare cloud options (ElevenLabs Agents, Mistral) and to add Mist
   pricing is hard to cap for anonymous visitors. ElevenLabs as a TTS voice only remains a later option.
 - Babbl itself uses its own recogniser (Mistral Voxtral as fallback STT) and Piper, with ElevenLabs
   as a second voice on staging; it uses no Mistral TTS.
+
+## Update 2026-11-30 — answers spoken while they stream (level 2)
+
+`/api/assistant/voice/speak` is removed. Answers to spoken questions are read aloud inside
+`/api/assistant/ask` (`speak: true`): sentence by sentence through streaming TTS, audio events in the
+same SSE stream, text revealed in step in the browser. Only the server's own guarded answer is
+spoken. Voices: Lotte (nl) and Oliver (en) on Mistral. Details: `docs/briefs/voxtral-conversational-ai.md` §8.

@@ -69,7 +69,7 @@ export function createMistralStt({ baseUrl, apiKey, model, contextBias = [], tim
 /**
  * @param {{baseUrl: string, apiKey: string, model: string, voices: Record<string,string>, timeoutMs?: number, fetchImpl?: typeof fetch}} o
  */
-export function createMistralTts({ baseUrl, apiKey, model, voices, timeoutMs = 20_000, fetchImpl = globalThis.fetch }) {
+export function createMistralTts({ baseUrl, apiKey, model, voices, rate = 24_000, timeoutMs = 20_000, fetchImpl = globalThis.fetch }) {
   const url = `${baseUrl.replace(/\/+$/, '')}/audio/speech`;
   return {
     languages: Object.keys(voices),
@@ -94,5 +94,58 @@ export function createMistralTts({ baseUrl, apiKey, model, voices, timeoutMs = 2
       if (audio.length > MAX_AUDIO_BYTES || audio.length < 44 || String.fromCharCode(...audio.subarray(0, 4)) !== 'RIFF') throw new VoiceError('protocol');
       return audio;
     },
+    /**
+     * Streaming speech (verified 2026-11-30): `stream: true, response_format: "pcm"` answers with
+     * server-sent events `speech.audio.delta` {audio_data: base64 32-bit float PCM} and
+     * `speech.audio.done`. Calls onPcm(Int16Array, rate) per chunk; first audio after ~0.5 s.
+     */
+    async stream(text, { language, signal, onPcm }) {
+      const voice = voices[language];
+      if (!voice) throw new VoiceError('language');
+      const res = await call(fetchImpl, url, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json', accept: 'text/event-stream' },
+        body: JSON.stringify({ model, input: text, voice_id: voice, response_format: 'pcm', stream: true }),
+      }, { timeoutMs, signal });
+      if (!res.body) throw new VoiceError('protocol');
+      const reader = res.body.getReader(); const dec = new TextDecoder();
+      let buf = ''; let carry = new Uint8Array(0); let total = 0;
+      const emit = (b64) => {
+        const bytes = Buffer.from(b64, 'base64');
+        const all = new Uint8Array(carry.length + bytes.length); all.set(carry); all.set(bytes, carry.length);
+        const n = Math.floor(all.length / 4);
+        carry = all.slice(n * 4);
+        if (!n) return;
+        total += n * 4;
+        if (total > MAX_AUDIO_BYTES * 4) throw new VoiceError('protocol');
+        onPcm(f32ToS16(new Float32Array(all.buffer.slice(0, n * 4))), rate);
+      };
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let i;
+          while ((i = buf.indexOf('\n\n')) >= 0) {
+            const block = buf.slice(0, i); buf = buf.slice(i + 2);
+            const data = block.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim()).join('');
+            if (!data) continue;
+            let ev; try { ev = JSON.parse(data); } catch { throw new VoiceError('protocol'); }
+            if (ev.type === 'speech.audio.delta' && typeof ev.audio_data === 'string') emit(ev.audio_data);
+            else if (ev.type === 'error' || ev.object === 'error') throw new VoiceError('upstream');
+          }
+        }
+      } catch (e) {
+        if (e instanceof VoiceError) throw e;
+        throw new VoiceError(signal?.aborted ? 'cancelled' : 'connect');
+      }
+    },
   };
+}
+
+/** 32-bit float PCM → 16-bit integer PCM. */
+export function f32ToS16(f32) {
+  const out = new Int16Array(f32.length);
+  for (let i = 0; i < f32.length; i++) { const v = Math.max(-1, Math.min(1, f32[i])); out[i] = v < 0 ? v * 0x8000 : v * 0x7fff; }
+  return out;
 }

@@ -38,7 +38,9 @@ export function loadConfig(env = process.env) {
         contextBias: list(env.VOICE_MISTRAL_CONTEXT_BIAS ?? 'TaktX,TaktX Flow,Eric,BPMN,Kafka,Babbl,vroemmm,Terra Formata,GOESB,Rabobank,Alliander,Enexis'),
         ttsModel: env.VOICE_MISTRAL_TTS_MODEL ?? 'voxtral-mini-tts-3-0',
         // site language = Voxtral voice; empty = no answers read aloud (no voice is assumed)
-        ttsVoices: pairs(env.VOICE_MISTRAL_TTS_VOICES ?? ''),
+        // Lotte is Mistral's one Dutch preset voice; Oliver (neutral, British English) chosen by Eric 2026-11-30.
+        ttsVoices: pairs(env.VOICE_MISTRAL_TTS_VOICES ?? 'nl=voice_3145,en=gb_oliver_neutral'),
+        ttsRate: num(env.VOICE_MISTRAL_TTS_RATE, 24000),
       },
       // Estimated prices for the monthly ceiling (MONTHLY_BUDGET): per audio minute and per million characters.
       priceSttPerMin: num(env.VOICE_PRICE_STT_PER_MIN, 0.004),

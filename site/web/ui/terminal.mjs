@@ -319,7 +319,10 @@ export async function initTerminal({ crt = null } = {}) {
     streaming = ctl;
     stop.addEventListener('click', () => ctl.abort());
     const history = chat.load();
+    // A spoken question may be answered aloud: the text then appears in step with the voice (voice.mjs).
+    const speech = voice.speechFor();
     let answer = ''; let pending = ''; let raf = 0; let meta = null; const actions = []; let failed = null; let sig = null;
+    let revealed = 0; let lastEmit = 0;
     // Follow the answer only while the start of this block is still in view (never pull the reader away).
     const follow = () => { if (block.offsetTop + 8 >= output.scrollTop) output.scrollTop = output.scrollHeight; };
     const flush = () => {
@@ -329,12 +332,30 @@ export async function initTerminal({ crt = null } = {}) {
       textEl.append(pending); pending = '';
       emit('changed'); follow();
     };
+    // While speaking: show answer[0, visible) every frame; when speech ends, show the rest at once.
+    const reveal = () => {
+      raf = 0;
+      if (!speech.active) { textEl.classList.remove('waiting'); textEl.textContent = answer; revealed = answer.length; pending = ''; emit('changed'); follow(); return; }
+      const n = speech.visible(answer.length);
+      if (n > 0 && textEl.classList.contains('waiting')) { textEl.textContent = ''; textEl.classList.remove('waiting'); }
+      if (n !== revealed) {
+        textEl.textContent = answer.slice(0, n); revealed = n;
+        const t = performance.now();
+        if (t - lastEmit > 80) { lastEmit = t; emit('changed'); follow(); }
+      }
+      raf = requestAnimationFrame(reveal);
+    };
     try {
       await askAssistant({
-        question, lang, path: currentVpath, history, signal: ctl.signal,
+        question, lang, path: currentVpath, history, signal: ctl.signal, speak: !!speech,
         on: (event, data) => {
+          speech?.handle(event, data);
           if (event === 'meta') { meta = data; if (data.mock) box.insertBefore(renderLines([[{ t: msg(lang, 'aiMock'), c: 'meta' }]]), textEl); }
-          else if (event === 'delta' && typeof data.t === 'string') { answer += data.t; pending += data.t; raf ||= requestAnimationFrame(flush); }
+          else if (event === 'delta' && typeof data.t === 'string') {
+            answer += data.t;
+            if (speech) raf ||= requestAnimationFrame(reveal);
+            else { pending += data.t; raf ||= requestAnimationFrame(flush); }
+          }
           else if (event === 'action') actions.push(data);
           else if (event === 'error') failed = data.code ?? 'provider';
           else if (event === 'done') sig = data.sig ?? null;
@@ -344,9 +365,16 @@ export async function initTerminal({ crt = null } = {}) {
       if (e?.name !== 'AbortError') failed = e?.code ?? 'network';
     } finally {
       streaming = null;
-      if (raf) cancelAnimationFrame(raf);
-      flush();
       stop.remove();
+      if (speech) {
+        // The text is complete; let the voice finish (Esc or stop ends it), then show everything.
+        speech.handle('speech-done', {});
+        if (ctl.signal.aborted || failed) speech.stop();
+        await speech.finished;
+      }
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      if (speech) { textEl.classList.remove('waiting'); if (answer) textEl.textContent = answer; pending = ''; emit('changed'); } else flush();
     }
     // Caught by the server's rules (prompt injection, secret hunting, jailbreaks…): no model was
     // called. Instead of a dry refusal, a short tongue-in-cheek "intrusion" scene that ends with

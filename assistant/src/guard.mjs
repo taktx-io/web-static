@@ -77,8 +77,6 @@ export function createSigner(secret = process.env.HISTORY_SECRET || randomBytes(
   const same = (a, b) => typeof a === 'string' && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
   return {
     sign,
-    /** Whether this server signed `answer` for `question` (spoken answers must be the server's own). */
-    check: (question, answer, sig) => typeof question === 'string' && typeof answer === 'string' && same(sig, sign(question, answer)),
     /** Keep only user/assistant pairs whose answer this server signed for that question. */
     verified(history) {
       const out = [];

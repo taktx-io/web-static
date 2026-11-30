@@ -4,17 +4,26 @@
 import { test, expect } from './fixtures.mjs';
 
 // Chromium's fake microphone (a tone) instead of a real device; no permission prompt.
-test.use({ launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } });
+test.use({ launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] } });
 
 const type = async (page, cmd) => { await page.locator('#cmd').fill(cmd); await page.locator('#cmd').press('Enter'); };
 
-/** A short silent WAV (16 kHz mono) for the stubbed /speak. */
-function wav(seconds = 0.2) {
-  const n = Math.round(16000 * seconds); const b = Buffer.alloc(44 + n * 2);
-  b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVE', 8); b.write('fmt ', 12);
-  b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(16000, 24);
-  b.writeUInt32LE(32000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
-  return b;
+const ANSWER = 'TaktX Flow is a BPMN engine that runs on Kafka [1]. It needs no separate database for its state. ';
+const CUT = ANSWER.indexOf('It needs');
+/** One second of a quiet 220 Hz tone as base64 16-bit PCM at 24 kHz. */
+function tone(seconds = 1) {
+  const n = Math.round(24000 * seconds); const b = Buffer.alloc(n * 2);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.sin((2 * Math.PI * 220 * i) / 24000) * 3000), i * 2);
+  return b.toString('base64');
+}
+/** An assistant answer stream as the server sends it for a spoken question (level 2). */
+function spokenAnswer() {
+  const ev = (e, d) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`;
+  return ev('meta', { lang: 'en', provider: 'mock', mock: false, speech: true, sources: [{ n: 1, path: 'products/flow/README.md', title: 'TaktX Flow', url: '/en/products/flow/' }] })
+    + ANSWER.match(/.{1,12}/gs).map((t) => ev('delta', { t })).join('')
+    + ev('say', { seq: 0, start: 0, end: CUT }) + ev('audio', { seq: 0, pcm: tone(1.2), rate: 24000 }) + ev('audio-end', { seq: 0 })
+    + ev('say', { seq: 1, start: CUT, end: ANSWER.length }) + ev('audio', { seq: 1, pcm: tone(1.2), rate: 24000 }) + ev('audio-end', { seq: 1 })
+    + ev('done', { sig: 'test' }) + ev('speech-done', {});
 }
 
 test.describe('without a speech service', () => {
@@ -42,16 +51,19 @@ test.describe('without a speech service', () => {
 test.describe('with a speech service (stubbed)', () => {
   test.use({ permissions: ['microphone'] });
 
-  async function stub(page, { transcript = 'What is TaktX Flow?', speak = true } = {}) {
-    const seen = { audio: null, speak: null };
+  async function stub(page, { transcript = 'What is TaktX Flow?' } = {}) {
+    const seen = { audio: null, asks: [] };
     await page.route('**/api/assistant/voice', (r) => r.fulfill({ json: { stt: true, tts: true, sttLanguages: ['nl'], ttsLanguages: ['en', 'nl'], maxSeconds: 20 } }));
     await page.route('**/api/assistant/voice/transcribe?*', (r) => {
       seen.audio = { type: r.request().headers()['content-type'], bytes: r.request().postDataBuffer()?.length ?? 0, url: r.request().url() };
       return r.fulfill({ json: { text: transcript } });
     });
-    await page.route('**/api/assistant/voice/speak', (r) => {
-      seen.speak = r.request().postDataJSON();
-      return speak ? r.fulfill({ body: wav(), contentType: 'audio/wav' }) : r.fulfill({ status: 503, json: { code: 'unavailable' } });
+    // Spoken questions ask for speech; the stub answers with text and audio events like the server.
+    await page.route('**/api/assistant/ask', (r) => {
+      const body = r.request().postDataJSON();
+      seen.asks.push(body);
+      if (!body.speak) return r.fallback();
+      return r.fulfill({ body: spokenAnswer(), headers: { 'content-type': 'text/event-stream' } });
     });
     return seen;
   }
@@ -76,11 +88,31 @@ test.describe('with a speech service (stubbed)', () => {
     // nothing was sent to the assistant before Enter
     await page.locator('#cmd').press('Enter');
     const block = page.locator('.term-block').last();
-    await expect(block.locator('.ai-meta')).toContainText('sources', { timeout: 10_000 });
-    await expect.poll(() => seen.speak?.sig ?? null, { timeout: 5000 }).not.toBeNull();
-    expect(seen.speak.question).toBe('What is TaktX Flow?');
-    expect(seen.speak.answer.length).toBeGreaterThan(0);
+    await expect.poll(() => seen.asks.length).toBeGreaterThan(0);
+    expect(seen.asks.at(-1)).toMatchObject({ question: 'What is TaktX Flow?', speak: true });
+    // level 2: the words appear while they are spoken, with a text level meter in the status line
+    await expect(page.locator('#status')).toContainText('speaking', { timeout: 5000 });
+    await expect(mic).toHaveText('■ stop');
+    const partial = await block.locator('.ai-text').textContent();
+    expect(partial.length).toBeLessThan(ANSWER.length);
+    await expect(block.locator('.ai-text')).toHaveText(ANSWER.trim(), { timeout: 8000 });
+    await expect(block.locator('.ai-meta')).toContainText('sources');
     await expect(mic).toHaveText('mic', { timeout: 5000 });
+  });
+
+  test('Esc stops the voice and shows the whole answer at once', async ({ page }) => {
+    await stub(page);
+    await page.goto('/en/');
+    await page.locator('.mic').click();
+    await page.waitForTimeout(700);
+    await page.locator('#cmd').press('Enter');
+    await expect(page.locator('#cmd')).toHaveValue('ask What is TaktX Flow?');
+    await page.locator('#cmd').press('Enter');
+    await expect(page.locator('#status')).toContainText('speaking', { timeout: 5000 });
+    await page.locator('#cmd').press('Escape');
+    const block = page.locator('.term-block').last();
+    await expect(block.locator('.ai-text')).toHaveText(ANSWER.trim(), { timeout: 1000 });
+    await expect(page.locator('.mic')).toHaveText('mic');
   });
 
   test('typed questions stay silent; Esc cancels a recording; Enter stops it; voice off stops all', async ({ page }) => {
@@ -89,8 +121,7 @@ test.describe('with a speech service (stubbed)', () => {
     await expect(page.locator('.mic')).toBeVisible();
     await type(page, 'What is TaktX Flow?');
     await expect(page.locator('.term-block').last().locator('.ai-meta')).toContainText('sources', { timeout: 10_000 });
-    await page.waitForTimeout(300);
-    expect(seen.speak).toBeNull();
+    expect(seen.asks.at(-1).speak).toBeUndefined();
     await type(page, 'voice on');
     await expect(page.locator('.mic')).toHaveText('■ stop');
     await page.locator('#cmd').press('Escape');
