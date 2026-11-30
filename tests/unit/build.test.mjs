@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, existsSync, readdirSync, statSync, writeFile
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { buildSite } from '../../site/build.mjs';
+import { privateFindings } from '../../tools/private-check.mjs';
 import { loadContent } from '../../site/build/content.mjs';
 
 const out = mkdtempSync(join(tmpdir(), 'taktx-site-'));
@@ -106,7 +107,10 @@ test('VFS manifest and corpus are generated per language', () => {
 
 test('no private or forbidden content leaks into the public output', () => {
   const all = walk(out).filter((f) => /\.(html|json)$/.test(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
-  for (const s of ['Huissen', 'Sinds 1995', 'since 1995', '30+ jaar', '1972', '06-42', 'eric.hendriks@the-future-group.com', 'medium.com/@eric.hendriks']) assert.ok(!all.includes(s), s);
+  // Phrases ruled out by the brief (not private):
+  for (const s of ['Sinds 1995', 'since 1995', '30+ jaar', 'medium.com/@eric.hendriks']) assert.ok(!all.includes(s), s);
+  // Private data: checked by hash and by pattern, so this test does not contain it either.
+  assert.deepEqual(privateFindings(all.replace(/<[^>]+>/g, ' ')), []);
 });
 
 test('the content loader rejects unknown front-matter fields and unpaired trees', () => {

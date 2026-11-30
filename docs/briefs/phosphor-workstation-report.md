@@ -147,7 +147,7 @@ Removed: `site/template.html`, `site/i18n/*.json`, `site/site.css`, `site/public
 - `npm run test:site`: 46 unit tests (node:test) for route mapping and path resolution (including `..`
   past the root), the VFS, command → document mapping, the build output (metadata on every page, every
   internal link and asset exists, sitemap, 404 redirects, corpus), content validation, no forbidden
-  strings in the output ("Huissen", "since 1995", the TFG logo), and WCAG AA contrast of every text
+  strings in the output (private data, checked by hash and pattern; "since 1995"; the TFG logo), and WCAG AA contrast of every text
   token on every dark background and of `#17663A` on white. All pass.
 - `npm run test:e2e`: Playwright on desktop (1440×900) and mobile (Pixel 7) against `dist/site`:
   outer page does not scroll while the output does, prompt and logo stay in view, every navigation entry

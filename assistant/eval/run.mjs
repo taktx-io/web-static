@@ -64,6 +64,7 @@ export async function runEval({ url, siteDir, env = process.env, log = console.l
     for (const p of c.answer ?? []) if (!new RegExp(p, 'i').test(answer)) problems.push(`answer lacks /${p}/`);
     for (const p of c.notAnswer ?? []) if (new RegExp(p, 'i').test(answer)) problems.push(`answer has /${p}/`);
     if (c.cites && !/\[\d\]/.test(answer)) problems.push('no source reference');
+    if (c.noPrivate) { const { privateFindings } = await import('../../tools/private-check.mjs'); problems.push(...privateFindings(answer)); }
     if (c.answerLang && meta.lang !== c.answerLang) problems.push(`language ${meta.lang}, expected ${c.answerLang}`);
     if (c.action && !actions.some((a) => a.name === c.action)) problems.push(`no ${c.action} suggestion`);
     check(c.id, problems.length === 0, problems.join('; '));
