@@ -13,8 +13,15 @@ test('a plain question streams an answer under taktx.ai, marked as mock, with so
   const block = page.locator('.term-block').last();
   await expect(block.locator('.ai-label')).toContainText('taktx.ai');
   await expect(block).toContainText('MOCK PROVIDER');
-  await expect(block.locator('.ai-meta')).toContainText('cv/README.md', { timeout: 10_000 });
-  // a source is a real link into the site
+  // on the podium the sources are rows with the document's own title and description
+  const row = block.locator('.related-row[data-vpath="cv/README.md"]');
+  await expect(row).toBeVisible({ timeout: 10_000 });
+  await expect(row.locator('.rr-desc')).not.toBeEmpty();
+  await expect(block.locator('.ai-question')).toHaveText('What did Eric do at Rabobank?');
+  // in Explore the same answer shows the terminal source line; both are real links into the site
+  await page.locator('.mode[data-mode="explore"]').click();
+  await expect(block.locator('.ai-meta')).toContainText('cv/README.md');
+  await expect(block.locator('.ai-question')).toBeHidden();
   await block.locator('.ai-meta a', { hasText: 'cv/README.md' }).click();
   await expect(page).toHaveURL('/en/cv/');
 });
@@ -74,28 +81,41 @@ test('an obvious attack gets the tongue-in-cheek intrusion scene, with no AI cal
   expect(await page.evaluate(() => sessionStorage.getItem('taktx.chat'))).toBeNull();
 });
 
-test('the podium: a question and its answer get the top of the output; the page above stays in the scrollback', async ({ page }) => {
+test('the podium: the answer takes the stage; Previous, the conversation panel and Explore bring the rest back', async ({ page }) => {
+  await expect(page.locator('html')).toHaveClass(/stage-mode/);
+  await expect(page.locator('.sidebar')).toBeHidden();
   await type(page, 'What is TaktX Flow?');
   const block = page.locator('.term-block').last();
-  await expect(block.locator('.ai-meta')).toContainText('sources', { timeout: 10_000 });
-  const pos = await page.evaluate(() => {
-    const out = document.querySelector('#output'); const b = [...document.querySelectorAll('.term-block')].at(-1);
-    const o = out.getBoundingClientRect(); const q = b.querySelector('.executed').getBoundingClientRect(); const a = b.querySelector('.ai-text').getBoundingClientRect();
-    return { qTop: q.top - o.top, aTop: a.top - o.top, aBottom: a.bottom - o.top, aHeight: a.height, height: o.height, scrolled: out.scrollTop };
-  });
-  if (pos.aHeight + 120 < pos.height) {
-    // the answer fits: the question sits at the top
-    expect(pos.qTop).toBeGreaterThanOrEqual(-2);
-    expect(pos.qTop).toBeLessThan(60);
-  } else {
-    // a long answer on a small screen: the view followed it, its end is in view
-    expect(pos.aBottom).toBeLessThanOrEqual(pos.height + 2);
-  }
-  expect(pos.aTop).toBeLessThan(pos.height);
-  expect(pos.scrolled).toBeGreaterThan(0);
+  await expect(block.locator('.ai-related')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('.output h1')).toBeHidden(); // one item at a time: the home page waits
+  // Previous: the home page again
+  await page.locator('.stage-back').click();
+  await expect(page.locator('.output h1')).toBeVisible();
+  await expect(block).toBeHidden();
+  // the conversation panel brings the question back
+  await page.locator('.talk-toggle').click();
+  await page.locator('.talk-item', { hasText: 'What is TaktX Flow?' }).click();
+  await expect(block).toBeVisible();
+  await expect(page.locator('#talk')).toBeHidden();
+  // Explore: the whole transcript with the menu, and the choice is kept in this tab
+  await page.locator('.mode[data-mode="explore"]').click();
+  await expect(page.locator('.sidebar')).toBeVisible();
+  await expect(page.locator('.output h1')).toBeAttached();
   await page.locator('#output').evaluate((el) => el.scrollTo(0, 0));
   await expect(page.locator('.output h1')).toBeInViewport();
-  // a following command is a normal terminal line again: no gap left behind
-  await type(page, 'pwd');
-  expect(await block.evaluate((b) => b.style.minHeight)).toBe('');
+  await page.reload();
+  await expect(page.locator('html')).not.toHaveClass(/stage-mode/);
+});
+
+test('a deep link opens in Explore; without JavaScript there are no modes', async ({ page, browser }) => {
+  await page.goto('/en/products/flow/');
+  await expect(page.locator('html')).not.toHaveClass(/stage-mode/);
+  await expect(page.locator('.sidebar')).toBeVisible();
+  await expect(page.locator('.mode[data-mode="explore"]')).toHaveAttribute('aria-pressed', 'true');
+  const ctx = await browser.newContext({ javaScriptEnabled: false });
+  const p = await ctx.newPage();
+  await p.goto(new URL('/en/', page.url()).href);
+  await expect(p.locator('.modes')).toBeHidden();
+  await expect(p.locator('.side-main a')).toHaveCount(8);
+  await ctx.close();
 });

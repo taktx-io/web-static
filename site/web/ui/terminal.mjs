@@ -9,6 +9,7 @@ import { tildePath, vpathToUrl, dirOf, baseName, urlToVpath, isDir } from '../..
 import { execute, commandForVpath } from '../engine/engine.mjs';
 import { complete } from '../engine/complete.mjs';
 import { createVoice } from './voice.mjs';
+import { createStage } from './stage.mjs';
 import { msg } from '../engine/messages.mjs';
 import { guruResult } from '../engine/commands.mjs';
 import { classify } from '../engine/router.mjs';
@@ -63,6 +64,8 @@ export async function initTerminal({ crt = null } = {}) {
   // A spoken turn is asked exactly like a typed question (shown as `ask …` in the transcript).
   const voice = createVoice({ lang, input, say, resetStatus, onQuestion: (text) => run(`ask ${text}`, { source: 'voice' }),
     timing: window.__taktxVoiceTiming ?? {} });
+  // The podium (stage.mjs): Assistent shows one item at a time, Verkennen the whole transcript.
+  createStage({ output, chat, onStored: (q, a) => showStored(q, a) });
 
   function setCwd(cwd) {
     session.cwd = cwd;
@@ -317,9 +320,51 @@ export async function initTerminal({ crt = null } = {}) {
   // A transcript, not a chat bubble: the question as an executed line, then the answer under the
   // label taktx.ai, streamed in batches. Sources and suggestions are checked against the public
   // catalogue before they become links. Esc or Ctrl+C stops; the conversation stays in this tab.
+  // On the stage the question is the heading, and the documents the answer is about are listed with
+  // their real title and description (from the catalogue, never from the model).
+  function questionHeading(q) {
+    const h = document.createElement('h2');
+    h.className = q.length > 60 ? 'ai-question long' : 'ai-question'; h.textContent = q;
+    return h;
+  }
+  function relatedRows(paths) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ai-related';
+    const label = document.createElement('p');
+    label.className = 'ai-related-label'; label.textContent = msg(lang, 'aiRelatedRows');
+    wrap.append(label);
+    for (const path of paths) {
+      const d = env.vfs.get(path); if (!d) continue;
+      const cmd = commandForVpath(path, session.cwd);
+      const a = document.createElement('a');
+      a.className = 'related-row'; a.href = vpathToUrl(path, lang); a.dataset.vpath = path; a.dataset.cmd = cmd;
+      a.innerHTML = '<span class="rr-title"></span><span class="rr-desc"></span><span class="rr-go"></span>';
+      a.querySelector('.rr-title').textContent = (d.title ?? path).replace(/\s+—\s+TaktX$/, '');
+      a.querySelector('.rr-desc').textContent = d.description ?? '';
+      a.querySelector('.rr-go').textContent = msg(lang, 'aiView');
+      wrap.append(a);
+    }
+    return wrap;
+  }
+  /** A question from earlier in this tab, shown again from the kept conversation (no new request). */
+  function showStored(q, a) {
+    const block = appendBlock(`ask ${q}`, []);
+    block.dataset.question = q;
+    block.append(questionHeading(q));
+    const box = document.createElement('div');
+    box.className = 'ai';
+    box.innerHTML = '<p class="ai-label"></p><div class="ai-text"></div>';
+    box.querySelector('.ai-label').textContent = msg(lang, 'aiLabel');
+    box.querySelector('.ai-text').textContent = a;
+    block.append(box);
+    emit('changed');
+  }
+
   let streaming = null; // AbortController while an answer streams
   async function runAsk(cmdLine, question) {
     const block = appendBlock(cmdLine, []);
+    block.dataset.question = question;
+    block.append(questionHeading(question));
     podium(block);
     const say_ = (text, c = 'meta') => { block.append(renderLines([[{ t: text, c }]])); emit('changed'); };
     if (!(await assistantAvailable()).available) { say_(msg(lang, 'assistantUnavailable')); return null; }
@@ -432,10 +477,15 @@ export async function initTerminal({ crt = null } = {}) {
     }).filter(Boolean);
     if (sugg.length) lines.push([{ t: `${msg(lang, 'aiSuggest')} `, c: 'meta' }, ...sugg.flatMap((x, i) => [...(i ? [{ t: '  ' }] : []), { t: `→ ${x.t}`, cmd: x.cmd }])]);
     if (answer || stopped) lines.push([{ t: msg(lang, 'aiFollowUp'), c: 'meta' }]);
-    if (lines.length) metaEl.append(renderLines(lines));
+    if (lines.length) {
+      const rendered = renderLines(lines);
+      if (answer && shown.length) rendered.querySelector('.term-line')?.classList.add('ai-sources'); // the rows below replace it on the stage
+      metaEl.append(rendered);
+    }
+    if (answer && shown.length) box.after(relatedRows(shown.map((x) => x.path)));
     emit('changed');
     // Only complete, server-signed answers become context for follow-up questions.
-    if (answer && sig && !failed) chat.save([...history, { role: 'user', content: question }, { role: 'assistant', content: answer, sig }]);
+    if (answer && sig && !failed) { chat.save([...history, { role: 'user', content: question }, { role: 'assistant', content: answer, sig }]); emit('changed'); }
     return answer && sig && !failed && !stopped ? { question, answer, sig, lang: meta?.lang ?? lang } : null;
   }
   async function intrusionScene(box, kind) {

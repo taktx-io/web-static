@@ -51,6 +51,7 @@ test('pipes, errors and refused shell syntax', async ({ page }) => {
 });
 
 test('clicking a link runs the same command as typing it', async ({ page }) => {
+  await page.locator('.mode[data-mode="explore"]').click(); // the menu is part of Explore
   await page.locator('.side-main a[href="/en/about/"]').click();
   await expect(page).toHaveURL('/en/about/');
   await expect(page.locator('.output .executed .cmd')).toHaveText('cat about.md');

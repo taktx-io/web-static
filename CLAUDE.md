@@ -38,6 +38,7 @@ The e2e run starts the assistant with the MOCK provider next to the static serve
 | `assistant/src/voice/` | Optional voice (ADR 0008): `recogniser.mjs` (wire v1 client for the Babbl recogniser), `tts.mjs` (Piper), `mistral.mjs` (Voxtral STT/TTS), `smoke.mjs` (one real round trip), `pipeline.mjs` (answers spoken sentence by sentence while they stream, inside `/ask`), `routes.mjs` (`/api/assistant/voice`, `/transcribe`; off by default). |
 | `assistant/eval/` | Evaluation set (brief §7.4) and runner. |
 | `site/web/ui/voice.mjs`, `voice-core.mjs` | Push-to-talk and spoken answers, the text revealed in step with the voice; one state machine and the reveal logic in `voice-core.mjs` (unit-tested). `voice`, `voice on/off`, `mute`, `unmute`. |
+| `site/web/ui/stage.mjs` | The podium (Eric's concept): Assistent shows one item of `#output` at a time (no menu; Vorige, Gesprek panel), Verkennen the full transcript with the menu. Home opens in Assistent, deep links in Verkennen; never in `mode 80x25` or without JS. |
 | `site/web/ui/assistant.mjs` | Browser client: fetch + SSE, cancel, tab-only conversation (signed answers). |
 | `deploy/` | `Caddyfile`, `compose.yaml`, `compose.local.yaml`, `compose.voice.yaml` (optional speech services), `.env.example`. Runbook: `docs/runbook-hosting.md`. ADRs 0006, 0007. |
 | `tools/caddy-config.mjs` | Generates `dist/caddy/site.caddy`: old-URL 301s and the CSP with inline-script hashes (`npm run build:caddy`, part of `npm run build`). |

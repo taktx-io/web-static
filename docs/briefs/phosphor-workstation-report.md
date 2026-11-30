@@ -87,6 +87,14 @@ Brief: `docs/briefs/phosphor-workstation-followup.md`.
 
 **Update — barge-in (2026-11-30):** talking over a spoken answer interrupts it, and your words become the next question. This was verified with real voices in a browser; whether it copes with echo through real speakers still needs checking on your devices. `mistral-small` stays the model for spoken answers: the smaller models were barely faster and drop the source references. Details: `docs/briefs/voxtral-conversational-ai.md` §11.
 
+**Update — the podium (2026-11-30, Eric's concept `taktx-podium.html`):**
+- The header now has a choice between **Assistent** and **Verkennen**.
+- **Assistent:** one item at a time on the stage, without the menu. The item is the page that was opened, the output of a command, or a question with its answer. The question is the heading; the answer, typed or spoken, is below it, with the documents it is about as rows (the real title and description, from the catalogue, never from the model). "Vorige" steps back; the "Gesprek" panel lists the questions of this tab.
+- **Verkennen:** the full transcript and the menu, as before.
+- The home page opens in Assistent. A deep link opens in Verkennen. The choice is kept in the tab.
+- Never in `mode 80x25`, and without JavaScript there are no modes.
+- Decisions: Eric agreed that answer rows come from the cited documents and on the start mode per entry. Not yet answered (defaults taken): the scrollback stays in Verkennen, and the buttons keep the terminal style rather than the concept's filled buttons. Still open: the advisor's decluttering of the prompt row and the "Command" label.
+
 **Eric to decide (voice):**
 1. Where the speech services run. The CX23's capacity for Parakeet is unmeasured. Options: measure it there, use a larger server, or use a separate speech server.
 2. Whether spoken answers are wanted, and at which pace.

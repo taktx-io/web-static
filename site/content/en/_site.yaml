@@ -35,6 +35,14 @@ micStop: Stop
 audioOn: "♪ on"
 audioOff: "♪ off"
 audioTitle: Read answers aloud on or off
+modesAria: View
+modeStage: Assistant
+modeExplore: Explore
+talk: Conversation
+close: Close
+back: Previous
+talkEmpty: No questions in this tab yet. Ask one at the prompt.
+stageHeading: TaktX Assistant — podium
 byline: By
 originalArticle: original article
 notFoundTitle: This page does not exist.

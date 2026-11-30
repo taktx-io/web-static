@@ -24,6 +24,8 @@ test('the three home actions are visible in the first screen and run the same co
   await ctas.nth(0).click();
   await expect(page.locator('.term-block').last()).toContainText('ls products');
   await expect(page.locator('.term-block').last()).toContainText('flow/');
+  // on the podium the listing took the stage; Previous brings the home page back
+  await page.locator('.stage-back').click();
   await page.locator('.page .cta.primary').click();
   await expect(page).toHaveURL('/en/contact/');
   await expect(page.locator('.output h1')).toBeVisible();
@@ -34,6 +36,7 @@ test('example questions and the Ask TaktX shortcut prefill the prompt', async ({
   await expect(page.locator('#cmd')).toHaveAttribute('placeholder', /question/);
   await expect(page.locator('.ask-example')).toHaveCount(4);
   if (isMobile(info)) return; // the shortcuts column is hidden on phones; the placeholder and examples remain
+  await page.locator('.mode[data-mode="explore"]').click(); // shortcuts are in the Explore menu
   await page.locator('.ask-shortcut').click();
   await expect(page.locator('#cmd')).toHaveValue('ask ');
   await expect(page.locator('#cmd')).toBeFocused();
@@ -75,6 +78,7 @@ test('the outer page does not scroll; only the output does', async ({ page }) =>
 
 test('clicking through every navigation entry works and marks the current location', async ({ page }) => {
   await page.goto('/');
+  await page.locator('.mode[data-mode="explore"]').click(); // the menu is part of Explore; the choice is kept in this tab
   const hrefs = await page.locator('.side-main a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
   expect(hrefs).toEqual(['/', '/expertise/', '/engineering/', '/products/', '/insights/', '/about/', '/cv/', '/contact/']);
   for (const href of hrefs) {

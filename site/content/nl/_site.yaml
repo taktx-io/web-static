@@ -35,6 +35,14 @@ micStop: Stop
 audioOn: "♪ aan"
 audioOff: "♪ uit"
 audioTitle: Antwoorden voorlezen aan of uit
+modesAria: Weergave
+modeStage: Assistent
+modeExplore: Verkennen
+talk: Gesprek
+close: Sluiten
+back: Vorige
+talkEmpty: Nog geen vragen in dit tabblad. Stel er een in de prompt.
+stageHeading: TaktX Assistent — podium
 byline: Door
 originalArticle: origineel artikel
 notFoundTitle: Deze pagina bestaat niet (meer).

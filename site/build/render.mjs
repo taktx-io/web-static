@@ -137,7 +137,7 @@ ${canonical ? `<meta property="og:url" content="${SITE_ORIGIN}${canonical}">` : 
 <link rel="preload" href="/assets/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=${'{{ASSET_VERSION}}'}">
-<script>(function(d){d.classList.add('js');try{var s=JSON.parse(localStorage.getItem('taktx.display')||'{}');if(!sessionStorage.getItem('taktx.powered')&&s.effects!==false&&s.persistence!==false&&!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('boot');setTimeout(function(){d.classList.remove('boot')},5000)}}catch(e){}})(document.documentElement)</script>`;
+<script>(function(d){d.classList.add('js');try{var p=location.pathname;if((p==='/'||p==='/en/'||p==='/index.html')&&sessionStorage.getItem('taktx.mode')!=='explore')d.classList.add('stage-mode')}catch(e){}try{var s=JSON.parse(localStorage.getItem('taktx.display')||'{}');if(!sessionStorage.getItem('taktx.powered')&&s.effects!==false&&s.persistence!==false&&!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('boot');setTimeout(function(){d.classList.remove('boot')},5000)}}catch(e){}})(document.documentElement)</script>`;
 }
 
 /**
@@ -176,13 +176,15 @@ ${head({ title, description: doc.meta.description, lang, canonical: url, alterna
 <div class="frame">
 <header class="top">
 <a class="wordmark" href="${vpathToUrl('README.md', lang)}" data-vpath="README.md" aria-label="${e(strings.home)}"><img src="${LOGO.src}" srcset="${LOGO.srcset}" width="${LOGO.width}" height="${LOGO.height}" alt="TaktX"></a>
+<nav class="modes" aria-label="${e(strings.modesAria)}" data-stage-heading="${e(strings.stageHeading)}"><button class="mode" type="button" data-mode="stage" aria-pressed="false">${e(strings.modeStage)}</button><button class="mode" type="button" data-mode="explore" aria-pressed="true">${e(strings.modeExplore)}</button></nav>
 <div class="topmeta"><button class="fx-toggle" type="button" aria-pressed="true" title="${e(strings.fxTitle)}" data-on="${e(strings.fxOn)}" data-off="${e(strings.fxOff)}">${e(strings.fxOn)}</button><span class="divider fx-divider" aria-hidden="true"></span>${langSwitch}<span class="divider" aria-hidden="true"></span><a class="top-contact" href="${vpathToUrl('contact.md', lang)}" data-vpath="contact.md" data-cmd="contact">Contact</a></div>
 </header>
 <div class="shell">
 ${sidebar(site, doc.path)}
 <main class="terminal" id="content" tabindex="-1">
-<div class="terminal-bar"><span class="panel-title">${e(strings.terminal)} <span class="cwd">${e(tildePath(cwd))}</span></span><span class="hint">${e(strings.hint)}</span></div>
+<div class="terminal-bar"><span class="panel-title">${e(strings.terminal)} <span class="cwd">${e(tildePath(cwd))}</span></span><span class="panel-title podium-title" aria-hidden="true">TaktX / Podium</span><span class="hint">${e(strings.hint)}</span></div>
 <div class="screen">
+<div class="stage-nav" hidden><button class="stage-back" type="button" hidden>← ${e(strings.back)}</button><button class="talk-toggle" type="button" aria-expanded="false" aria-controls="talk" hidden>${e(strings.talk)}</button></div>
 <div class="output" id="output" tabindex="0" role="region" aria-label="${e(strings.outputAria)}">
 <p class="executed"><span class="prompt-user">visitor@taktx</span> <span class="prompt">${e(tildePath(cwd))}$</span> <span class="cmd">${e(cmd)}</span></p>
 <article class="page" lang="${lang}">
@@ -201,6 +203,7 @@ ${article}${dirListing}${externalLinks(doc, strings)}${nextSteps(site, doc)}
 <div class="prompt-hint"><span id="status" role="status">${e(strings.status)}</span><span class="keyhint" aria-hidden="true"><kbd>↑</kbd> <kbd>↓</kbd> ${e(strings.history)}</span></div>
 </div>
 </main>
+<aside class="talk" id="talk" aria-label="${e(strings.talk)}" hidden><div class="talk-head"><strong>${e(strings.talk)}</strong><button class="talk-close" type="button">${e(strings.close)} ×</button></div><ol class="talk-items"></ol><p class="talk-empty">${e(strings.talkEmpty)}</p></aside>
 </div>
 <footer class="footer"><span><strong>TAKTX</strong> / ${e(strings.footerName)} · <a class="footer-link" href="${vpathToUrl('privacy.md', lang)}" data-vpath="privacy.md">privacy</a></span><span>${e(strings.identity)}</span></footer>
 </div>

@@ -415,3 +415,60 @@ dialog.viewer figcaption { margin-top: 10px; color: var(--meta); font-size: 13px
 @media print { dialog.viewer { display: none !important; } }
 /* voice: the live transcript in the prompt, before it is asked */
 .shellprompt input.voice-live { color: var(--meta); font-style: italic; }
+
+/* ---------- the podium (stage.mjs): Assistent shows one item at a time, Verkennen the transcript ----------
+   Only with JavaScript, never in mode 80x25. The header switch chooses; the home page starts here. */
+.modes { display: flex; gap: 3px; padding: 3px; border: 1px solid var(--rule); }
+.modes .mode { padding: 6px 15px; border: 0; background: transparent; color: var(--meta); font: 13px/1.3 var(--mono); cursor: pointer; white-space: nowrap; }
+.modes .mode:hover { color: var(--text); background: var(--hover); }
+.modes .mode[aria-pressed="true"] { background: var(--current); color: var(--phosphor); }
+.modes .mode:focus-visible, .talk-toggle:focus-visible, .stage-back:focus-visible, .talk button:focus-visible, .related-row:focus-visible { outline: 1px solid var(--phosphor); outline-offset: 2px; }
+html:not(.js) .modes, html.textmode .modes { display: none; }
+.talk-toggle { padding: 5px 11px; border: 1px solid var(--frame); background: var(--screen); color: var(--reading); font: 13px var(--mono); cursor: pointer; }
+.talk-toggle:hover { color: var(--phosphor); background: var(--hover); }
+.talk-toggle[aria-expanded="true"] { color: var(--phosphor); }
+.talk-toggle[hidden], .stage-back[hidden], .talk[hidden], .stage-nav[hidden] { display: none; }
+.podium-title, .ai-question, .ai-related, .stage-h1 { display: none; }
+html.js.stage-mode:not(.textmode) .stage-h1 { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+html.js.stage-mode:not(.textmode) .sidebar { display: none; }
+html.js.stage-mode:not(.textmode) .shell { grid-template-columns: minmax(0, 1fr); }
+html.js.stage-mode:not(.textmode) .terminal-bar .panel-title:not(.podium-title), html.js.stage-mode:not(.textmode) .terminal-bar .hint { display: none; }
+html.js.stage-mode:not(.textmode) .terminal-bar .podium-title { display: inline; text-transform: uppercase; letter-spacing: .08em; }
+html.js.stage-mode:not(.textmode) #output > [data-item]:not(.current) { display: none !important; }
+html.js.stage-mode:not(.textmode) .output { padding: clamp(26px, 5vh, 56px) clamp(22px, 6vw, 96px) 40px; }
+html.js.stage-mode:not(.textmode) .output > .page, html.js.stage-mode:not(.textmode) .output > .term-block { max-width: 1060px; margin-inline: auto; }
+html.js.stage-mode:not(.textmode) .output > .executed, html.js.stage-mode:not(.textmode) .output > .page > .kicker { display: none; }
+html.js.stage-mode:not(.textmode) .output > .term-block { border-top: 0; padding-top: 0; margin-top: 0; }
+html.js.stage-mode:not(.textmode) .term-block > .executed { font-size: 13px; opacity: .85; margin-bottom: 14px; }
+html.js.stage-mode:not(.textmode) .ai-question { display: block; max-width: 30ch; margin: 0 0 22px; color: var(--phosphor); font-size: clamp(1.7rem, 3.1vw, 2.8rem); font-weight: 600; line-height: 1.12; letter-spacing: -.04em; }
+html.js.stage-mode:not(.textmode) .ai .ai-text { font-size: clamp(17px, 1.35vw, 20px); line-height: 1.7; max-width: 68ch; color: var(--text); }
+html.js.stage-mode:not(.textmode) .ai-sources { display: none; }
+html.js.stage-mode:not(.textmode) .ai-related { display: block; margin: 26px 0 6px; max-width: 1060px; }
+html.js.stage-mode:not(.textmode) .ai-question.long { max-width: 44ch; font-size: clamp(1.35rem, 2.1vw, 1.9rem); }
+.ai-related-label { margin: 0 0 6px; color: var(--meta); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.related-row { display: grid; grid-template-columns: minmax(150px, 22ch) minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 13px 10px; border-top: 1px solid var(--rule); color: var(--reading); text-decoration: none; }
+.related-row:last-child { border-bottom: 1px solid var(--rule); }
+.related-row:hover { background: var(--hover); text-decoration: none; }
+.related-row .rr-title { color: var(--phosphor); font-weight: 600; }
+.related-row .rr-go { color: var(--phosphor); font-size: 13px; border: 1px solid var(--frame); padding: 5px 10px; white-space: nowrap; }
+.stage-nav { position: absolute; top: 12px; right: 18px; z-index: 4; display: flex; gap: 8px; }
+.stage-back { padding: 5px 11px; border: 1px solid var(--frame); background: var(--screen); color: var(--reading); font: 13px var(--mono); cursor: pointer; }
+.stage-back:hover { color: var(--phosphor); background: var(--hover); }
+.talk { position: absolute; top: 0; right: 0; bottom: 0; z-index: 6; width: min(380px, 92%); padding: 18px; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--frame); box-shadow: -18px 0 40px #0008; }
+.talk-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; color: var(--text); }
+.talk-close { border: 0; background: none; color: var(--reading); font: 13px var(--mono); cursor: pointer; }
+.talk-items { list-style: none; margin: 0; padding: 0; }
+.talk-item { display: block; width: 100%; padding: 11px 8px; border: 0; border-top: 1px solid var(--rule); background: none; color: var(--reading); font: 14px/1.45 var(--mono); text-align: left; cursor: pointer; }
+.talk-item:hover { background: var(--hover); color: var(--phosphor); }
+.talk-empty { color: var(--meta); font-size: 14px; }
+@media (max-width: 700px) {
+  html.js:not(.textmode) .top { flex-wrap: wrap; row-gap: 6px; }
+  html.js:not(.textmode) .top .modes { order: 3; flex-basis: 100%; justify-content: center; border: 0; border-top: 1px solid var(--rule); padding: 5px 0 0; }
+  .modes .mode { padding: 5px 14px; font-size: 12px; }
+  html.js.stage-mode:not(.textmode) .output { padding: 20px 15px 30px; }
+  .related-row { grid-template-columns: 1fr auto; gap: 4px 10px; }
+  .related-row .rr-desc { grid-column: 1 / -1; grid-row: 2; font-size: 14px; }
+  .stage-nav { top: 8px; right: 10px; }
+}
+@media print { .modes, .talk-toggle, .talk, .stage-nav { display: none !important; } html.js.stage-mode #output > :not(.term-block) { display: block !important; } }
