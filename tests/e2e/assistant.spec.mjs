@@ -73,3 +73,29 @@ test('an obvious attack gets the tongue-in-cheek intrusion scene, with no AI cal
   await expect(block.locator('[data-cmd="contact"]')).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('taktx.chat'))).toBeNull();
 });
+
+test('the podium: a question and its answer get the top of the output; the page above stays in the scrollback', async ({ page }) => {
+  await type(page, 'What is TaktX Flow?');
+  const block = page.locator('.term-block').last();
+  await expect(block.locator('.ai-meta')).toContainText('sources', { timeout: 10_000 });
+  const pos = await page.evaluate(() => {
+    const out = document.querySelector('#output'); const b = [...document.querySelectorAll('.term-block')].at(-1);
+    const o = out.getBoundingClientRect(); const q = b.querySelector('.executed').getBoundingClientRect(); const a = b.querySelector('.ai-text').getBoundingClientRect();
+    return { qTop: q.top - o.top, aTop: a.top - o.top, aBottom: a.bottom - o.top, aHeight: a.height, height: o.height, scrolled: out.scrollTop };
+  });
+  if (pos.aHeight + 120 < pos.height) {
+    // the answer fits: the question sits at the top
+    expect(pos.qTop).toBeGreaterThanOrEqual(-2);
+    expect(pos.qTop).toBeLessThan(60);
+  } else {
+    // a long answer on a small screen: the view followed it, its end is in view
+    expect(pos.aBottom).toBeLessThanOrEqual(pos.height + 2);
+  }
+  expect(pos.aTop).toBeLessThan(pos.height);
+  expect(pos.scrolled).toBeGreaterThan(0);
+  await page.locator('#output').evaluate((el) => el.scrollTo(0, 0));
+  await expect(page.locator('.output h1')).toBeInViewport();
+  // a following command is a normal terminal line again: no gap left behind
+  await type(page, 'pwd');
+  expect(await block.evaluate((b) => b.style.minHeight)).toBe('');
+});

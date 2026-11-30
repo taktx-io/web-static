@@ -83,6 +83,8 @@ Brief: `docs/briefs/phosphor-workstation-followup.md`.
 
 **Update — live transcription (2026-11-30):** your words appear in the prompt while you speak. The final transcription starts at the first pause and has a backup request for slow cases. Measured: the question is asked 0.75–1.0 s after you stop talking, and the answer starts after 2.9–3.5 s. Details: `docs/briefs/voxtral-conversational-ai.md` §10.
 
+**Update — podium, step 1 (2026-11-30, on the advisory agent's recommendation):** a question, typed or spoken, now gets the top of the output pane and its answer the space below. The transcript above stays (scrollback, copy, search). On a small screen a long answer is followed down. Open for Eric: the decluttering steps 2–5 (one prompt row, one-line nav, no Shortcuts box, simpler frame). They partly reverse choices in the original brief.
+
 **Eric to decide (voice):**
 1. Where the speech services run. The CX23's capacity for Parakeet is unmeasured. Options: measure it there, use a larger server, or use a separate speech server.
 2. Whether spoken answers are wanted, and at which pace.

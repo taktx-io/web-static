@@ -118,7 +118,26 @@ export async function initTerminal({ crt = null } = {}) {
     return out;
   }
 
+  // ---------- the podium: a question and its answer get the top of the output ----------
+  // The block of the current question is at least as tall as the output, so it can scroll to the top
+  // even when its answer is short; the transcript above stays (scrollback, copy, search).
+  const relTop = (el) => el.getBoundingClientRect().top - output.getBoundingClientRect().top + output.scrollTop;
+  function clearPodium() {
+    for (const b of output.querySelectorAll('.term-block.podium')) { b.classList.remove('podium'); b.style.minHeight = ''; }
+  }
+  function podium(block) {
+    clearPodium();
+    block.classList.add('podium');
+    block.style.minHeight = `${Math.max(0, output.clientHeight - 24)}px`;
+    output.scrollTo({ top: relTop(block) - 12 });
+  }
+  window.addEventListener('resize', () => {
+    const b = output.querySelector('.term-block.podium');
+    if (b) b.style.minHeight = `${Math.max(0, output.clientHeight - 24)}px`;
+  });
+
   function appendBlock(cmd, lines, note) {
+    clearPodium();
     const block = document.createElement('section');
     block.className = 'term-block';
     block.append(executedLine(cmd));
@@ -301,6 +320,7 @@ export async function initTerminal({ crt = null } = {}) {
   let streaming = null; // AbortController while an answer streams
   async function runAsk(cmdLine, question) {
     const block = appendBlock(cmdLine, []);
+    podium(block);
     const say_ = (text, c = 'meta') => { block.append(renderLines([[{ t: text, c }]])); emit('changed'); };
     if (!(await assistantAvailable()).available) { say_(msg(lang, 'assistantUnavailable')); return null; }
     const box = document.createElement('div');
@@ -326,7 +346,14 @@ export async function initTerminal({ crt = null } = {}) {
     let answer = ''; let pending = ''; let raf = 0; let meta = null; const actions = []; let failed = null; let sig = null;
     let revealed = 0; let lastEmit = 0;
     // Follow the answer only while the start of this block is still in view (never pull the reader away).
-    const follow = () => { if (block.offsetTop + 8 >= output.scrollTop) output.scrollTop = output.scrollHeight; };
+    // Keep the question at the top; only scroll on when the answer grows past the bottom, and leave
+    // a reader who scrolled up alone.
+    const follow = () => {
+      const top = relTop(block) - 12;
+      if (output.scrollTop < top - 40) return;
+      const want = Math.max(top, relTop(textEl) + textEl.offsetHeight + 32 - output.clientHeight);
+      if (want > output.scrollTop + 1) output.scrollTop = want;
+    };
     const flush = () => {
       raf = 0;
       if (!pending) return;
