@@ -1,7 +1,7 @@
 ---
-title: Education and certifications — Eric Hendriks
-label: Education
-description: Degree and certifications of Eric Hendriks, founder of TaktX.
+title: "Education and certifications — Eric Hendriks"
+label: "Education"
+description: "Degree and certifications of Eric Hendriks, founder of TaktX."
 order: 20
 updated: 2026-11-30
 ---
@@ -25,5 +25,18 @@ updated: 2026-11-30
 | 2008 | ITIL |
 | 2008 | ASL (Application Services Library) |
 | 2007 | Scrum Master |
+
+## Courses and workshops
+
+| Year | Course |
+|---|---|
+| 2022 | Workshop Red Hat OpenShift |
+| 2020 | Spring Framework |
+| 2018 | Vue.js |
+| 2017 | Workshop Kubernetes |
+| 2016 | Workshop Docker |
+| 2015 | Docker Kickstart |
+| 2015 | AngularJS |
+| 2011 | Eclipse Rich Client Platform development |
 
 Back to the [CV](/cv/README.md).

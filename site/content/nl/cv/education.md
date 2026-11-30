@@ -1,7 +1,7 @@
 ---
-title: Opleiding en certificeringen — Eric Hendriks
-label: Opleiding
-description: Opleiding en certificeringen van Eric Hendriks, oprichter van TaktX.
+title: "Opleiding en certificeringen — Eric Hendriks"
+label: "Opleiding"
+description: "Opleiding en certificeringen van Eric Hendriks, oprichter van TaktX."
 order: 20
 updated: 2026-11-30
 ---
@@ -25,5 +25,18 @@ updated: 2026-11-30
 | 2008 | ITIL |
 | 2008 | ASL (Application Services Library) |
 | 2007 | Scrum Master |
+
+## Cursussen en workshops
+
+| Jaar | Cursus |
+|---|---|
+| 2022 | Workshop Red Hat OpenShift |
+| 2020 | Spring Framework |
+| 2018 | Vue.js |
+| 2017 | Workshop Kubernetes |
+| 2016 | Workshop Docker |
+| 2015 | Docker Kickstart |
+| 2015 | AngularJS |
+| 2011 | Eclipse Rich Client Platform development |
 
 Terug naar het [CV](/cv/README.md).

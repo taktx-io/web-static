@@ -1,7 +1,7 @@
 ---
-title: CV — Eric Hendriks
-label: CV
-description: Het professionele CV van Eric Hendriks, oprichter van TaktX.
+title: "CV — Eric Hendriks"
+label: "CV"
+description: "Het professionele CV van Eric Hendriks, oprichter van TaktX."
 order: 60
 nav: true
 updated: 2026-11-30
@@ -9,24 +9,27 @@ updated: 2026-11-30
 
 # CV
 
-Eric Hendriks, oprichter van TaktX. Softwarearchitect en engineer met een achtergrond in Java- en backendengineering, BPMN en procesorkestratie, event-driven architectuur en DevOps; tegenwoordig met de nadruk op agentic AI, AI-native development en productengineering.
-
-Zie ook [opleiding en certificeringen](/cv/education.md). De eerdere opdrachten, met periodes en rollen, worden nog toegevoegd.
+Eric Hendriks, oprichter van TaktX. Senior engineer en softwarearchitect die graag hands-on bouwt aan robuuste systemen in complexe, bedrijfskritische omgevingen: backend services, procesorkestratie met BPMN, event-driven architectuur, Kubernetes en CI/CD. BPMN gebruikt hij als gedeelde taal tussen business en IT, zodat proceslogica voor beide kanten helder en uitvoerbaar wordt. De afgelopen jaren werkte hij veel in de energiesector en andere domeinen waar betrouwbaarheid, security en continuïteit centraal staan; tegenwoordig ligt de nadruk ook op agentic AI en AI-native development.
 
 ## Recente opdrachten
 
 | Periode | Opdrachtgever | Rol |
 |---|---|---|
-| mrt 2026 – nu | Enexis | Business process automation engineer |
-| jan 2025 – feb 2026 | Rabobank | Java & BPMN principal engineer |
-| sep 2022 – dec 2024 | Alliander | Senior DevOps engineer |
-| sep 2021 – aug 2022 | Politie Nederland | Senior Java developer |
-| jun 2020 – aug 2021 | Google | Senior Java developer |
-| feb 2018 – 2020 | Nederlandse Spoorwegen | Senior Java developer |
-| jun 2014 – jan 2018 | Kamer van Koophandel | Senior Java developer / DevOps engineer |
+| mrt 2026 – nu | [Enexis](/cv/assignments/enexis.md) | Business process automation engineer |
+| jan 2025 – nu | [TaktX](/products/flow/README.md) | Oprichter en ontwikkelaar (eigen BPMN-platform) |
+| jan 2025 – feb 2026 | [Rabobank](/cv/assignments/rabobank.md) | Java & BPMN principal engineer |
+| sep 2022 – dec 2024 | [Alliander](/cv/assignments/alliander.md) | Senior DevOps engineer |
+| sep 2021 – aug 2022 | [Politie Nederland](/cv/assignments/police.md) | Senior Java-ontwikkelaar |
+| jun 2020 – aug 2021 | [Google](/cv/assignments/google.md) | Senior Java-ontwikkelaar |
+| feb 2018 – 2020 | [Nederlandse Spoorwegen](/cv/assignments/ns.md) | Senior Java-ontwikkelaar |
+| jun 2014 – jan 2018 | [Kamer van Koophandel](/cv/assignments/kvk.md) | Senior Java-ontwikkelaar / DevOps engineer |
 
-Eerder onder meer Thales, Koninklijke Landmacht en Luchtmacht, NATO NC3A, NXP en Ericsson.
+Daarvoor onder meer RIGD-LOXIA, defensie en NAVO, Thales, NXP, Vitatron en Ericsson: zie [eerdere opdrachten](/cv/earlier.md). Opleiding, certificeringen en cursussen: zie [opleiding](/cv/education.md).
 
-## Vakgebieden
+## Expertise
 
-Java, Apache Kafka, Camunda / BPMN, procesorkestratie, DevOps, architectuur.
+- **Architectuur en ontwerp:** gedistribueerde systemen en microservices, event-driven architectuur en messaging, API-ontwerp (REST, GraphQL, OpenAPI), procesorkestratie (BPMN) in enterprise-omgevingen, migratie van legacy-systemen naar moderne architecturen.
+- **Engineering:** Java (11, 17, 21, 25), Camunda (7, 8), Spring Boot, Quarkus, TypeScript / Node.js, Jakarta EE (WebLogic, JBoss, WildFly), JPA / Hibernate.
+- **Cloud en platformen:** Docker, Kubernetes en OpenShift, AWS, Google Cloud Platform, Microsoft Azure; cloud-native schaalbaarheid en beschikbaarheid.
+- **Integratie en data:** Apache Kafka, RabbitMQ, DocumentDB / MongoDB, Oracle, PostgreSQL, MySQL, contract testing en API-versiebeheer.
+- **DevOps en kwaliteit:** CI/CD (GitHub, GitLab, Jenkins, Tekton, ArgoCD), teststrategieën (unit, integratie, contract, end-to-end), SonarQube, Checkmarx.

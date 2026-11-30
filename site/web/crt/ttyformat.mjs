@@ -179,8 +179,12 @@ function table(el, width, out) {
   const n = Math.max(...rows.map((r) => r.length));
   const widths = Array.from({ length: n }, (_, i) => Math.max(1, ...rows.map((r) => (r[i] ? lineLength(r[i].segs) : 0))));
   const total = () => widths.reduce((a, b) => a + b, 0) + 2 * (n - 1);
+  // Short columns (dates, names up to 20 characters) keep their width; long columns give way first.
+  const floor = widths.map((w) => (w > 20 ? 12 : w));
   while (total() > width) {
-    const i = widths.indexOf(Math.max(...widths));
+    let i = -1;
+    widths.forEach((w, k) => { if (w > floor[k] && (i < 0 || w > widths[i])) i = k; });
+    if (i < 0) i = widths.indexOf(Math.max(...widths));
     if (widths[i] <= 6) break;
     widths[i] -= 1;
   }

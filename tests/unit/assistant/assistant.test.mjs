@@ -29,6 +29,8 @@ test('retrieval: BM25 finds the right passage and ignores stop words and accents
   assert.equal(idx.search('kafka engine')[0].item.path, 'products/flow/README.md');
   assert.deepEqual(idx.search('the of and'), []);
   assert.deepEqual(tokenize('Café Ünïcode'), ['cafe', 'unicode']);
+  const nl = createIndex(passages([{ path: 'a.md', url: '/a/', title: 'A', text: 'Een procesengine op Kafka.' }, { path: 'b.md', url: '/b/', title: 'B', text: 'Iets anders.' }]));
+  assert.equal(nl.search('laat de engine zien')[0]?.item.path, 'a.md', 'Dutch compound matched by its last part');
 });
 
 test('actions: only public documents and directories; anything else is dropped', () => {

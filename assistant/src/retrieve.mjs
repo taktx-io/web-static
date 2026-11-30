@@ -35,17 +35,23 @@ export function createIndex(items, { k1 = 1.2, b = 0.75 } = {}) {
   const df = new Map();
   for (const d of docs) for (const t of d.tf.keys()) df.set(t, (df.get(t) ?? 0) + 1);
   const N = docs.length; const avg = docs.reduce((a, d) => a + d.len, 0) / Math.max(1, N);
+  const vocab = [...df.keys()];
   const idf = (t) => Math.log(1 + (N - (df.get(t) ?? 0) + 0.5) / ((df.get(t) ?? 0) + 0.5));
   return {
     size: N,
     /** @returns {Array<{item, score}>} best first */
     search(query, { limit = 6, boostPath = null, weights = {} } = {}) {
-      const q = [...new Set(tokenize(query))];
+      // Dutch compounds: "engine" also matches "procesengine" (at a lower weight).
+      const q = [];
+      for (const t of new Set(tokenize(query))) {
+        q.push([t, 1]);
+        if (t.length >= 5) for (const v of vocab) if (v !== t && v.length > t.length + 2 && v.endsWith(t)) q.push([v, 0.7]);
+      }
       const scored = docs.map((d) => {
         let s = 0;
-        for (const t of q) {
+        for (const [t, w] of q) {
           const f = d.tf.get(t); if (!f) continue;
-          s += idf(t) * ((f * (k1 + 1)) / (f + k1 * (1 - b + (b * d.len) / avg)));
+          s += w * idf(t) * ((f * (k1 + 1)) / (f + k1 * (1 - b + (b * d.len) / avg)));
         }
         if (boostPath && d.it.path === boostPath && s > 0) s *= 1.3;
         s *= weights[d.it.path] ?? 1;

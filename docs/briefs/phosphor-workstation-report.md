@@ -42,7 +42,7 @@ Checked in a real browser (Chromium via Playwright) at desktop 1440×900, laptop
 | 6 | Power-on once per session, `reboot` off/on, no flicker | Pass | `crt.spec` (boot screen + power-on once per session, reboot) |
 | 7 | Commands, paths, completion, pipes, errors, browser navigation, clickable equivalents; no real server commands | Pass | `terminal.spec`, unit tests for parser, router, engine, commands; "no command can reach outside the catalogue" |
 | 8 | Product images in monochrome and original colour; product sites unchanged | Pass | `images.spec`; `/flow/` tests on the composed build |
-| 9 | Grounded AI with public knowledge and CV, streaming, stop, recovery on backend error | Partly | Everything verified with the labelled mock (`assistant.spec`, evaluation set for routing, retrieval, actions). **Not verified with the real model**: no Mistral key yet, and Mistral is blocked from the build environment. The CV knowledge is limited to what is published (see open points). |
+| 9 | Grounded AI with public knowledge and CV, streaming, stop, recovery on backend error | Partly | Everything verified with the labelled mock (`assistant.spec`, evaluation set of 9 routing cases and 40 questions, including the CV assignments, earlier work, education and private data, for routing, retrieval and actions). **Not verified with the real model**: no Mistral key yet, and Mistral is blocked from the build environment. |
 | 10 | WCAG AA, keyboard, screen reader, reduced motion, text zoom, reflow, focus, responsive, print | Pass, except a real screen reader | axe-core WCAG 2.2 A/AA: 0 violations on 10 pages with JS and effects on, 11 without JS, and in dynamic states (output, assistant answer, pager, viewer) (`a11y.spec`); contrast of all tokens incl. scanlines (`tokens.test`); reflow at 320 px; 200% zoom; keyboard path with visible focus; print to PDF. **Not done:** a session with an actual screen reader (NVDA/VoiceOver) and real phones, Firefox and Safari. |
 | 11 | SEO and deep links, no-JS fallback, NL/EN, redirects, privacy/security, tests, build | Pass | `shell.spec`, `nojs.spec`, `flow.spec`; redirects on Pages (404.html) and in Caddy (stack run); CSP, headers, honeypot; unit + e2e suites; `npm run build` with `/flow/` intact |
 
@@ -55,7 +55,7 @@ production CSP correctly blocks injected scripts.
 ### Test totals
 
 - `npm run test:site`: 139 unit tests.
-- `npm run test:e2e`: 115 browser tests on desktop and mobile (site only, with the mock assistant).
+- `npm run test:e2e`: 116 browser tests on desktop and mobile (site only, with the mock assistant).
 - `E2E_DIR=dist/pages`: 125 on the composed site with `/flow/`.
 - Against the Docker stack (Caddy with the production config and CSP, assistant container): 123 + the
   accessibility suite, all passing.
@@ -78,7 +78,8 @@ production CSP correctly blocks injected scripts.
   are virtual paths (`[Flow](/products/flow/README.md)`); the build fails on broken links, unknown
   front matter or differing trees. `npm run build:site` takes under a second; check with
   `npm run serve -- dist/site 8080`. Product images: add `{ src, alt }` to a document's `images`.
-- **CV:** `site/content/<lang>/cv/README.md` (recent assignments) and `cv/education.md`. Only data Eric
+- **CV:** `site/content/<lang>/cv/README.md` (overview, expertise, assignment table),
+  `cv/assignments/<client>.md` (one per recent assignment), `cv/earlier.md`, `cv/education.md`. Only data Eric
   approved; never birth date, home town, phone or private e-mail; defence work in one general line;
   client work generic (no internal system names or client figures). The source CVs never go into the
   repository. The build test fails if known private data appears in the output.
@@ -492,11 +493,20 @@ Status: **done, waiting for review.**
 
 ## Open points for Eric
 
-1. **CV source files again.** The two CVs (2026 and 2019) are needed once more to finish the CV pages:
-   the earlier assignments with periods, roles and one general line each (defence work generic), the
-   descriptions of the recent assignments (generic, no internal system names or figures), and the course
-   list (assistant background only). They will not be committed. Published now: recent assignments
-   (client, period, role), education and certifications, and the names of earlier clients.
+1. **CV review.** The CV pages are now built from the 2026 CV (supplied again on 2026-11-30, not
+   committed): overview with expertise, one page per recent assignment (`cv/assignments/…`), earlier
+   assignments (`cv/earlier.md`) and education with certifications and courses. Please check:
+   - the generic wording of the recent assignments (no internal system or team names, no figures; the
+     Rabobank result is described as "shortens the lead time" without the percentage);
+   - the one-line domains of the earlier assignments, especially the defence lines ("sensor data fusion
+     and distributed systems", "software for an experimentation and demonstration centre", "architecture
+     of a data-link training facility", "interoperable, real-time information services") and "software
+     for the rail sector" for RIGD-LOXIA;
+   - ICT Automatisering (2000–2001, from your earlier answer): the role is not in the 2026 CV, so it shows
+     "–"; NS is shown as Feb 2018 – 2020 as agreed (the CV still says "present");
+   - TaktX as "founder and developer, Jan 2025 – now" in the assignment table;
+   - Enexis: only "business process automation, Flowable, TypeScript" so far; a short description of the
+     assignment can be added when you want.
 2. **Mistral:** confirm model (`mistral-small-latest`) and price on mistral.ai; a separate API key; a
    spending limit in the Mistral console; confirm the defaults (monthly ceiling 5; 4 questions per
    minute and 40 per day per visitor; 1,000 per day site-wide); optionally request zero data retention.
