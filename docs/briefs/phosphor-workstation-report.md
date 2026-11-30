@@ -4,6 +4,81 @@ Hand-back report. The first section summarises the result, the verification agai
 maintain the site, and the open points. The phase sections below it (newest first after phase 1) keep
 the detail of what was built and tested in each phase.
 
+## Follow-up: positioning and voice (2026-11-30)
+
+Brief: `docs/briefs/phosphor-workstation-followup.md`.
+
+**Positioning (done, in both languages)**
+- Home: "Different tools. Same curiosity.", two intro paragraphs from the brief, and three actions
+  that run the same commands as the CLI: `ls products`, `ls expertise`, and `contact` as the primary
+  action. All three are visible without scrolling at 1280×720 and 1440×900 (tested). Below them, "Or just
+  ask a question:" with four example questions. The prompt placeholder reads "Command or question…".
+- "Ask TaktX" is the first sidebar shortcut; it puts `ask ` at the prompt. Content pages end with
+  contextual next steps (expertise, engineering, products, product, insights, CV, about), and the
+  build fails if one does not resolve.
+- Contact opens with "Een interessant vraagstuk, een goed idee of gewoon nieuwsgierig? Let's talk." and
+  lists LinkedIn first. No availability, rate or slots are promised. Expertise adds "AI-native
+  engineering. Architecture first."
+- The games hint is gone from the footer (games stay in `help` and `games`). While a game runs there is no
+  active location in the sidebar. The CRT button shows "CRT: on/off" with `aria-pressed`.
+- Insights articles can carry `author`, `published` and `source` (the original article). They then get
+  a byline and `og:type article` with `article:published_time`. There are no articles yet: none have been
+  supplied, so none are invented.
+
+**Voice (built on the TaktX side, off until Eric decides; ADR 0008)**
+- **Inspection (read-only):**
+  - `babbl-pilot` has a self-contained recogniser service: a WebSocket "wire v1" protocol with a Bearer key, running Parakeet TDT 0.6B v3.
+  - It also has a Piper HTTP server, with only the Dutch voice `nl_NL-alex-medium`.
+  - Turn detection and barge-in live in Babbl's brain and are tied to its sessions, so they are not reused.
+- **Choice:**
+  - TaktX runs its *own* instances of the recogniser and Piper, built from a read-only babbl-pilot checkout, with their own key, on an internal network (`deploy/compose.voice.yaml`).
+  - The Node assistant is the only client. No Babbl deployment, staging environment or credential is used.
+- **Flow:** push-to-talk.
+  1. Click mic or type `voice on`; only then does the browser ask for the microphone.
+  2. Click stop or press Enter to end the recording.
+  3. The transcript appears at the prompt as `ask …`, so it can be corrected.
+  4. Press Enter to send it. The answer streams as usual. Answers to spoken questions are read aloud unless muted; typed questions stay silent.
+  5. Esc cancels. Leaving the page or hiding the tab stops the microphone, and only one tab speaks at a time.
+- **Commands:** `voice`, `voice on`, `voice off`, `mute`, `unmute` (in help and man).
+- **Fallback (the default):**
+  - There is no mic button.
+  - `voice` says "Voice is not available; type your question in the terminal."
+  - If the microphone is refused, a calm message appears and the terminal keeps working.
+- **Limits and privacy:**
+  - Recordings are limited to 20 s, 6 per minute and 60 per day per visitor, 600 per day in total, and 2 at once.
+  - `/speak` reads only answers that the server signed.
+  - No audio or text is stored or logged.
+  - There is a privacy section "Voice (when available)" in both languages.
+  - The Permissions-Policy now allows `microphone=(self)`.
+- **Not done:**
+  - live partials (one request per utterance);
+  - the hands-free mode with Babbl's turn detection;
+  - English recognition and TTS;
+  - "powered by Babbl" (only when it is live and verified).
+
+**Tests:**
+- 152 unit tests, including:
+  - the recogniser client against a fake recogniser that speaks wire v1;
+  - the endpoints (origin, length, language, rate, signed answers only);
+  - the state machine;
+  - audio conversion.
+- 134 site-only browser tests, including voice:
+  - the fallback;
+  - push-to-talk with Chromium's fake microphone and stubbed endpoints;
+  - cancel, Enter to stop, voice off, typed questions staying silent, and a refused microphone.
+- Composed-site run (`npm run build`, `E2E_DIR=dist/pages`): 143 passed, 1 failed once (the navigation round trip on a busy machine). That test passed three times in a row on rerun.
+- Eval: 40/40 with the mock.
+- No real speech service was run in this environment: the models are not here and no server was created.
+
+**Eric to decide (voice):**
+1. Where the speech services run. The CX23's capacity for Parakeet is unmeasured. Options: measure it there, use a larger server, or use a separate speech server.
+2. Whether spoken answers are wanted, and at which pace.
+3. English support. This needs a guard around the Dutch-only post-processing in babbl-pilot, which is a change in that repository, and an English voice.
+4. Parakeet CC-BY-4.0 attribution when live.
+5. A TaktX-only `VOICE_RECOGNISER_KEY`.
+
+The privacy text describes TaktX's own speech service. Change it first if the speech runs anywhere else.
+
 ## Summary and hand-back (phase 6, 2026-11-30)
 
 ### What was built
