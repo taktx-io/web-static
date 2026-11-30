@@ -100,7 +100,7 @@ export function createApp({ config, knowledge, provider, rate, budget, log = () 
     try {
       const usage = await provider.stream({
         messages: buildMessages({ lang, path, sources, history, question, spoken: !!speech }),
-        maxTokens: speech ? Math.min(L.answerTokens, 200) : L.answerTokens, signal: ctl.signal, sources, lang,
+        maxTokens: speech ? Math.min(L.answerTokens, 160) : L.answerTokens, signal: ctl.signal, sources, lang,
         onText: (t) => { if (!guard.feed(t)) ctl.abort(); },
         onTool: (name, args) => {
           const a = validateAction(name, args, catalogue);

@@ -79,6 +79,8 @@ Brief: `docs/briefs/phosphor-workstation-followup.md`.
 
 **Update — level 2 (2026-11-30):** answers to spoken questions are spoken while they stream, with Lotte (nl) and Oliver (en), and the text appears in step with the voice. In a real browser with the real Mistral model, first sound came 2.0–2.4 s after Enter. Spoken questions get short, conversational answers. Tests: 163 unit tests and 136 site-only browser tests pass. Details: `docs/briefs/voxtral-conversational-ai.md` §8.
 
+**Update — hands-free (2026-11-30):** voice is now a conversation with no Enter and no confirm step. A 0.8 s pause ends a turn, the answer is spoken and then the terminal listens again. Measured end to end without stubs: first sound 3.2–4.9 s after you stop talking. "TaktX" is pronounced "tektiks". Details: `docs/briefs/voxtral-conversational-ai.md` §9.
+
 **Eric to decide (voice):**
 1. Where the speech services run. The CX23's capacity for Parakeet is unmeasured. Options: measure it there, use a larger server, or use a separate speech server.
 2. Whether spoken answers are wanted, and at which pace.

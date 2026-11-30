@@ -1,10 +1,13 @@
 // Voice (follow-up brief §5): the honest fallback when the server offers no speech service, and the
-// push-to-talk flow with Chromium's fake microphone. The voice endpoints are stubbed here by the test
-// (page.route) — the site itself has no stand-in: with voice off it says so.
+// hands-free conversation with Chromium's fake microphone. The voice endpoints and the spoken answer
+// are stubbed here by the test (page.route) — the site itself has no stand-in: with voice off it says so.
+import { fileURLToPath } from 'node:url';
 import { test, expect } from './fixtures.mjs';
 
-// Chromium's fake microphone (a tone) instead of a real device; no permission prompt.
-test.use({ launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] } });
+// The fake microphone plays fixtures/turn.wav once: 0.6 s silence, 1.4 s of speech-like sound, then
+// silence — one turn that ends with a pause. No permission prompt.
+const TURN = fileURLToPath(new URL('./fixtures/turn.wav', import.meta.url));
+test.use({ launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${TURN}%noloop`, '--autoplay-policy=no-user-gesture-required'] } });
 
 const type = async (page, cmd) => { await page.locator('#cmd').fill(cmd); await page.locator('#cmd').press('Enter'); };
 
@@ -68,54 +71,55 @@ test.describe('with a speech service (stubbed)', () => {
     return seen;
   }
 
-  test('push to talk: mic, stop, the transcript at the prompt as a question, Enter, answer read aloud', async ({ page }) => {
+  // shorter pause-after-silence for the tests
+  const quick = (page) => page.addInitScript(() => { window.__taktxVoiceTiming = { noSpeechMs: 3000 }; });
+
+  test('a conversation: talk, a pause ends the turn, the answer is spoken while it appears, then it listens again', async ({ page }) => {
     const seen = await stub(page);
+    await quick(page);
     await page.goto('/en/');
     const mic = page.locator('.mic');
     await expect(mic).toBeVisible();
     await expect(mic).toHaveAttribute('aria-label', 'Ask a question with your voice');
     await mic.click();
-    await expect(mic).toHaveText('■ stop');
     await expect(page.locator('#status')).toContainText('Listening');
-    await page.waitForTimeout(900);
-    await mic.click();
-    await expect(page.locator('#cmd')).toHaveValue('ask What is TaktX Flow?');
-    await expect(page.locator('#status')).toContainText('Correct your question');
-    expect(seen.audio.type).toBe('application/octet-stream');
-    expect(seen.audio.bytes).toBeGreaterThan(16000 * 2 * 0.5);
-    expect(seen.audio.bytes % 2).toBe(0);
-    expect(seen.audio.url).toContain('lang=nl'); // the server only offers Dutch here
-    // nothing was sent to the assistant before Enter
-    await page.locator('#cmd').press('Enter');
-    const block = page.locator('.term-block').last();
-    await expect.poll(() => seen.asks.length).toBeGreaterThan(0);
+    // no Enter, no button: the pause after the speech ends the turn and the question is asked
+    await expect.poll(() => seen.asks.length, { timeout: 8000 }).toBeGreaterThan(0);
     expect(seen.asks.at(-1)).toMatchObject({ question: 'What is TaktX Flow?', speak: true });
-    // level 2: the words appear while they are spoken, with a text level meter in the status line
+    expect(seen.audio.type).toBe('application/octet-stream');
+    expect(seen.audio.bytes).toBeGreaterThan(16000 * 2 * 1.2);
+    expect(seen.audio.bytes).toBeLessThan(16000 * 2 * 3.5); // only the turn, not the silence around it
+    expect(seen.audio.url).toContain('lang=nl');
+    const block = page.locator('.term-block').last();
+    await expect(block.locator('.executed')).toContainText('ask What is TaktX Flow?');
     await expect(page.locator('#status')).toContainText('speaking', { timeout: 5000 });
-    await expect(mic).toHaveText('■ stop');
     const partial = await block.locator('.ai-text').textContent();
     expect(partial.length).toBeLessThan(ANSWER.length);
     await expect(block.locator('.ai-text')).toHaveText(ANSWER.trim(), { timeout: 8000 });
     await expect(block.locator('.ai-meta')).toContainText('sources');
-    await expect(mic).toHaveText('mic', { timeout: 5000 });
+    // the conversation goes on: listening again, then a long silence pauses it
+    await expect(page.locator('#status')).toContainText('Listening', { timeout: 5000 });
+    await expect(page.locator('#status')).toContainText('paused', { timeout: 8000 });
+    await expect(mic).toHaveText('mic');
+    expect(seen.asks.length).toBe(1);
   });
 
-  test('Esc stops the voice and shows the whole answer at once', async ({ page }) => {
-    await stub(page);
+  test('Esc stops the voice, shows the whole answer and ends the conversation', async ({ page }) => {
+    const seen = await stub(page);
+    await quick(page);
     await page.goto('/en/');
     await page.locator('.mic').click();
-    await page.waitForTimeout(700);
-    await page.locator('#cmd').press('Enter');
-    await expect(page.locator('#cmd')).toHaveValue('ask What is TaktX Flow?');
-    await page.locator('#cmd').press('Enter');
-    await expect(page.locator('#status')).toContainText('speaking', { timeout: 5000 });
+    await expect(page.locator('#status')).toContainText('speaking', { timeout: 10_000 });
     await page.locator('#cmd').press('Escape');
     const block = page.locator('.term-block').last();
-    await expect(block.locator('.ai-text')).toHaveText(ANSWER.trim(), { timeout: 1000 });
+    await expect(block.locator('.ai-text')).toHaveText(ANSWER.trim(), { timeout: 1500 });
     await expect(page.locator('.mic')).toHaveText('mic');
+    await page.waitForTimeout(1500);
+    expect(seen.asks.length).toBe(1);
+    await expect(page.locator('#status')).not.toContainText('Listening');
   });
 
-  test('typed questions stay silent; Esc cancels a recording; Enter stops it; voice off stops all', async ({ page }) => {
+  test('typed questions stay silent; Esc while listening ends the conversation; voice off stops it', async ({ page }) => {
     const seen = await stub(page);
     await page.goto('/en/');
     await expect(page.locator('.mic')).toBeVisible();
@@ -123,20 +127,13 @@ test.describe('with a speech service (stubbed)', () => {
     await expect(page.locator('.term-block').last().locator('.ai-meta')).toContainText('sources', { timeout: 10_000 });
     expect(seen.asks.at(-1).speak).toBeUndefined();
     await type(page, 'voice on');
-    await expect(page.locator('.mic')).toHaveText('■ stop');
+    await expect(page.locator('#status')).toContainText('Listening');
     await page.locator('#cmd').press('Escape');
+    await expect(page.locator('#status')).toContainText('stopped');
     await expect(page.locator('.mic')).toHaveText('mic');
-    await expect(page.locator('#status')).toContainText('cancelled');
     expect(seen.audio).toBeNull();
-    await page.locator('.mic').click();
-    await expect(page.locator('.mic')).toHaveText('■ stop');
-    await page.waitForTimeout(600);
-    await page.locator('#cmd').press('Enter');
-    await expect(page.locator('#cmd')).toHaveValue('ask What is TaktX Flow?');
-    await page.locator('#cmd').fill('');
     await type(page, 'voice off');
     await expect(page.locator('.term-block').last()).toContainText('voice off');
-    await expect(page.locator('.mic')).toHaveText('mic');
   });
 
   test('a refused microphone gives a calm message and the terminal keeps working', async ({ browser }) => {

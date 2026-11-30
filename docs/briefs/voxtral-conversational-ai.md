@@ -181,3 +181,37 @@ now the defaults of `VOICE_PROVIDER=mistral`.
 
 Open: `phoneme_hints` for how "TaktX" is pronounced (how does Eric say it?), and
 `conversation_history` for more natural delivery in follow-ups.
+
+## 9. Hands-free conversation (2026-11-30)
+
+Eric, after trying push-to-talk: "recognition is really slow and does not recognise end of sentence?
+I need to press enter myself. That is not very conversational." So the conversation is now
+hands-free (level 4 without the WebSocket relay):
+
+- **End of turn in the browser** (`createEndpointer` in `voice-core.mjs`): the microphone level
+  against an adaptive noise floor; speech starts after ~160 ms above it, a pause of 0.8 s ends the
+  turn, 20 s at most. Only the turn (plus 0.3 s before it) is sent; nothing leaves the browser to
+  detect the pause.
+- **No confirm step:** the transcript is asked at once and shown in the transcript as `ask …`, like a
+  typed question. (This replaces the brief's "correct before sending"; Eric's call.)
+- **Loop:** after the spoken answer the terminal listens again; 8 s of silence pauses the
+  conversation; Esc, stop or `voice off` ends it; typing a line takes over. Nothing is recorded while
+  the assistant thinks or speaks (no barge-in yet). The microphone stays open during the conversation.
+- **Spoken answers are short:** one to three sentences, at most 45 words, 160 tokens; the first
+  spoken piece may end at a comma so the voice starts sooner. "TaktX" is pronounced "tektiks"
+  (`phoneme_hints`).
+
+**Measured end to end without stubs** (a spoken question as Chromium's microphone, the real
+recogniser, model and voices; from the US build environment to Mistral in the EU):
+
+| after the visitor stops talking | nl | en |
+|---|---|---|
+| turn ends (pause detected) | 0.8 s | 0.8–0.9 s |
+| transcribed | 1.4–1.8 s | 1.3–1.8 s |
+| first sound of the answer | 3.2–3.8 s | 3.6–4.9 s |
+
+Where the rest goes: retrieval and the model's first sentence (~1–2 s), the output guard's 48-character
+hold-back (a short answer is released only at its end), and the first TTS chunk (~0.5 s).
+Further options, in order of gain: realtime transcription during speech (level 3, saves the
+~0.5–1 s transcription; needs the WebSocket relay); a faster model for spoken answers
+(`ministral-8b`); barge-in (talk over the answer to interrupt it; needs echo testing on real devices).

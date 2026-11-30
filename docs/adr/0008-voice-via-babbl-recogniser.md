@@ -98,3 +98,11 @@ Eric asked to compare cloud options (ElevenLabs Agents, Mistral) and to add Mist
 `/api/assistant/ask` (`speak: true`): sentence by sentence through streaming TTS, audio events in the
 same SSE stream, text revealed in step in the browser. Only the server's own guarded answer is
 spoken. Voices: Lotte (nl) and Oliver (en) on Mistral. Details: `docs/briefs/voxtral-conversational-ai.md` §8.
+
+## Update 2026-11-30 — hands-free conversation
+
+At Eric's request push-to-talk with a correction step became a hands-free conversation: the browser
+detects the end of a turn from the microphone level (0.8 s pause), the transcript is asked at once,
+the answer is spoken, then it listens again until 8 s of silence, Esc or `voice off`. Nothing is
+recorded while the assistant answers. Privacy text updated in both languages. Measurements:
+`docs/briefs/voxtral-conversational-ai.md` §9.

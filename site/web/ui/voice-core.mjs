@@ -1,28 +1,30 @@
-// Voice, the pure part (follow-up brief §5.2): one state machine for the whole voice flow, and the
-// audio conversion. No DOM, no network: unit-tested in tests/unit/voice-core.test.mjs.
+// Voice, the pure part (follow-up brief §5.2): one state machine for the whole voice flow, the
+// end-of-turn detection and the audio conversion. No DOM, no network: unit-tested in
+// tests/unit/voice-core.test.mjs.
+//
+// A voice conversation is hands-free: listening → (a short pause ends the turn) → transcribing →
+// generating → speaking → listening again, until a long silence pauses it, or Esc / voice off.
 //
 //   unavailable   the server offers no speech recognition (or the browser has no microphone API)
-//   off           available, not in use
+//   off           available, not in use (or paused)
 //   permission    asking the browser for the microphone
-//   listening     recording (push-to-talk: until stop, Enter, or the time limit)
-//   transcribing  the recording is with the recogniser
-//   review        the transcript is at the prompt; the visitor corrects it and presses Enter
+//   listening     the microphone is open and waiting for, or hearing, the visitor's turn
+//   transcribing  the turn is with the recogniser
 //   generating    the question is with the assistant
 //   speaking      the answer is read aloud
 //   error         the last step failed; the next action starts again
 // `muted` is separate: it decides whether an answer is read aloud, whatever the state.
 
-export const STATES = ['unavailable', 'off', 'permission', 'listening', 'transcribing', 'review', 'generating', 'speaking', 'error'];
+export const STATES = ['unavailable', 'off', 'permission', 'listening', 'transcribing', 'generating', 'speaking', 'error'];
 
 const T = {
   unavailable: { caps: 'off' },
   off: { start: 'permission', unavailable: 'unavailable' },
   permission: { granted: 'listening', denied: 'error', cancel: 'off', off: 'off' },
-  listening: { stop: 'transcribing', cancel: 'off', fail: 'error', off: 'off' },
-  transcribing: { heard: 'review', nothing: 'error', fail: 'error', cancel: 'off', off: 'off' },
-  review: { submit: 'generating', cancel: 'off', start: 'permission', off: 'off' },
-  generating: { answered: 'off', speak: 'speaking', fail: 'off', cancel: 'off', start: 'permission', off: 'off' },
-  speaking: { done: 'off', cancel: 'off', start: 'permission', off: 'off', mute: 'off' },
+  listening: { stop: 'transcribing', pause: 'off', cancel: 'off', fail: 'error', off: 'off', type: 'off' },
+  transcribing: { send: 'generating', nothing: 'listening', fail: 'error', cancel: 'off', off: 'off' },
+  generating: { answered: 'listening', speak: 'speaking', fail: 'listening', cancel: 'off', off: 'off' },
+  speaking: { done: 'listening', cancel: 'off', off: 'off', mute: 'listening' },
   error: { start: 'permission', cancel: 'off', off: 'off', unavailable: 'unavailable' },
 };
 
@@ -52,6 +54,8 @@ export function createVoiceMachine({ available = false, muted = false } = {}) {
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     /** Busy with the microphone or the recogniser. */
     get capturing() { return state === 'permission' || state === 'listening' || state === 'transcribing'; },
+    /** A conversation is going on (the microphone stays open between turns). */
+    get conversing() { return ['permission', 'listening', 'transcribing', 'generating', 'speaking'].includes(state); },
   };
   return m;
 }
@@ -107,3 +111,33 @@ export function revealCount({ segments, now, length, final = false, charSeconds 
 
 /** One block of a text level meter from an RMS level 0..1: ▁▂▃▄▅▆▇█ (space for silence). */
 export const meterBlock = (rms) => (rms < 0.01 ? ' ' : '▁▂▃▄▅▆▇█'[Math.min(7, Math.floor(Math.sqrt(rms) * 12))]);
+
+/**
+ * End-of-turn detection on the microphone level, in the browser (no audio leaves for this).
+ * Feed it the RMS level of each block with its duration; it tracks the background noise and says
+ * when the visitor starts talking, when a pause ends the turn, or when nobody said anything.
+ * @returns {{feed: (rms: number, ms: number) => null|'start'|'end'|'timeout', speaking: boolean, startedAt: number|null}}
+ */
+export function createEndpointer({ silenceMs = 800, minSpeechMs = 160, noSpeechMs = 8000, maxMs = 20000, minLevel = 0.012 } = {}) {
+  let t = 0; let floor = null; let loud = 0; let quiet = 0; let started = null;
+  return {
+    get speaking() { return started !== null && quiet === 0; },
+    get startedAt() { return started; },
+    feed(rms, ms) {
+      t += ms;
+      if (floor === null) floor = Math.min(rms, minLevel);
+      const threshold = Math.max(minLevel, floor * 3);
+      const isLoud = rms > threshold;
+      if (!isLoud) floor = floor * 0.95 + rms * 0.05; // background noise, slowly
+      if (started === null) {
+        loud = isLoud ? loud + ms : 0;
+        if (loud >= minSpeechMs) { started = t - loud; quiet = 0; return 'start'; }
+        if (t >= noSpeechMs) return 'timeout';
+        return null;
+      }
+      quiet = isLoud ? 0 : quiet + ms;
+      if (quiet >= silenceMs || t >= maxMs) return 'end';
+      return null;
+    },
+  };
+}

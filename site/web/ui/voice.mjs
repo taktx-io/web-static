@@ -1,18 +1,21 @@
-// Voice in the browser (follow-up brief §5): push-to-talk into the same prompt, spoken answers on
-// request. Everything goes through one state machine (voice-core.mjs). The microphone is only
-// asked for after the visitor clicks mic or types `voice on`; the transcript lands at the prompt for
-// correction and is sent only on Enter, as a question (`ask …`), never as a hidden command.
+// Voice in the browser (follow-up brief §5): a hands-free conversation with the TaktX Assistant in
+// the same terminal. Everything goes through one state machine (voice-core.mjs). The microphone is
+// only asked for after the visitor clicks mic or types `voice on`. A short pause ends a turn
+// (detected here, on the microphone level); the turn is transcribed and asked as a question
+// (`ask …`, shown in the transcript like a typed one, never run as a command); the answer is spoken
+// while it streams; then the microphone listens again. A long silence pauses the conversation; Esc,
+// stop or `voice off` ends it. Nothing is recorded while the assistant thinks or speaks.
 // Audio goes to this site's own endpoint (/api/assistant/voice/), never to a third party from the
 // browser; no keys or service addresses are in this bundle.
 
-import { createVoiceMachine, toPcm16, recogniseLanguage, revealCount, meterBlock } from './voice-core.mjs';
+import { createVoiceMachine, createEndpointer, toPcm16, recogniseLanguage, revealCount, meterBlock } from './voice-core.mjs';
 import { msg } from '../engine/messages.mjs';
 
 const ENDPOINT = '/api/assistant/voice';
 const MUTE_KEY = 'taktx.voice.muted';
 const CAPS_KEY = 'taktx.voice.caps';
 
-export function createVoice({ lang, input, say, resetStatus, onChange = () => {} }) {
+export function createVoice({ lang, input, say, resetStatus, onQuestion = () => {}, onChange = () => {}, timing = {} }) {
   const mic = document.querySelector('.mic');
   const audioBtn = document.querySelector('.voice-audio');
   let muted = false;
@@ -20,7 +23,8 @@ export function createVoice({ lang, input, say, resetStatus, onChange = () => {}
   const m = createVoiceMachine({ available: false, muted });
   let caps = { stt: false, tts: false, sttLanguages: [], ttsLanguages: [], maxSeconds: 20 };
   let capsReady = null;
-  let rec = null;        // { stream, ctx, proc, chunks, timer, started }
+  let rec = null;        // the open microphone during a conversation: { stream, ctx, proc, src }
+  let turn = null;       // the turn being heard: { chunks, endpointer, preroll, levels }
   let upload = null;     // AbortController for the transcription request
   let playing = null;    // the speech session that is playing
   let enabled = false;   // voice mode: the visitor started it (mic or voice on)
@@ -64,7 +68,13 @@ export function createVoice({ lang, input, say, resetStatus, onChange = () => {}
   }
   m.on(render);
 
-  // ----- recording -----
+  // ----- the conversation: microphone open, one turn at a time -----
+  m.on((state) => {
+    if (state === 'listening') beginTurn();
+    else turn = null;
+    if (!m.conversing) closeMic();
+  });
+
   async function start() {
     await loadCaps();
     if (m.state === 'unavailable') { say(msg(lang, hasMicApi ? 'voiceUnavailable' : 'voiceNoMic')); return false; }
@@ -84,41 +94,54 @@ export function createVoice({ lang, input, say, resetStatus, onChange = () => {}
     const Ctx = window.AudioContext || window.webkitAudioContext;
     const ctx = new Ctx();
     const src = ctx.createMediaStreamSource(stream);
-    const proc = ctx.createScriptProcessor(4096, 1, 1);
-    const chunks = [];
-    proc.onaudioprocess = (e) => { if (m.state === 'listening') chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+    const proc = ctx.createScriptProcessor(2048, 1, 1);
+    proc.onaudioprocess = (e) => hear(e.inputBuffer.getChannelData(0), ctx.sampleRate);
     src.connect(proc); proc.connect(ctx.destination); // silent output; needed for processing to run
-    const started = Date.now();
-    const tick = () => {
-      const secs = Math.floor((Date.now() - started) / 1000);
-      if (secs >= caps.maxSeconds) { stop(); return; }
-      say(msg(lang, 'voiceListening', { s: secs }), 'listening');
-    };
-    rec = { stream, ctx, proc, src, chunks, timer: setInterval(tick, 250) };
+    rec = { stream, ctx, proc, src };
     m.send('granted');
-    tick();
     input.focus({ preventScroll: true });
     return true;
   }
 
-  function release() {
-    if (!rec) return null;
-    const r = rec; rec = null;
-    clearInterval(r.timer);
-    try { r.proc.disconnect(); r.src.disconnect(); } catch { /* fine */ }
-    r.stream.getTracks().forEach((t) => t.stop());
-    const rate = r.ctx.sampleRate;
-    r.ctx.close().catch(() => {});
-    return { chunks: r.chunks, rate };
+  function beginTurn() {
+    turn = { chunks: [], endpointer: createEndpointer({ maxMs: caps.maxSeconds * 1000, ...timing }), levels: [] };
+    say(msg(lang, 'voiceListening', { meter: '' }), 'listening');
   }
 
-  async function stop() {
-    if (m.state !== 'listening') return;
-    const r = release();
+  // Every block of microphone audio: kept only while a turn is being heard.
+  function hear(block, rate) {
+    if (m.state !== 'listening' || !turn) return;
+    const copy = new Float32Array(block);
+    let sum = 0; for (const v of copy) sum += v * v;
+    const rms = Math.sqrt(sum / copy.length);
+    turn.chunks.push(copy);
+    turn.rate = rate;
+    const ev = turn.endpointer.feed(rms, (copy.length / rate) * 1000);
+    // keep ~0.3 s before speech starts; drop older silence
+    if (turn.endpointer.startedAt === null && turn.chunks.length > Math.ceil((0.3 * rate) / copy.length)) turn.chunks.shift();
+    turn.levels.push(meterBlock(rms)); if (turn.levels.length > 8) turn.levels.shift();
+    say(msg(lang, 'voiceListening', { meter: turn.levels.join('') }), 'listening');
+    if (ev === 'end') endTurn();
+    else if (ev === 'timeout') { m.send('pause'); say(msg(lang, 'voicePaused')); }
+  }
+
+  function closeMic() {
+    if (!rec) return;
+    const r = rec; rec = null;
+    try { r.proc.disconnect(); r.src.disconnect(); } catch { /* fine */ }
+    r.stream.getTracks().forEach((t) => t.stop());
+    r.ctx.close().catch(() => {});
+  }
+
+  /** The turn is over (a pause, Enter or the stop button): transcribe it and ask. */
+  async function endTurn() {
+    if (m.state !== 'listening' || !turn) return;
+    const t = turn;
     m.send('stop');
     say(msg(lang, 'voiceTranscribing'));
-    const pcm = toPcm16(r.chunks, r.rate);
-    if (pcm.length < 16000 * 0.3) { m.send('nothing'); say(msg(lang, 'voiceNothing')); return; }
+    if (t.endpointer.startedAt === null || !t.rate) { m.send('nothing'); return; }
+    const pcm = toPcm16(t.chunks, t.rate);
+    if (pcm.length < 16000 * 0.3) { m.send('nothing'); return; }
     upload = new AbortController();
     const language = recogniseLanguage(lang, caps.sttLanguages);
     try {
@@ -129,24 +152,20 @@ export function createVoice({ lang, input, say, resetStatus, onChange = () => {}
       if (m.state !== 'transcribing') return;
       if (!res.ok) { m.send('fail'); say(msg(lang, res.status === 429 || body.code === 'busy' ? 'voiceBusy' : 'voiceFailed'), 'error'); if (res.status === 503 && body.code === 'unavailable') m.send('caps-off'); return; }
       const text = String(body.text ?? '').trim();
-      if (!text) { m.send('nothing'); say(msg(lang, 'voiceNothing')); return; }
-      m.send('heard');
-      input.value = `ask ${text}`;
-      input.focus({ preventScroll: true });
-      input.setSelectionRange(input.value.length, input.value.length);
-      input.dispatchEvent(new Event('caretmove'));
-      say(msg(lang, 'voiceReview'));
+      if (!text) { m.send('nothing'); return; }
+      m.send('send');
+      onQuestion(text);
     } catch (e) {
       if (e?.name !== 'AbortError' && m.state === 'transcribing') { m.send('fail'); say(msg(lang, 'voiceFailed'), 'error'); }
     } finally { upload = null; }
   }
 
   function cancel({ quiet = false } = {}) {
-    const was = m.state;
-    release();
+    const was = m.conversing;
     upload?.abort(); upload = null;
     stopAudio();
-    if (m.send('cancel') && !quiet && (was === 'listening' || was === 'permission' || was === 'transcribing')) say(msg(lang, 'voiceCancelled'));
+    if (m.send('cancel') && !quiet && was) say(msg(lang, 'voiceCancelled'));
+    closeMic();
   }
 
   // ----- reading aloud: level 2, spoken while it streams -----
@@ -244,17 +263,17 @@ export function createVoice({ lang, input, say, resetStatus, onChange = () => {}
   const api = {
     get state() { return m.state; },
     loadCaps,
+    /** The mic button: start a conversation; while listening end the turn now; while speaking interrupt. */
     async toggle() {
       const s = m.state;
-      if (s === 'listening') return stop();
+      if (s === 'listening') return endTurn();
       if (s === 'speaking') return stopAudio();
-      if (s === 'permission' || s === 'transcribing') return cancel();
+      if (s === 'permission' || s === 'transcribing' || s === 'generating') return cancel();
       return start();
     },
-    /** The visitor pressed Enter on the prompt. */
-    submitted(value) {
-      if (m.state === 'speaking') stopAudio();
-      if (m.state === 'review') { if (/\S/.test(value)) m.send('submit'); else m.send('cancel'); }
+    /** The visitor typed a line and pressed Enter: typing takes over from the conversation. */
+    submitted() {
+      if (m.state === 'listening' || m.state === 'speaking') cancel({ quiet: true });
     },
     /**
      * runAsk is about to send a question: a speech session when this is a spoken question and the
@@ -270,9 +289,11 @@ export function createVoice({ lang, input, say, resetStatus, onChange = () => {}
     },
     /** Keys on the prompt while voice is busy. Returns true when handled. */
     key(e) {
-      if (m.state === 'listening' && e.key === 'Enter') { e.preventDefault(); stop(); return true; }
-      if (e.key === 'Escape' && (m.capturing || m.state === 'speaking')) { e.preventDefault(); cancel(); return true; }
-      if (e.key === 'Escape' && m.state === 'review') { m.send('cancel'); return false; } // the terminal clears the prompt
+      if (m.state === 'listening' && e.key === 'Enter' && !input.value.trim()) { e.preventDefault(); endTurn(); return true; }
+      if (e.key === 'Escape' && m.conversing) {
+        // While an answer streams, the terminal's own Esc stops it; voice ends the conversation as well.
+        cancel(); return m.state !== 'generating' && !document.querySelector('.ai-stop');
+      }
       return false;
     },
     /** `voice`, `voice on|off`, `mute`, `unmute`: returns the lines to print. */
@@ -295,7 +316,7 @@ export function createVoice({ lang, input, say, resetStatus, onChange = () => {}
       if (action === 'on') {
         if (unavailable) return [line(msg(lang, hasMicApi ? 'voiceUnavailable' : 'voiceNoMic'))];
         enabled = true; render();
-        queueMicrotask(() => start());
+        if (!m.conversing) queueMicrotask(() => start());
         return [line(msg(lang, 'voiceOn'))];
       }
       if (action === 'off') { cancel({ quiet: true }); enabled = false; m.send('off'); render(); resetStatus(); return [line(msg(lang, 'voiceOff'))]; }
@@ -309,13 +330,13 @@ export function createVoice({ lang, input, say, resetStatus, onChange = () => {}
       return [];
     },
     /** Navigation or a document swap: the microphone is not needed any more. */
-    navigated() { if (m.capturing) cancel({ quiet: true }); },
+    navigated() { if (m.state === 'listening' || m.state === 'transcribing' || m.state === 'permission') cancel({ quiet: true }); },
   };
 
   mic?.addEventListener('click', (e) => { e.preventDefault(); api.toggle(); });
   audioBtn?.addEventListener('click', () => { api.command(m.muted ? 'unmute' : 'mute'); });
   // Lifecycle: no recording in a hidden tab, nothing left running when the page goes; one tab speaks.
-  document.addEventListener('visibilitychange', () => { if (document.hidden && m.capturing) cancel({ quiet: true }); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && m.conversing) cancel({ quiet: true }); });
   window.addEventListener('pagehide', () => { cancel({ quiet: true }); });
   channel?.addEventListener('message', (e) => { if (e.data === 'speaking') stopAudio(); });
   render();

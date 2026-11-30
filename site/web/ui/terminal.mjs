@@ -60,7 +60,9 @@ export async function initTerminal({ crt = null } = {}) {
   // The CRT layer listens to these; the terminal does not know or care whether it is there.
   const emit = (name, detail) => document.dispatchEvent(new CustomEvent(`terminal:${name}`, { detail }));
   // Voice: push-to-talk into this prompt (ui/voice.mjs); hidden unless the server offers it.
-  const voice = createVoice({ lang, input, say, resetStatus });
+  // A spoken turn is asked exactly like a typed question (shown as `ask …` in the transcript).
+  const voice = createVoice({ lang, input, say, resetStatus, onQuestion: (text) => run(`ask ${text}`, { source: 'voice' }),
+    timing: window.__taktxVoiceTiming ?? {} });
 
   function setCwd(cwd) {
     session.cwd = cwd;

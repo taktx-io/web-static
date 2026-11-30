@@ -33,9 +33,9 @@ The assistant is an AI that answers questions using only the public content of t
 
 ## Voice (when available)
 
-Asking by voice is optional and only happens when you click mic or type `voice on`; only then does your browser ask for the microphone. Recording stops when you click stop, press Enter or Esc, leave the page or switch tabs, and after 20 seconds at most.
+Talking to the assistant is optional and only starts when you click mic or type `voice on`; only then does your browser ask for the microphone. During the conversation the microphone stays open and one turn at a time is recorded: until you pause briefly, 20 seconds at most. Nothing is recorded while the assistant answers. The conversation pauses after 8 seconds of silence and ends with Esc, stop, `voice off`, or when you leave the page or switch tabs.
 
-- **What is sent:** the recording, as plain audio, to the TaktX server, which passes it to Mistral AI's speech recognition (Voxtral) to turn it into text. The text appears at the prompt so you can correct it; only when you press Enter does it go to the assistant as a question (see above).
+- **What is sent:** the recording, as plain audio, to the TaktX server, which passes it to Mistral AI's speech recognition (Voxtral) to turn it into text. The text is shown in the terminal and goes to the assistant as a question (see above).
 - **Reading aloud:** an answer to a spoken question is turned into speech by Mistral AI as well, unless you typed `mute`. Typed questions are never read aloud.
 - **Who processes it:** Mistral AI, under the same API terms as the questions (see above).
 - **What TaktX keeps:** nothing. Audio, text and speech pass through the TaktX server only in memory; they are not stored or logged there.

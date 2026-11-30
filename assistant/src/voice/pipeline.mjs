@@ -11,20 +11,23 @@
 import { speakable } from './tts.mjs';
 
 const MIN_CHARS = 24;   // merge very short sentences into the next one
+const FIRST_MIN_CHARS = 40; // a first piece cut at a comma is at least this long
 const MAX_CHARS = 280;  // cut a run-on sentence at a comma or a space
 const IN_FLIGHT = 2;
 
 /** Complete sentences in `text` from `from`: [{start, end}] and the offset where the rest begins. */
-export function splitSentences(text, from = 0, { final = false } = {}) {
+export function splitSentences(text, from = 0, { final = false, first = false } = {}) {
   const out = []; let start = from;
-  const re = /[.!?…:;](?=\s)|\n+/g;
+  // The very first piece may end at a comma too, so the voice can start sooner.
+  const re = first ? /[.!?…:;,](?=\s)|\n+/g : /[.!?…:;](?=\s)|\n+/g;
   re.lastIndex = from;
   let m;
   while ((m = re.exec(text))) {
     let end = m.index + m[0].length;
-    if (end - start < MIN_CHARS) continue;
+    if (end - start < (first && m[0] === ',' ? FIRST_MIN_CHARS : MIN_CHARS)) continue;
     while (end < text.length && /\s/.test(text[end])) end++;
     out.push({ start, end }); start = end;
+    if (first) { const more = splitSentences(text, end, { final }); return { sentences: [{ start: from, end }, ...more.sentences], rest: more.rest }; }
   }
   while (text.length - start > MAX_CHARS) {
     const slice = text.slice(start, start + MAX_CHARS);
@@ -74,7 +77,7 @@ export function createSpeechPipeline({ tts, language, send, signal, maxChars = 1
   }
 
   function take(final) {
-    const { sentences, rest } = splitSentences(text, consumed, { final });
+    const { sentences, rest } = splitSentences(text, consumed, { final, first: seq === 0 });
     consumed = rest;
     for (const { start, end } of sentences) {
       if (truncated) break;

@@ -33,9 +33,9 @@ De assistent is een AI die vragen beantwoordt met alleen de openbare inhoud van 
 
 ## Spraak (als die beschikbaar is)
 
-Een vraag inspreken is optioneel en gebeurt alleen als je op mic klikt of `voice on` typt; pas dan vraagt je browser om de microfoon. De opname stopt als je op stop klikt, Enter of Esc drukt, de pagina verlaat of van tabblad wisselt, en na hoogstens 20 seconden.
+Praten met de assistent is optioneel en begint alleen als je op mic klikt of `voice on` typt; pas dan vraagt je browser om de microfoon. Tijdens het gesprek blijft de microfoon open en wordt telkens één beurt opgenomen: tot je even stil bent, hoogstens 20 seconden. Terwijl de assistent antwoordt wordt niets opgenomen. Het gesprek pauzeert na 8 seconden stilte en stopt met Esc, stop, `voice off`, of als je de pagina verlaat of van tabblad wisselt.
 
-- **Wat er wordt verstuurd:** de opname, als gewone audio, naar de server van TaktX, die hem doorgeeft aan de spraakherkenning van Mistral AI (Voxtral) om er tekst van te maken. De tekst verschijnt in de prompt zodat je hem kunt verbeteren; pas als je op Enter drukt gaat hij als vraag naar de assistent (zie hierboven).
+- **Wat er wordt verstuurd:** de opname, als gewone audio, naar de server van TaktX, die hem doorgeeft aan de spraakherkenning van Mistral AI (Voxtral) om er tekst van te maken. De tekst verschijnt in de terminal en gaat als vraag naar de assistent (zie hierboven).
 - **Voorlezen:** een antwoord op een gesproken vraag wordt ook door Mistral AI omgezet in spraak, tenzij je `mute` hebt getypt. Getypte vragen worden nooit voorgelezen.
 - **Wie het verwerkt:** Mistral AI, onder dezelfde API-voorwaarden als de vragen (zie hierboven).
 - **Wat TaktX bewaart:** niets. Audio, tekst en spraak gaan alleen via het geheugen van de TaktX-server; ze worden daar niet opgeslagen of gelogd.

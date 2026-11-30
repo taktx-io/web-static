@@ -23,6 +23,12 @@ test('sentences: cut at sentence ends with whitespace, short ones merged, rest k
   assert.equal(t.slice(rest), 'Version 2.5 is ');
   assert.deepEqual(splitSentences('Ja. Dat klopt helemaal, zeker weten. ').sentences.length, 1, 'a two-letter sentence is merged');
   assert.deepEqual(splitSentences('No end yet', 0, { final: true }).sentences, [{ start: 0, end: 10 }]);
+  const first = 'TaktX Flow is an open-source BPMN engine on Kafka, so it scales horizontally. More follows here. ';
+  const f = splitSentences(first, 0, { first: true });
+  assert.deepEqual(f.sentences.map((x) => first.slice(x.start, x.end)),
+    ['TaktX Flow is an open-source BPMN engine on Kafka, ', 'so it scales horizontally. '], 'the first piece may end at a comma');
+  assert.equal(first.slice(f.rest), 'More follows here. ', 'a short last sentence waits to be merged');
+  assert.equal(splitSentences('Short, then a sentence that goes on. ', 0, { first: true }).sentences.length, 1, 'but not a very short one');
   const long = 'word '.repeat(100);
   assert.ok(splitSentences(long).sentences.every((s) => s.end - s.start <= 280));
 });
