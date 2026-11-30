@@ -315,6 +315,20 @@ function block(el, width, out, ctx) {
     gap(out);
     return;
   }
+  if (cl.contains('ctas')) {
+    const items = [...el.querySelectorAll('.cta')];
+    const w = colWidth(items.map((a) => `› ${textOf(a.querySelector('.cta-label'))}`), 12, 40);
+    for (const a of items) {
+      twoCol(out, [{ t: `› ${textOf(a.querySelector('.cta-label'))}`, c: a.classList.contains('primary') ? 'h1' : 'link', ref: a }], [{ t: textOf(a.querySelector('.cta-cmd')), c: 'meta' }], w, width);
+    }
+    gap(out);
+    return;
+  }
+  if (cl.contains('ask-examples')) {
+    for (const a of el.querySelectorAll('.ask-example')) out.push(...wrap([{ t: textOf(a), c: 'link', ref: a }], width, { first: [{ t: '? ', c: 'h1' }], indent: 2 }));
+    gap(out);
+    return;
+  }
   if (cl.contains('plain-actions')) {
     const segs = [];
     for (const a of el.querySelectorAll('a')) { if (segs.length) segs.push({ t: '  ' }); segs.push({ t: `[ ${textOf(a)} ]`, c: 'link', ref: a }); }

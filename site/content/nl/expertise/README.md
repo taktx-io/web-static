@@ -5,10 +5,12 @@ description: Vijf vakgebieden waarin TaktX organisaties helpt, van agentic AI en
 order: 10
 nav: true
 listing: true
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Expertise
+
+**AI-native engineering. Architecture first.**
 
 TaktX werkt op het snijvlak van softwarearchitectuur en AI: systemen die betrouwbaar moeten blijven werken, en de manier waarop teams die systemen bouwen nu verandert.
 

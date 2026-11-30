@@ -25,7 +25,11 @@ export function initCrt() {
 
   // A visible, persistent switch for everyone who does not want to type `display effects off`.
   const toggle = document.querySelector('.fx-toggle');
-  const syncToggle = (a) => { if (toggle) toggle.setAttribute('aria-pressed', String(a.effects)); };
+  const syncToggle = (a) => {
+    if (!toggle) return;
+    toggle.setAttribute('aria-pressed', String(a.effects));
+    toggle.textContent = a.effects ? toggle.dataset.on || 'CRT' : toggle.dataset.off || 'CRT';
+  };
   toggle?.addEventListener('click', () => settings.set({ effects: !settings.active().effects }));
   settings.onChange(syncToggle);
   syncToggle(settings.active());

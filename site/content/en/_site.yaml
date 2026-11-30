@@ -16,7 +16,7 @@ outputAria: Terminal output
 inputAria: Enter a command
 enter: Enter
 enterAria: Run command
-status: Type help or use the clickable navigation.
+status: "Curious? Ask TaktX. Type a command or just ask a question."
 history: history
 notSupported: "Not available in this preview yet: {cmd}. Try cat, ls, cd, whoami, contact or help."
 notFound: "Not found: {path}"
@@ -30,5 +30,22 @@ viewColour: view in colour
 dirType: dir
 conceptImage: Concept image, not a photo of an existing product.
 links: Links
+byline: By
+originalArticle: original article
 notFoundTitle: This page does not exist.
-gamesHint: Games? Type games
+actionsAria: Next steps
+nextLabel: Next
+next:
+  expertise: [{ label: "Discuss your technical challenge", cmd: contact, primary: true }, { label: "See what TaktX builds", cmd: "ls ~/products" }]
+  engineering: [{ label: "See examples from practice", cmd: "ls ~/products" }, { label: "Continue the conversation", cmd: contact, primary: true }]
+  products: [{ label: "Let's talk", cmd: contact, primary: true }, { label: "Explore TaktX expertise", cmd: "ls ~/expertise" }]
+  product: [{ label: "More from TaktX", cmd: "ls ~/products" }, { label: "Discuss this product", cmd: contact, primary: true }]
+  insights: [{ label: "Discuss this topic", cmd: contact, primary: true }, { label: "Explore TaktX expertise", cmd: "ls ~/expertise" }]
+  cv: [{ label: "Get in touch", cmd: contact, primary: true }, { label: "Back to the CV", cmd: "cd ~/cv" }]
+  cvHome: [{ label: "Get in touch", cmd: contact, primary: true }, { label: "See what TaktX builds", cmd: "ls ~/products" }]
+  about: [{ label: "Let's talk", cmd: contact, primary: true }, { label: "See what TaktX builds", cmd: "ls ~/products" }]
+askShortcut: Ask TaktX
+promptPlaceholder: "Command or question…"
+fxOn: "CRT: on"
+fxOff: "CRT: off"
+askLead: "Or just ask a question:"

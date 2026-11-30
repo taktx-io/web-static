@@ -89,10 +89,8 @@ test('sound: M toggles it and the choice is kept; nothing is fetched for it', as
   expect(audio).toHaveLength(0);
 });
 
-test('a small games hint sits outside the frame and runs games', async ({ page }, info) => {
-  const hint = page.locator('.footer .games-hint');
-  if (info.project.name === 'mobile') { await expect(hint).toBeHidden(); return; }
-  await expect(hint).toBeVisible();
-  await hint.click();
-  await expect(page.locator('.term-block').last()).toContainText('play touchdown');
+test('games are not promoted in the footer; help lists them', async ({ page }) => {
+  await expect(page.locator('.footer')).not.toContainText(/play|games/i);
+  await type(page, 'help');
+  await expect(page.locator('#output')).toContainText('play <game>');
 });

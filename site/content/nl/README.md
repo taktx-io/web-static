@@ -1,31 +1,29 @@
 ---
-title: TaktX — AI-native engineering. Architecture first.
+title: TaktX — Different tools. Same curiosity.
 label: Start
-description: TaktX ontwerpt en realiseert complexe softwaresystemen, ontwikkelt intelligente agents en helpt organisaties de stap te maken naar AI-native softwareontwikkeling.
+description: TaktX is een onafhankelijke engineeringstudio die nieuwe technologie onderzoekt, toepast en vertaalt naar werkende producten.
 order: 0
 nav: true
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
-# AI-native engineering. <span class="hl">Architecture first.</span>
+# Different tools. <span class="hl">Same curiosity.</span>
 
-TaktX ontwerpt en realiseert complexe softwaresystemen, ontwikkelt intelligente agents en helpt organisaties de stap te maken naar AI-native softwareontwikkeling.
+TaktX is een onafhankelijke engineeringstudio die nieuwe technologie onderzoekt, toepast en vertaalt naar werkende producten.
 
-Van architectuur en ontwerp tot software in productie. Met menselijke regie, technische diepgang en aantoonbare kwaliteit.
+Van complexe software en intelligente systemen tot een nieuwe manier van software ontwikkelen. TaktX ontwerpt wat nodig is en bouwt wat werkt.
 
-```routes
-/expertise/README.md | Engineering consultancy | Architectuur, agentic AI en de transformatie van softwareontwikkeling. Consultancy via The Future Group.
-/products/README.md | Product studio | Eigen producten waarin nieuwe technologie daadwerkelijk wordt toegepast.
+```actions
+Ontdek wat TaktX bouwt | ls products
+Bekijk de expertise | ls expertise
+Laten we praten | contact | primary
 ```
 
-## Waar wil je naartoe?
-
-```commands
-cat expertise/README.md | Expertise: architectuur, agentic AI en technisch advies
-cat engineering.md | Hoe TaktX software bouwt met en voor AI
-ls products | TaktX Flow, Babbl, vroemmm, GOESB en Terra Formata
-cat about.md | Over TaktX en oprichter Eric Hendriks
-contact | Een technische uitdaging bespreken
+```ask
+Wat kan TaktX voor mijn organisatie betekenen?
+Welke producten ontwikkelt TaktX?
+Hoe werkt AI-native softwareontwikkeling in de praktijk?
+Hoe kijkt TaktX naar het inzetten van AI-agents?
 ```
 
 > **Op zoek naar het TaktX BPMN-platform?** De engine heet nu TaktX Flow en heeft een eigen plek op deze site, met documentatie, quickstart en benchmarks: [taktx.io/flow](/flow/).

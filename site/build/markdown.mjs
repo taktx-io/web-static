@@ -63,6 +63,18 @@ export function renderMarkdown(body, ctx) {
       });
       return `<ul class="status-list">${items.join('')}</ul>\n`;
     },
+    // Primary actions: "Label | command | primary".
+    actions(text) {
+      const items = rows(text).map(([label, cmd, flag]) => ({ label, cmd, primary: flag === 'primary' }));
+      return ctaHtml(items, { vfs, lang, cwd: dirOf(ctx.vpath), aria: strings.actionsAria }, errors);
+    },
+    // Example questions for the TaktX Assistant, asked with one click (the same as typing them).
+    ask(text) {
+      const help = vpathToUrl('help.md', lang) + '#cmd-ask';
+      const items = text.trim().split('\n').map((q) => q.trim()).filter(Boolean)
+        .map((q) => `<a class="ask-example" href="${help}" data-cmd="${escapeHtml(`ask ${q}`)}">${escapeHtml(q)}</a>`);
+      return `<p class="ask-label">${escapeHtml(strings.askLead)}</p><div class="ask-examples">${items.join('')}</div>\n`;
+    },
     // Partner logos, monochrome, from a fixed allowlist (The Future Group: allowed by Eric, 2026-11-29).
     partner(text) {
       const PARTNERS = { 'the-future-group': { href: 'https://the-future-group.com', alt: 'The Future Group', src: '/assets/brand/the-future-group-mono-dark.png', w: 80, h: 102 } };
@@ -136,6 +148,21 @@ export function toPlainText(html) {
     .replace(/<[^>]+>/g, '')
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
     .split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim().replace(/^\| /, '')).filter(Boolean).join('\n');
+}
+
+/**
+ * A row of clickable actions: a human label first, the equivalent terminal command small beside it.
+ * Typing the command or clicking the action runs the same code. Without JavaScript each is a link.
+ * @param {Array<{label: string, cmd: string, primary?: boolean}>} items
+ */
+export function ctaHtml(items, { vfs, lang, cwd = '', aria = '', cls = '' }, errors = []) {
+  const links = items.map(({ label, cmd, primary }) => {
+    const target = commandTarget(cmd, vfs, cwd, lang);
+    if (!target) { errors.push(`action "${cmd}" does not resolve`); return ''; }
+    return `<a class="cta${primary ? ' primary' : ''}" href="${target.url}" data-cmd="${escapeHtml(cmd)}" data-vpath="${target.vpath}">`
+      + `<span class="cta-label">${escapeHtml(label)}</span> <code class="cta-cmd">${escapeHtml(cmd)}</code></a>`;
+  });
+  return `<nav class="ctas${cls ? ` ${cls}` : ''}"${aria ? ` aria-label="${escapeHtml(aria)}"` : ''}>${links.join('')}</nav>\n`;
 }
 
 /** The document a navigation command shows, resolved by the terminal engine itself. */

@@ -1,22 +1,24 @@
 ---
 title: Contact
 label: Contact
-description: Een technische uitdaging, architectuurvraagstuk, AI-transformatie of samenwerking bespreken met TaktX.
+description: Een interessant vraagstuk, een goed idee of gewoon nieuwsgierig? Neem contact op met TaktX.
 order: 70
 nav: true
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Contact
 
-Een technische uitdaging, een architectuurvraagstuk, een AI-transformatie of een samenwerking? Laten we het bespreken.
+**Een interessant vraagstuk, een goed idee of gewoon nieuwsgierig?** Let's talk.
+
+Een kennismaking kan over van alles gaan: softwarearchitectuur, AI, productontwikkeling, een opdracht, kennisdeling of een samenwerking.
 
 | Kanaal | Adres |
 |---|---|
-| E-mail | [eric.hendriks@taktx.io](mailto:eric.hendriks@taktx.io) |
 | LinkedIn | [linkedin.com/in/taktx](https://www.linkedin.com/in/taktx/) |
+| E-mail | [eric.hendriks@taktx.io](mailto:eric.hendriks@taktx.io) |
 | GitHub | [github.com/taktx-io](https://github.com/taktx-io) |
 | Consultancy | via [The Future Group](https://the-future-group.com) |
 | Locatie | Nederland |
 
-Mail is het snelst. Voor vragen over TaktX Flow is GitHub de beste plek.
+Een bericht via LinkedIn of e-mail is de snelste weg. Consultancyopdrachten lopen via The Future Group; voor vragen over TaktX Flow is GitHub de beste plek.

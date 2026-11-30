@@ -464,7 +464,8 @@ export async function initTerminal({ crt = null } = {}) {
       const run = result.game === 'touchdown'
         ? (await import('../games/touchdown.mjs')).runTouchdown
         : (await import('../games/shatter.mjs')).runShatter;
-      const res = await run({ container, lang, settings: crt?.settings.active() ?? {} });
+      document.documentElement.classList.add('playing');
+      const res = await run({ container, lang, settings: crt?.settings.active() ?? {} }).finally(() => document.documentElement.classList.remove('playing'));
       input.focus({ preventScroll: true });
       const lines = [[{ t: msg(lang, `gameResult_${res.game}`, res), c: 'meta' }]];
       if (res.newBest && res.score > 0) lines.push([{ t: msg(lang, 'gameNewBest'), c: 'strong' }]);
@@ -535,7 +536,19 @@ export async function initTerminal({ crt = null } = {}) {
   });
 
   // Clicks on documents, directories, shortcuts and command tiles: the same run().
+  // "Ask TaktX": put "ask " at the prompt and let the visitor type the question.
   document.addEventListener('click', (e) => {
+    const fill = e.target.closest('[data-fill]');
+    if (!fill || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    input.value = fill.dataset.fill;
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-fill]')) return;
     const el = e.target.closest('[data-cmd], a[data-vpath]');
     if (!el || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (!el.closest('.frame')) return;

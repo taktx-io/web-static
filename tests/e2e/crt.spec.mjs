@@ -118,7 +118,7 @@ test('reboot: screen off, boot screen, power-on, back home with a fresh session,
   expect(took).toBeGreaterThan(2500);
   expect(took).toBeLessThan(6000);
   await expect(page.locator('#prompt-label')).toHaveText('visitor@taktx:~$');
-  await expect(page.locator('.output h1')).toContainText('AI-native engineering');
+  await expect(page.locator('.output h1')).toContainText('Same curiosity');
   await type(page, 'history');
   await expect(page.locator('.term-block').last()).toContainText('history');
   await expect(page.locator('.term-block').last()).not.toContainText('cd products');

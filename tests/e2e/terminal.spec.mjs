@@ -89,7 +89,7 @@ test('back and forward restore documents; reload keeps the deep link', async ({ 
   await expect(page.locator('.output h1')).toHaveText('Expertise');
   await page.goBack();
   await expect(page).toHaveURL('/en/');
-  await expect(page.locator('.output h1')).toContainText('AI-native engineering');
+  await expect(page.locator('.output h1')).toContainText('Same curiosity');
   await page.goForward();
   await expect(page.locator('.output h1')).toHaveText('Expertise');
   await page.reload();

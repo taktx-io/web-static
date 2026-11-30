@@ -80,7 +80,7 @@ code, kbd, pre { font-family: var(--mono); }
 .executed .cmd { color: var(--text); font-weight: 600; }
 .page { max-width: 1060px; }
 .page .kicker { margin-bottom: 11px; font-size: 13px; letter-spacing: .04em; color: var(--phosphor); }
-.page h1 { margin: 0 0 22px; max-width: 26ch; color: var(--text); font-size: clamp(2.3rem, 4.4vw, 4.4rem); font-weight: 600; line-height: 1.08; letter-spacing: -.045em; }
+.page h1 { margin: 0 0 18px; max-width: 26ch; color: var(--text); font-size: clamp(2.3rem, 4.4vw, 4.4rem); font-weight: 600; line-height: 1.08; letter-spacing: -.045em; }
 .page h1 .hl { color: var(--phosphor); }
 .page h2 { margin: 36px 0 14px; color: var(--text); font-size: clamp(1.3rem, 2vw, 1.65rem); font-weight: 600; line-height: 1.25; letter-spacing: -.02em; }
 .page h3 { margin: 24px 0 8px; color: var(--text); font-size: 18px; font-weight: 600; }
@@ -127,6 +127,7 @@ code, kbd, pre { font-family: var(--mono); }
 .status { display: inline-block; padding: 1px 7px; border: 1px solid var(--rule); color: var(--meta); font-size: 12px; line-height: 1.6; white-space: nowrap; align-self: start; justify-self: start; }
 .status-realised { color: var(--phosphor); border-color: var(--frame); }
 .project-meta { display: flex; gap: 10px; flex-wrap: wrap; margin: -6px 0 20px; }
+.byline { color: var(--meta); font-size: 14px; margin: -6px 0 20px; }
 
 .table-wrap { overflow-x: auto; margin: 16px 0 26px; }
 .table { border-collapse: collapse; width: 100%; font-size: 14px; }
@@ -163,11 +164,9 @@ code, kbd, pre { font-family: var(--mono); }
 .footer { display: flex; justify-content: space-between; gap: 10px; padding: 7px 24px; color: var(--meta); font-size: 12px; }
 .footer strong { color: var(--reading); font-weight: 500; }
 /* A small nudge towards the games, outside the frame; only where JavaScript can run them. */
-.games-hint, .footer-link { color: var(--meta); }
+.footer-link { color: var(--meta); }
 .footer-link:hover { color: var(--phosphor); }
-.games-hint:hover { color: var(--phosphor); }
-html:not(.js) .games-hint { display: none; }
-@media (max-width: 700px) { .games-hint { display: none; } }
+
 
 /* ---------- without JavaScript: readable document, no dead prompt ---------- */
 html:not(.js) .input-area, html:not(.js) .hint { display: none; }
@@ -188,6 +187,38 @@ html.js .output::-webkit-scrollbar { width: 7px; }
 .output:focus { outline: none; }
 .output:focus-visible { outline: 1px solid var(--frame); outline-offset: -1px; }
 html.js .output::-webkit-scrollbar-thumb { background: #3B6047; border-radius: 3px; }
+
+/* the home page: a little less headline and space, so the actions are in the first screen */
+body[data-vpath="README.md"] .page h1 { font-size: clamp(2rem, 3.6vw, 3.4rem); margin-bottom: 14px; }
+body[data-vpath="README.md"] .page p { margin-bottom: 12px; }
+.ask-label { margin: 0 0 6px; color: var(--meta); font-size: 13px; letter-spacing: .02em; }
+
+/* ---------- actions: human label first, the terminal command small beside it ---------- */
+.ctas { display: grid; gap: 4px; margin: 4px 0 22px; max-width: 720px; }
+.cta {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 14px;
+  border: 1px solid var(--rule); color: var(--text); font-size: 16px; font-weight: 600; line-height: 1.35;
+}
+.cta::before { content: "›"; color: var(--phosphor); margin-right: -6px; }
+.cta .cta-label { flex: 1; }
+.cta .cta-cmd { color: var(--meta); font-size: 13px; font-weight: 400; white-space: nowrap; }
+.cta:hover, .cta:focus-visible { background: var(--phosphor); border-color: var(--phosphor); color: var(--void); text-decoration: none; }
+.cta:hover .cta-cmd, .cta:focus-visible .cta-cmd, .cta:hover::before, .cta:focus-visible::before { color: var(--void); }
+.cta.primary { border-color: var(--phosphor); color: var(--phosphor); }
+html.crt-glow .cta.primary { box-shadow: 0 0 6px #79FFAA33, inset 0 0 6px #79FFAA1A; }
+.next-label { margin: 34px 0 8px; color: var(--meta); font-size: 13px; letter-spacing: .04em; }
+.next-steps { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); max-width: none; }
+
+/* ---------- example questions for the assistant ---------- */
+.ask-examples { display: grid; gap: 2px; margin: 0 0 22px; max-width: 720px; }
+.ask-example { padding: 5px 0 5px 3ch; position: relative; color: var(--reading); font-size: 15px; }
+.ask-example::before { content: "?"; position: absolute; left: 0; color: var(--phosphor); font-weight: 600; }
+.ask-example:hover, .ask-example:focus-visible { color: var(--phosphor); }
+html:not(.js) .ask-examples, html:not(.js) .ask-label { display: none; }
+
+/* while a game runs the page has no current location */
+html.playing .side-link[aria-current] { background: none; color: var(--reading); border-left-color: transparent; }
+html.playing .side-link[aria-current] .glyph { color: var(--meta); }
 
 /* ---------- partner logo (The Future Group, monochrome) ---------- */
 .partner-logo { display: inline-block; margin: 4px 0 14px; opacity: .9; }
@@ -309,13 +340,13 @@ body.notfound .page { max-width: 640px; }
   /* Product images: the phosphor rendering, inverted to dark lines on white (no extra download). */
   .doc-image img.phosphor { filter: invert(1) hue-rotate(180deg) !important; border-color: #BCCCBF !important; max-height: 60mm !important; }
   .doc-image, .table-wrap, .command-tile, .file, .route, blockquote { break-inside: avoid; }
-  .doc-image figcaption, .doc-image figcaption code, .file .type, .table th, .status, .page .kicker, .project-meta { color: #3E5546 !important; }
+  .doc-image figcaption, .doc-image figcaption code, .file .type, .table th, .status, .page .kicker, .project-meta, .byline { color: #3E5546 !important; }
   .status, .status-realised { border-color: #3E5546 !important; }
   .page h2, .page h3 { break-after: avoid; }
   /* External links: print the address after the text. */
   .page a[href^="http"]::after { content: " (" attr(href) ")"; font-size: .85em; color: #3E5546; word-break: break-all; }
   .page .phosphor-link::after, .page figcaption a::after, .plain-actions a::after { content: none !important; }
-  .ai-stop, .games-hint, .game, .tty, .crt-boot { display: none !important; }
+  .ai-stop, .game, .tty, .crt-boot, .ask-examples, .ask-label { display: none !important; }
   .partner-logo img { content: url(/assets/brand/the-future-group-mono-print.png); }
 }
 

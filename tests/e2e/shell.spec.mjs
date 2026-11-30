@@ -8,10 +8,56 @@ test.beforeEach(async ({ page }) => {
 
 test('home shows the positioning, not a CV', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('h1')).toHaveText('AI-native engineering. Architecture first.');
-  await expect(page.locator('.lead')).toContainText('TaktX ontwerpt en realiseert complexe softwaresystemen');
-  await expect(page.locator('.routes a')).toHaveCount(2);
+  await expect(page.locator('h1')).toHaveText('Different tools. Same curiosity.');
+  await expect(page.locator('.lead')).toContainText('onafhankelijke engineeringstudio');
+  await expect(page.locator('.ctas a.cta')).toHaveCount(3);
   await expect(page.locator('body')).not.toContainText('1995');
+});
+
+test('the three home actions are visible in the first screen and run the same commands as the CLI', async ({ page }, info) => {
+  await page.goto('/en/');
+  const ctas = page.locator('.page .ctas a.cta');
+  await expect(ctas).toHaveCount(3);
+  expect(await ctas.evaluateAll((as) => as.map((a) => a.dataset.cmd))).toEqual(['ls products', 'ls expertise', 'contact']);
+  if (info.project.name !== 'mobile') for (let i = 0; i < 3; i++) await expect(ctas.nth(i)).toBeInViewport();
+  await expect(page.locator('.page .cta.primary')).toHaveText(/Let's talk/);
+  await ctas.nth(0).click();
+  await expect(page.locator('.term-block').last()).toContainText('ls products');
+  await expect(page.locator('.term-block').last()).toContainText('flow/');
+  await page.locator('.page .cta.primary').click();
+  await expect(page).toHaveURL('/en/contact/');
+  await expect(page.locator('.output h1')).toBeVisible();
+});
+
+test('example questions and the Ask TaktX shortcut prefill the prompt', async ({ page }, info) => {
+  await page.goto('/en/');
+  await expect(page.locator('#cmd')).toHaveAttribute('placeholder', /question/);
+  await expect(page.locator('.ask-example')).toHaveCount(4);
+  if (isMobile(info)) return; // the shortcuts column is hidden on phones; the placeholder and examples remain
+  await page.locator('.ask-shortcut').click();
+  await expect(page.locator('#cmd')).toHaveValue('ask ');
+  await expect(page.locator('#cmd')).toBeFocused();
+});
+
+test('content pages end with contextual next steps', async ({ page }) => {
+  await page.goto('/en/expertise/agentic-ai-engineering/');
+  const next = page.locator('.page .next-steps a.cta');
+  await expect(next.first()).toBeAttached();
+  const cmds = await next.evaluateAll((as) => as.map((a) => a.dataset.cmd));
+  expect(cmds).toContain('contact');
+  await page.goto('/en/cv/rabobank/');
+  await expect(page.locator('.page .next-steps a.cta')).not.toHaveCount(0);
+});
+
+test('the CRT toggle shows its state', async ({ page }) => {
+  await page.goto('/en/');
+  const fx = page.locator('.fx-toggle');
+  await expect(fx).toHaveAttribute('aria-pressed', 'true');
+  await expect(fx).toHaveText(/on/);
+  await fx.click();
+  await expect(fx).toHaveAttribute('aria-pressed', 'false');
+  await expect(fx).toHaveText(/off/);
+  await fx.click();
 });
 
 test('the outer page does not scroll; only the output does', async ({ page }) => {

@@ -1,22 +1,24 @@
 ---
 title: Contact
 label: Contact
-description: Discuss a technical challenge, architecture question, AI transformation or collaboration with TaktX.
+description: An interesting challenge, a good idea or simply curious? Get in touch with TaktX.
 order: 70
 nav: true
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Contact
 
-A technical challenge, an architecture question, an AI transformation or a collaboration? Let's talk.
+**An interesting challenge, a good idea or simply curious?** Let's talk.
+
+A first conversation can be about anything: software architecture, AI, product development, an assignment, sharing knowledge or working together.
 
 | Channel | Address |
 |---|---|
-| Email | [eric.hendriks@taktx.io](mailto:eric.hendriks@taktx.io) |
 | LinkedIn | [linkedin.com/in/taktx](https://www.linkedin.com/in/taktx/) |
+| Email | [eric.hendriks@taktx.io](mailto:eric.hendriks@taktx.io) |
 | GitHub | [github.com/taktx-io](https://github.com/taktx-io) |
 | Consultancy | via [The Future Group](https://the-future-group.com) |
 | Location | the Netherlands |
 
-Email is quickest. For questions about TaktX Flow, GitHub is the best place.
+A message on LinkedIn or by email is the quickest way. Consultancy assignments run through The Future Group; for questions about TaktX Flow, GitHub is the best place.

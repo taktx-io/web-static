@@ -5,10 +5,12 @@ description: Five areas in which TaktX helps organisations, from agentic AI engi
 order: 10
 nav: true
 listing: true
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Expertise
+
+**AI-native engineering. Architecture first.**
 
 TaktX works where software architecture meets AI: systems that have to keep working, and the way teams build those systems, which is changing now.
 

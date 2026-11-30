@@ -50,7 +50,7 @@ test('suggestions from the assistant are checked against the site and run as com
   await expect(next).toBeVisible({ timeout: 10_000 });
   const cmd = await next.getAttribute('data-cmd');
   expect(cmd).toMatch(/^(cat|cd) /);
-  const doc = cmd.split(' ')[1].replace(/^~\//, '').replace(/README\.md$/, '').replace(/\.md$/, '');
+  const doc = cmd.split(' ')[1].replace(/^~\/?/, '').replace(/README\.md$/, '').replace(/\.md$/, '');
   await next.click();
   await expect(page).toHaveURL(new RegExp(`/en/${doc}/?$`));
 });

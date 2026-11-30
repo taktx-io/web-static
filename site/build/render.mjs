@@ -3,7 +3,7 @@
 // into the full-viewport workstation and the terminal script takes over the prompt.
 
 import { LANGS, DEFAULT_LANG, SITE_ORIGIN, vpathToUrl, dirOf, baseName, displayName, tildePath, isDir } from '../lib/routes.mjs';
-import { escapeHtml as e } from './markdown.mjs';
+import { escapeHtml as e, ctaHtml } from './markdown.mjs';
 
 const LOGO = {
   src: '/assets/brand/taktx-logo-dark-240.png',
@@ -39,7 +39,7 @@ function sidebar(site, current) {
   return `<aside class="sidebar" aria-label="${e(strings.navAria)}">
 <div class="side-head">taktx:~</div>
 <nav class="side-main" aria-label="${e(strings.dirAria)}">${navDocs.map(link).join('')}</nav>
-<div class="side-section"><div class="side-head">${e(strings.shortcuts)}</div>${shortcut('help', 'help.md', '?')}${shortcut('ls products', 'products/README.md', '▸')}${shortcut('whoami', 'about.md', '›')}</div>
+<div class="side-section"><div class="side-head">${e(strings.shortcuts)}</div><a class="side-link shortcut ask-shortcut" href="${vpathToUrl('help.md', lang)}#cmd-ask" data-fill="ask "><span class="glyph" aria-hidden="true">›</span><span class="side-text">${e(strings.askShortcut)} <code>ask</code></span></a>${shortcut('help', 'help.md', '?')}${shortcut('ls products', 'products/README.md', '▸')}${shortcut('whoami', 'about.md', '›')}</div>
 <div class="side-foot"><strong>${e(strings.founder)}</strong><span>${e(strings.founderRole)}</span><span>${e(strings.consultancyVia)} <a href="https://the-future-group.com" rel="noopener">The Future Group</a></span></div>
 </aside>`;
 }
@@ -74,6 +74,22 @@ function figures(doc, strings, vfs) {
   }).join('');
 }
 
+/** A compact next step at the end of a content page (follow-up brief §3.3). */
+function nextSteps(site, doc) {
+  const { strings, vfs, lang } = site;
+  const p = doc.path;
+  const key = p.startsWith('expertise/') ? 'expertise' : p === 'engineering.md' ? 'engineering'
+    : p === 'products/README.md' ? 'products' : p.startsWith('products/') ? 'product'
+    : p.startsWith('insights/') ? 'insights' : p === 'cv/README.md' ? 'cvHome' : p.startsWith('cv/') ? 'cv'
+    : p === 'about.md' ? 'about' : null;
+  const items = key && strings.next?.[key];
+  if (!items?.length) return '';
+  const errors = [];
+  const html = ctaHtml(items, { vfs, lang, aria: strings.nextLabel, cls: 'next-steps' }, errors);
+  if (errors.length) throw new Error(`${p}: ${errors.join('; ')}`);
+  return `<p class="next-label">${e(strings.nextLabel)}</p>${html}`;
+}
+
 function externalLinks(doc, strings) {
   const links = doc.meta.links ?? [];
   if (!links.length) return '';
@@ -81,7 +97,24 @@ function externalLinks(doc, strings) {
     `<a class="action${i ? ' secondary' : ''}" href="${e(l.href)}"${/^https?:/.test(l.href) ? ' rel="noopener"' : ''}>${e(l.label)}</a>`).join('')}</div>`;
 }
 
-export function head({ title, description, lang, canonical, alternates, strings, noindex }) {
+const isoDate = (d) => (d instanceof Date ? d.toISOString().slice(0, 10) : d);
+
+/** Article metadata for insights pages that carry `published` or `author`. */
+function articleMeta(doc) {
+  if (!doc.path.startsWith('insights/') || doc.path === 'insights/README.md') return null;
+  return { published: doc.meta.published ? isoDate(doc.meta.published) : null, author: doc.meta.author ?? null };
+}
+
+function byline(doc, strings, lang) {
+  const a = articleMeta(doc); if (!a || (!a.author && !a.published)) return '';
+  const parts = [];
+  if (a.author) parts.push(`${e(strings.byline)} ${e(a.author)}`);
+  if (a.published) parts.push(`<time datetime="${a.published}">${e(new Date(`${a.published}T12:00:00Z`).toLocaleDateString(lang === 'nl' ? 'nl-NL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }))}</time>`);
+  const src = doc.meta.source && /^https:\/\//.test(doc.meta.source) ? ` · <a href="${e(doc.meta.source)}" rel="noopener">${e(strings.originalArticle)}</a>` : '';
+  return `<p class="byline">${parts.join(' · ')}${src}</p>\n`;
+}
+
+export function head({ title, description, lang, canonical, alternates, strings, noindex, article }) {
   return `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${e(title)}</title>
@@ -91,7 +124,7 @@ ${(alternates ?? []).map((a) => `<link rel="alternate" hreflang="${a.hreflang}" 
 <meta name="theme-color" content="#080E0B">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="/favicon.png" type="image/png">
-<meta property="og:type" content="website">
+<meta property="og:type" content="${article ? 'article' : 'website'}">${article?.published ? `\n<meta property="article:published_time" content="${e(article.published)}">` : ''}${article?.author ? `\n<meta property="article:author" content="${e(article.author)}">\n<meta name="author" content="${e(article.author)}">` : ''}
 <meta property="og:site_name" content="TaktX">
 <meta property="og:title" content="${e(title)}">
 <meta property="og:description" content="${e(description)}">
@@ -130,20 +163,20 @@ export function renderPage(site, doc) {
   if (figs) article = article.replace(/(<p class="lead">[\s\S]*?<\/p>\n)/, `$1${figs}`);
   const metaRow = doc.meta.status
     ? `<p class="project-meta"><span class="status status-${doc.meta.status}">${e(strings.statusLabels[doc.meta.status])}</span></p>` : '';
-  article = article.replace(/(<\/h1>\n)/, `$1${metaRow}`);
+  article = article.replace(/(<\/h1>\n)/, `$1${metaRow}${byline(doc, strings, lang)}`);
   const dirListing = doc.meta.listing ? listing(site, dirOf(doc.path)) : '';
 
   return `<!doctype html>
 <html lang="${lang}">
 <head>
-${head({ title, description: doc.meta.description, lang, canonical: url, alternates, strings })}
+${head({ title, description: doc.meta.description, lang, canonical: url, alternates, strings, article: articleMeta(doc) })}
 </head>
 <body data-vpath="${doc.path}" data-cwd="${cwd}" data-lang="${lang}">
 <a class="skip" href="#content">${e(strings.skip)}</a>
 <div class="frame">
 <header class="top">
 <a class="wordmark" href="${vpathToUrl('README.md', lang)}" data-vpath="README.md" aria-label="${e(strings.home)}"><img src="${LOGO.src}" srcset="${LOGO.srcset}" width="${LOGO.width}" height="${LOGO.height}" alt="TaktX"></a>
-<div class="topmeta"><button class="fx-toggle" type="button" aria-pressed="true" title="${e(strings.fxTitle)}">${e(strings.fx)}</button><span class="divider fx-divider" aria-hidden="true"></span>${langSwitch}<span class="divider" aria-hidden="true"></span><a class="top-contact" href="${vpathToUrl('contact.md', lang)}" data-vpath="contact.md" data-cmd="contact">Contact</a></div>
+<div class="topmeta"><button class="fx-toggle" type="button" aria-pressed="true" title="${e(strings.fxTitle)}" data-on="${e(strings.fxOn)}" data-off="${e(strings.fxOff)}">${e(strings.fxOn)}</button><span class="divider fx-divider" aria-hidden="true"></span>${langSwitch}<span class="divider" aria-hidden="true"></span><a class="top-contact" href="${vpathToUrl('contact.md', lang)}" data-vpath="contact.md" data-cmd="contact">Contact</a></div>
 </header>
 <div class="shell">
 ${sidebar(site, doc.path)}
@@ -154,21 +187,21 @@ ${sidebar(site, doc.path)}
 <p class="executed"><span class="prompt-user">visitor@taktx</span> <span class="prompt">${e(tildePath(cwd))}$</span> <span class="cmd">${e(cmd)}</span></p>
 <article class="page" lang="${lang}">
 <p class="kicker">// ${e(displayName(doc.path) === 'help' ? 'help' : doc.path)}</p>
-${article}${dirListing}${externalLinks(doc, strings)}
+${article}${dirListing}${externalLinks(doc, strings)}${nextSteps(site, doc)}
 </article>
 </div>
 </div>
 <div class="input-area">
 <form class="shellprompt" id="cmd-form" action="${vpathToUrl('help.md', lang)}" method="get">
 <label for="cmd" id="prompt-label"><span class="pl-user">visitor@taktx:</span><span class="pl-path"><span dir="ltr">${e(tildePath(cwd))}$</span></span></label>
-<div class="prompt-field"><input id="cmd" name="q" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="${e(strings.inputAria)}" aria-describedby="status"></div>
+<div class="prompt-field"><input id="cmd" name="q" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="${e(strings.inputAria)}" aria-describedby="status" placeholder="${e(strings.promptPlaceholder)}"></div>
 <button class="run" type="submit" aria-label="${e(strings.enterAria)}">${e(strings.enter)}</button>
 </form>
 <div class="prompt-hint"><span id="status" role="status">${e(strings.status)}</span><span class="keyhint" aria-hidden="true"><kbd>↑</kbd> <kbd>↓</kbd> ${e(strings.history)}</span></div>
 </div>
 </main>
 </div>
-<footer class="footer"><span><strong>TAKTX</strong> / ${e(strings.footerName)} · <a class="footer-link" href="${vpathToUrl('privacy.md', lang)}" data-vpath="privacy.md">privacy</a></span><a class="games-hint" href="${vpathToUrl('help.md', lang)}#cmd-play" data-cmd="games">${e(strings.gamesHint)}</a><span>${e(strings.identity)}</span></footer>
+<footer class="footer"><span><strong>TAKTX</strong> / ${e(strings.footerName)} · <a class="footer-link" href="${vpathToUrl('privacy.md', lang)}" data-vpath="privacy.md">privacy</a></span><span>${e(strings.identity)}</span></footer>
 </div>
 <script type="module" src="/assets/terminal.js?v=${'{{ASSET_VERSION}}'}"></script>
 </body>
