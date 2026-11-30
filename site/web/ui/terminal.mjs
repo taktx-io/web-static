@@ -340,7 +340,14 @@ export async function initTerminal({ crt = null } = {}) {
     if (result.effect === 'mode' && crt) crt.textMode.set(result.mode);
     if (result.effect === 'view') {
       const img = env.vfs.getImage(result.view.vpath);
-      appendBlock(line, [[{ t: result.view.vpath, v: result.view.vpath }, { t: `  ${img.width}×${img.height}${result.view.color ? '' : '  (phosphor)'}`, c: 'meta' }]]);
+      const head = [{ t: result.view.vpath, v: result.view.vpath }, { t: `  ${img.width}×${img.height}${result.view.color ? '' : '  (phosphor)'}`, c: 'meta' }];
+      // In the bare 80×25 terminal the picture is printed as ASCII art; --color still shows the original.
+      if (!result.view.color && env.textMode?.()?.active && img.ascii) {
+        appendBlock(line, [head, ...img.ascii.map((t) => [{ t: `  ${t}`, c: 'art' }])]);
+        resetStatus();
+        return;
+      }
+      appendBlock(line, [head]);
       openViewer(img, result.view.color);
       resetStatus();
       return;
@@ -418,6 +425,7 @@ export async function initTerminal({ crt = null } = {}) {
       input.value = r.value;
       input.setSelectionRange(r.caret, r.caret);
       input.dispatchEvent(new Event('caretmove'));
+      emit('completions', { options: r.options });
       if (r.options.length) say(msg(lang, 'completions', { list: r.options.join('  ') }));
       else resetStatus();
       return;

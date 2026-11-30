@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { basename, join } from 'node:path';
-import { decodeImage, renderPhosphor, encodeIndexedPng, PALETTE } from './phosphor-image.mjs';
+import { decodeImage, renderPhosphor, encodeIndexedPng, asciiArt, PALETTE } from './phosphor-image.mjs';
 
 /**
  * Where an image URL lives in the repository. Company-site images are under site/assets; the Flow
@@ -21,7 +21,7 @@ export function sourceFile(root, src) {
  * @param {string} root      repository root
  * @param {string} outDir    dist/site
  * @param {Array<{src: string, invert?: boolean|'auto'}>} images
- * @returns {Map<string, {mono: string, monoWidth: number, monoHeight: number, width: number, height: number, size: number, inverted: boolean}>}
+ * @returns {Map<string, {mono: string, monoWidth: number, monoHeight: number, width: number, height: number, size: number, inverted: boolean, ascii: string[]}>}
  */
 export function renderImages(root, outDir, images) {
   const out = new Map();
@@ -41,6 +41,7 @@ export function renderImages(root, outDir, images) {
     out.set(key, {
       mono: `/assets/phosphor/${name}`, monoWidth: rendered.width, monoHeight: rendered.height,
       width: decoded.width, height: decoded.height, size: statSync(file).size, inverted: rendered.inverted,
+      ascii: asciiArt(rendered),
     });
   }
   return out;

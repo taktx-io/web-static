@@ -115,15 +115,23 @@ Removed: `site/template.html`, `site/i18n/*.json`, `site/site.css`, `site/public
   persistence off, without JavaScript, or in print. The page is in the DOM underneath all along and the
   overlay is aria-hidden. A tiny inline script sets `html.boot` before first paint so the page does not
   flash first, with a 5 s fail-safe.
-- **`mode 80x25` / `mode auto`** (`site/web/crt/textmode.mjs`, documented in `help` and `man mode`): the
-  terminal becomes a fixed 80×25 grid (24 output rows and the prompt row), with the font as large as
-  the window allows. Headings become bold or upper case instead of larger, boxes and rules become
-  plain rows. The sidebar navigation stays. Below a readable size (9 px) the command refuses with a
-  message, and an active mode pauses until the window is large enough again. Kept per browser.
+- **`mode 80x25` / `mode auto`** (`site/web/crt/textmode.mjs`, `tty.mjs`, `ttyformat.mjs`; documented in
+  `help` and `man mode`): a bare, real terminal of 80 columns by 25 rows, font as large as the window
+  allows (Eric's choice: "fully hardcore"). No header, menu or footer: pages print as text wrapped at 80
+  columns (headings upper case and underlined, listings and tables in fixed columns), images as ASCII
+  art generated at build time (`asciiArt` in `phosphor-image.mjs`, stored in `vfs.<lang>.json`), the
+  prompt follows the last line with a block cursor, Tab completions print under it, `less` pages by rows
+  with a reverse-video status line on row 25, and the Guru appears on the text screen. Commands, files
+  and links in the text stay clickable. The real page stays in the DOM, invisible, so screen readers,
+  focus, typing, IME and paste work as before; the text screen is aria-hidden. Below a readable size
+  (9 px) the command refuses, and an active mode pauses until the window is large enough again (phones
+  in landscape fit). Kept per browser.
 - **Tests:** e2e fixture `tests/e2e/fixtures.mjs` starts ordinary tests as already booted; new tests for
   the boot screen (once per session, skip by key, none with reduced motion), the slower reboot, and
-  `mode` (80 columns on desktop, refused on a phone, kept across reload). Unit 95, e2e 78 site-only
-  (156/156 over two repeats), 88 on the composed site.
+  `mode` (80×25 grid, lines ≤ 80 characters, prompt and cursor, clicks, ASCII art, focus after a click,
+  `less` paging, refused on a phone, kept across reload). Unit 99, e2e 79 site-only (157/158 over two
+  repeats; the one failure is the known rare mobile back/forward flake, 20/20 on rerun), 89 on the
+  composed site.
 
 ## Phase 4 — product documents and images
 

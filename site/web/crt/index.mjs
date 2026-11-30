@@ -34,6 +34,6 @@ export function initCrt() {
     settings,
     textMode,
     reboot: (reset) => reboot(frame, settings, reset),
-    guru: (code, label) => showGuru({ screen, input, code, label }),
+    guru: (code, label) => showGuru({ screen: textMode.screen() ?? screen, input, code, label }),
   };
 }

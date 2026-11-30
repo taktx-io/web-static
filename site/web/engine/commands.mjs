@@ -429,10 +429,10 @@ const DEFS = [
   },
   {
     name: 'mode', synopsis: 'mode [80x25|auto]', pipe: 'source',
-    summary: { nl: 'Tekstmodus: 80×25 of automatisch', en: 'Text mode: 80×25 or automatic' },
+    summary: { nl: 'Kale 80×25-terminal of gewone weergave', en: 'Bare 80×25 terminal or normal layout' },
     description: {
-      nl: 'mode 80x25 zet de terminal in een klassieke tekstmodus van 80 kolommen en 25 regels, met de letters zo groot als het venster toelaat. mode auto zet de gewone, meeschalende weergave terug. De navigatie blijft gewoon werken. Is het venster te klein voor leesbare 80×25, dan pauzeert de modus tot er weer ruimte is. De keuze blijft bewaard in deze browser.',
-      en: 'mode 80x25 puts the terminal in a classic text mode of 80 columns by 25 rows, with letters as large as the window allows. mode auto restores the normal responsive layout. Navigation keeps working. If the window is too small for a readable 80×25, the mode pauses until there is room again. The choice is kept in this browser.',
+      nl: 'mode 80x25 maakt van de site een kale terminal van 80 kolommen en 25 regels, met de letters zo groot als het venster toelaat: geen menu, geen kop, alleen tekst. Pagina’s worden als tekst afgedrukt, afbeeldingen als ASCII-art, en de prompt staat direct na de laatste regel. Commando’s, bestanden en links in de tekst zijn klikbaar. mode auto zet de gewone weergave terug. Is het venster te klein voor leesbare 80×25, dan pauzeert de modus tot er weer ruimte is. De keuze blijft bewaard in deze browser.',
+      en: 'mode 80x25 turns the site into a bare terminal of 80 columns by 25 rows, with letters as large as the window allows: no menu, no header, only text. Pages print as text, images as ASCII art, and the prompt follows the last line. Commands, files and links in the text are clickable. mode auto restores the normal layout. If the window is too small for a readable 80×25, the mode pauses until there is room again. The choice is kept in this browser.',
     },
     examples: ['mode', 'mode 80x25', 'mode auto'],
     run(ctx, args) {

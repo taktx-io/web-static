@@ -1,8 +1,10 @@
-// `mode 80x25`: an authentic text mode (brief §5 commands, optional easter egg). The whole page,
-// header, menu, terminal, prompt and footer, becomes one screen of 80 columns by 25 rows, with the
-// font size chosen so it fills the window. All navigation stays where it is, on the grid.
+// `mode 80x25`: a bare, real terminal (brief §5 commands, optional easter egg). The page is replaced,
+// visually, by one screen of 80 columns by 25 rows (tty.mjs), with the font size chosen so it fills
+// the window. The real page stays underneath for assistive technology and input.
 // If the window becomes too small for a readable grid, the mode pauses (normal layout) and resumes
 // when there is room again. Stored per browser as a convenience.
+
+import { createTty } from './tty.mjs';
 
 const KEY = 'taktx.mode';
 const COLS = 80, ROWS = 25, LINE = 1.25, ADVANCE = 0.6; // IBM Plex Mono: every glyph is 0.6em wide
@@ -14,6 +16,11 @@ const write = (m) => { try { localStorage.setItem(KEY, m); } catch { /* keep in 
 export function createTextMode({ root = document.documentElement } = {}) {
   let mode = read();
   let font = 0;
+  let tty = null;
+  const parts = () => ({
+    input: document.getElementById('cmd'), output: document.getElementById('output'),
+    promptLabel: document.getElementById('prompt-label'), lang: document.body.dataset.lang || 'nl',
+  });
 
   const measure = () => {
     const vv = window.visualViewport;
@@ -31,6 +38,9 @@ export function createTextMode({ root = document.documentElement } = {}) {
     if (on) root.style.setProperty('--tm-font', `${font}px`); else root.style.removeProperty('--tm-font');
     // The prompt's block cursor and glows measure the font: tell them it changed.
     if ((on ? `${font}px` : '') !== was) document.dispatchEvent(new CustomEvent('crt:metrics'));
+    const p = parts();
+    if (on && !tty && p.input && p.output && p.promptLabel) tty = createTty(p);
+    if (!on && tty) { tty.destroy(); tty = null; }
   };
 
   window.addEventListener('resize', apply);
@@ -44,5 +54,7 @@ export function createTextMode({ root = document.documentElement } = {}) {
       return { mode, fits, active: mode === '80x25' && fits };
     },
     set(next) { mode = next === '80x25' ? '80x25' : 'auto'; write(mode); apply(); },
+    /** The text screen while it is shown (for overlays such as the Guru Meditation). */
+    screen() { return tty?.root ?? null; },
   };
 }

@@ -63,7 +63,7 @@ export async function buildSite({ outDir = out, log = console.log } = {}) {
       const r = rendered.get(imageKey(img));
       return {
         path: dirOf(d.path) + imageName(img), doc: d.path, src: img.src, mono: r.mono, alt: img.alt,
-        width: r.width, height: r.height, monoWidth: r.monoWidth, monoHeight: r.monoHeight, size: r.size,
+        width: r.width, height: r.height, monoWidth: r.monoWidth, monoHeight: r.monoHeight, size: r.size, ascii: r.ascii,
         ...(img.concept ? { concept: true } : {}),
       };
     })) };

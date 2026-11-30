@@ -214,30 +214,63 @@ test('no boot screen with reduced motion', async ({ browser }) => {
   await ctx.close();
 });
 
-test('mode 80x25 turns the whole page into an 80×25 text screen, mode auto restores it', async ({ page }, info) => {
+test('mode 80x25 is a bare 80×25 terminal: text only, prompt after the output, clicks still work', async ({ page }, info) => {
   await type(page, 'mode 80x25');
   if (info.project.name === 'mobile') {
     await expect(page.locator('.output')).toContainText('not enough room');
     await expect(page.locator('html')).not.toHaveClass(/textmode/);
+    await expect(page.locator('.tty')).toHaveCount(0);
     return;
   }
-  await expect(page.locator('html')).toHaveClass(/textmode/);
+  const tty = page.locator('.tty');
+  await expect(tty).toBeVisible();
+  await expect(tty).toHaveAttribute('aria-hidden', 'true');
   const grid = await page.evaluate(() => {
-    const f = document.querySelector('.frame');
-    const fs = parseFloat(getComputedStyle(f).fontSize);
-    const r = f.getBoundingClientRect();
-    const caret = document.querySelector('.phosphor-caret').getBoundingClientRect();
-    return { cols: r.width / (fs * 0.6), rows: r.height / (fs * 1.25), caretCols: caret.width / (fs * 0.6),
-      side: document.querySelector('.sidebar').getBoundingClientRect().width / (fs * 0.6) };
+    const t = document.querySelector('.tty');
+    const fs = parseFloat(getComputedStyle(t).fontSize);
+    const r = t.getBoundingClientRect();
+    const lines = [...t.querySelectorAll('.tty-line')].map((l) => l.textContent.length);
+    return { cols: r.width / (fs * 0.6), rows: r.height / (fs * 1.25), longest: Math.max(...lines) };
   });
   expect(Math.round(grid.cols)).toBe(80);
   expect(Math.round(grid.rows)).toBe(25);
-  expect(grid.caretCols).toBeCloseTo(1, 1);   // the block cursor is one cell at the text-mode font size
-  expect(Math.round(grid.side)).toBe(22);     // menu, frame and separator columns
+  expect(grid.longest).toBeLessThanOrEqual(80);
+  // The real page is still there for assistive technology, just not visible.
+  await expect(page.locator('main#content')).toBeAttached();
+  // Typing shows up on the prompt line with a block cursor.
+  await page.locator('#cmd').fill('');
+  await page.keyboard.type('ls products');
+  await expect(page.locator('.tty-prompt')).toContainText('visitor@taktx:~$ ls products');
+  await expect(page.locator('.tty-prompt .tc-cursor')).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.tty-lines')).toContainText('flow/');
+  // Clicking a directory in the text runs the same command as in the normal view.
+  await page.locator('.tty .tty-ref', { hasText: 'flow/' }).last().click();
+  await expect(page).toHaveURL('/en/products/flow/');
+  // Images are ASCII art on the grid.
+  await expect(page.locator('.tty .tc-art').first()).toBeVisible();
+  // Focus is back on the prompt: typing keeps working after a click.
+  await page.keyboard.type('pwd');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.tty-lines')).toContainText('products/flow$ pwd');
+  // Kept across reload; mode auto brings the normal page back.
   await page.reload();
-  await expect(page.locator('html')).toHaveClass(/textmode/);
-  await page.locator('.side-main a[data-vpath="about.md"]').click();
-  await expect(page).toHaveURL('/en/about/');
+  await expect(page.locator('.tty')).toBeVisible();
   await type(page, 'mode auto');
+  await expect(page.locator('.tty')).toHaveCount(0);
   await expect(page.locator('html')).not.toHaveClass(/textmode/);
+});
+
+test('less in mode 80x25 pages by rows with a reverse-video status line', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', '80×25 does not fit a phone in portrait');
+  await type(page, 'mode 80x25');
+  await type(page, 'less cv/README.md');
+  await expect(page.locator('.tty-bar')).toBeVisible();
+  await expect(page.locator('.tty-bar')).toContainText('less: cv/README.md');
+  const before = await page.locator('.tty-scroll').evaluate((e) => e.scrollTop);
+  await page.keyboard.press(' ');
+  expect(await page.locator('.tty-scroll').evaluate((e) => e.scrollTop)).toBeGreaterThan(before);
+  await page.keyboard.press('q');
+  await expect(page.locator('.tty-bar')).toBeHidden();
+  await expect(page.locator('.tty-prompt')).toBeVisible();
 });

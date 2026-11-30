@@ -138,3 +138,33 @@ export function renderPhosphor(src, opts = {}) {
   }
   return { width: W, height: H, data: out, indices, inverted: invert };
 }
+
+/** Character ramp for text mode, from dark (space) to bright. Plain ASCII: every font has it. */
+export const ASCII_RAMP = ' .:-=+*#%@';
+
+/**
+ * The phosphor render as ASCII art for `mode 80x25`: each character cell averages the palette levels
+ * under it. A text cell is 1.25 / 0.6 ≈ 2.1 times taller than wide, so rows are scaled down to keep
+ * the picture's proportions.
+ * @returns {string[]} lines, trailing spaces removed
+ */
+export function asciiArt({ width, height, indices }, { maxCols = 64, maxRows = 18, cellAspect = 1.25 / 0.6 } = {}) {
+  let cols = Math.min(maxCols, width);
+  let rows = Math.round((cols * height) / width / cellAspect);
+  if (rows > maxRows) { rows = maxRows; cols = Math.max(8, Math.min(maxCols, Math.round((rows * cellAspect * width) / height))); }
+  rows = Math.max(1, rows);
+  const lines = [];
+  for (let r = 0; r < rows; r++) {
+    const y0 = Math.floor((r * height) / rows), y1 = Math.max(y0 + 1, Math.floor(((r + 1) * height) / rows));
+    let line = '';
+    for (let c = 0; c < cols; c++) {
+      const x0 = Math.floor((c * width) / cols), x1 = Math.max(x0 + 1, Math.floor(((c + 1) * width) / cols));
+      let sum = 0, n = 0;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { sum += indices[y * width + x]; n++; }
+      const v = sum / n / (LEVELS - 1);
+      line += ASCII_RAMP[Math.min(ASCII_RAMP.length - 1, Math.round(v * (ASCII_RAMP.length - 1)))];
+    }
+    lines.push(line.replace(/\s+$/, ''));
+  }
+  return lines;
+}
