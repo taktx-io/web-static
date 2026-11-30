@@ -3,6 +3,7 @@
 
 const list = (v) => String(v).split(',').map((x) => x.trim()).filter(Boolean);
 const pairs = (v) => Object.fromEntries(list(v).map((p) => p.split('=').map((x) => x.trim())).filter(([l, x]) => l && x));
+const json = (v, d) => { if (v === undefined || v === '') return d; try { return JSON.parse(v); } catch { return d; } };
 const num = (v, d) => (v === undefined || v === '' || Number.isNaN(Number(v)) ? d : Number(v));
 
 export function loadConfig(env = process.env) {
@@ -41,6 +42,9 @@ export function loadConfig(env = process.env) {
         // Lotte is Mistral's one Dutch preset voice; Oliver (neutral, British English) chosen by Eric 2026-11-30.
         ttsVoices: pairs(env.VOICE_MISTRAL_TTS_VOICES ?? 'nl=voice_3145,en=gb_oliver_neutral'),
         ttsRate: num(env.VOICE_MISTRAL_TTS_RATE, 24000),
+        // How words are pronounced (IPA phones per word, case-sensitive). "TaktX" is said "tektiks"
+        // (Eric, 2026-11-30); without the hint the Dutch voice reads it as "takt-x".
+        phonemeHints: json(env.VOICE_MISTRAL_PHONEME_HINTS, { TaktX: ['t', 'ɛ', 'k', 't', 'ɪ', 'k', 's'] }),
       },
       // Estimated prices for the monthly ceiling (MONTHLY_BUDGET): per audio minute and per million characters.
       priceSttPerMin: num(env.VOICE_PRICE_STT_PER_MIN, 0.004),

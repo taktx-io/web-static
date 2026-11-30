@@ -69,7 +69,12 @@ export function createMistralStt({ baseUrl, apiKey, model, contextBias = [], tim
 /**
  * @param {{baseUrl: string, apiKey: string, model: string, voices: Record<string,string>, timeoutMs?: number, fetchImpl?: typeof fetch}} o
  */
-export function createMistralTts({ baseUrl, apiKey, model, voices, rate = 24_000, timeoutMs = 20_000, fetchImpl = globalThis.fetch }) {
+export function createMistralTts({ baseUrl, apiKey, model, voices, rate = 24_000, phonemeHints = null, timeoutMs = 20_000, fetchImpl = globalThis.fetch }) {
+  // Only hints for words that occur in the text (the request stays small).
+  const hintsFor = (text) => {
+    const used = Object.entries(phonemeHints ?? {}).filter(([w]) => text.includes(w));
+    return used.length ? { phoneme_hints: Object.fromEntries(used) } : {};
+  };
   const url = `${baseUrl.replace(/\/+$/, '')}/audio/speech`;
   return {
     languages: Object.keys(voices),
@@ -80,7 +85,7 @@ export function createMistralTts({ baseUrl, apiKey, model, voices, rate = 24_000
       const res = await call(fetchImpl, url, {
         method: 'POST',
         headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json', accept: 'audio/wav, application/json' },
-        body: JSON.stringify({ model, input: text, voice_id: voice, response_format: 'wav' }),
+        body: JSON.stringify({ model, input: text, voice_id: voice, response_format: 'wav', ...hintsFor(text) }),
       }, { timeoutMs, signal });
       let audio;
       if (/^application\/json/i.test(res.headers.get('content-type') ?? '')) {
@@ -105,7 +110,7 @@ export function createMistralTts({ baseUrl, apiKey, model, voices, rate = 24_000
       const res = await call(fetchImpl, url, {
         method: 'POST',
         headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json', accept: 'text/event-stream' },
-        body: JSON.stringify({ model, input: text, voice_id: voice, response_format: 'pcm', stream: true }),
+        body: JSON.stringify({ model, input: text, voice_id: voice, response_format: 'pcm', stream: true, ...hintsFor(text) }),
       }, { timeoutMs, signal });
       if (!res.body) throw new VoiceError('protocol');
       const reader = res.body.getReader(); const dec = new TextDecoder();

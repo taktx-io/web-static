@@ -34,7 +34,7 @@ export function voiceServices(config) {
     return {
       kind: 'mistral', paid: true,
       recogniser: createMistralStt({ baseUrl: M.baseUrl, apiKey: M.apiKey, model: M.sttModel, contextBias: M.contextBias, timeoutMs: V.timeoutMs }),
-      tts: Object.keys(M.ttsVoices).length ? createMistralTts({ baseUrl: M.baseUrl, apiKey: M.apiKey, model: M.ttsModel, voices: M.ttsVoices, rate: M.ttsRate, timeoutMs: V.timeoutMs }) : null,
+      tts: Object.keys(M.ttsVoices).length ? createMistralTts({ baseUrl: M.baseUrl, apiKey: M.apiKey, model: M.ttsModel, voices: M.ttsVoices, rate: M.ttsRate, phonemeHints: M.phonemeHints, timeoutMs: V.timeoutMs }) : null,
     };
   }
   return { kind: 'off', paid: false, recogniser: null, tts: null };
