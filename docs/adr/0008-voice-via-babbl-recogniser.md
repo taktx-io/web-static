@@ -82,9 +82,9 @@ Eric asked to compare cloud options (ElevenLabs Agents, Mistral) and to add Mist
   at the ceiling voice stops with the text assistant. Reported prices (aggregators, not Mistral's page):
   transcription about $0.0035–0.004 per audio minute, speech $13–16 per million characters — about
   one cent per spoken question with a read-aloud answer.
-- **Not verified:** Mistral's API reference could not be read from the build environment. The speech
-  request shape and response (audio bytes or JSON with base64; both are accepted) and the voice ids
-  must be checked once with `assistant/src/voice/smoke.mjs` and a real key before go-live.
+- **Verified 2026-11-30** with a temporary key: transcription with `context_bias` (on by default),
+  speech `{model, input, voice_id, response_format}` → JSON `audio_data` (base64 WAV, 24 kHz); the one
+  Dutch voice is Lotte (`voice_3145`). Measurements in `docs/briefs/voxtral-conversational-ai.md` §7.
 - The privacy page now describes the Mistral option (audio to Mistral AI via the TaktX server). If the
   recogniser option is chosen instead, `privacy.md` (both languages) changes first.
 - ElevenLabs Agents is not used: the browser would stream audio straight to a third party, its own

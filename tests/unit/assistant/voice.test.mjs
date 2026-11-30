@@ -127,12 +127,12 @@ test('mistral transcription: multipart {model, language, file: WAV} with the key
   const fetchImpl = async (url, init) => {
     const f = init.body;
     const file = f.get('file');
-    seen = { url, auth: init.headers.authorization, model: f.get('model'), language: f.get('language'), name: file.name, type: file.type, head: Buffer.from(await file.arrayBuffer()).subarray(0, 4).toString() };
+    seen = { url, auth: init.headers.authorization, model: f.get('model'), language: f.get('language'), bias: f.get('context_bias'), name: file.name, type: file.type, head: Buffer.from(await file.arrayBuffer()).subarray(0, 4).toString() };
     return Response.json({ text: ' Wat is TaktX Flow? ' });
   };
-  const stt = createMistralStt({ baseUrl: 'https://api.mistral.ai/v1/', apiKey: 'sk-test', model: 'voxtral-mini-latest', fetchImpl });
+  const stt = createMistralStt({ baseUrl: 'https://api.mistral.ai/v1/', apiKey: 'sk-test', model: 'voxtral-mini-latest', contextBias: ['TaktX', 'Kafka'], fetchImpl });
   assert.equal(await stt.transcribe(pcm(1), { language: 'nl' }), 'Wat is TaktX Flow?');
-  assert.deepEqual(seen, { url: 'https://api.mistral.ai/v1/audio/transcriptions', auth: 'Bearer sk-test', model: 'voxtral-mini-latest', language: 'nl', name: 'utterance.wav', type: 'audio/wav', head: 'RIFF' });
+  assert.deepEqual(seen, { url: 'https://api.mistral.ai/v1/audio/transcriptions', auth: 'Bearer sk-test', model: 'voxtral-mini-latest', language: 'nl', bias: 'TaktX,Kafka', name: 'utterance.wav', type: 'audio/wav', head: 'RIFF' });
   const wavHead = pcmToWav(pcm(1));
   assert.equal(wavHead.readUInt32LE(24), 16000); assert.equal(wavHead.length, 44 + 32000);
   for (const [status, code] of [[401, 'auth'], [429, 'upstream-rate'], [500, 'upstream']]) {
@@ -148,7 +148,7 @@ test('mistral speech: JSON request with model, input and voice; WAV bytes or bas
   const raw = createMistralTts({ baseUrl: 'https://api.mistral.ai/v1', apiKey: 'k', model: 'voxtral-mini-tts-3-0', voices: { nl: 'voice-nl' },
     fetchImpl: async (url, init) => { sent = { url, body: JSON.parse(init.body) }; return new Response(WAV, { headers: { 'content-type': 'audio/wav' } }); } });
   assert.equal((await raw.speak('Hallo.', { language: 'nl' })).length, WAV.length);
-  assert.deepEqual(sent, { url: 'https://api.mistral.ai/v1/audio/speech', body: { model: 'voxtral-mini-tts-3-0', input: 'Hallo.', voice: 'voice-nl', response_format: 'wav' } });
+  assert.deepEqual(sent, { url: 'https://api.mistral.ai/v1/audio/speech', body: { model: 'voxtral-mini-tts-3-0', input: 'Hallo.', voice_id: 'voice-nl', response_format: 'wav' } });
   const b64 = createMistralTts({ baseUrl: 'x', apiKey: 'k', model: 'm', voices: { nl: 'v' }, fetchImpl: async () => Response.json({ audio_data: Buffer.from(WAV).toString('base64') }) });
   assert.equal((await b64.speak('Hallo.', { language: 'nl' })).length, WAV.length);
   await assert.rejects(b64.speak('Hello.', { language: 'en' }), { code: 'language' });

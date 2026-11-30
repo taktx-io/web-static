@@ -5,9 +5,8 @@ Date: 2026-11-30 · Status: investigation, nothing decided · Related: ADR 0007 
 Question (Eric): what do Voxtral speech-to-text and text-to-speech make possible for conversational AI
 on the retro-but-modern site?
 
-Sources are Mistral's announcement and docs pages as quoted by search results, plus third-party
-reviews. Mistral's docs and API are not reachable from the build environment, so **nothing below has
-been measured**; items marked *verify* need one session with a real key.
+Sections 1–6 were written from published material before testing; **§7 has the measurements**
+(2026-11-30, with a temporary key) and corrects §1 where they differ.
 
 ## 1. What Voxtral offers (as published)
 
@@ -107,3 +106,54 @@ monthly budget of €20 allows roughly 300 hands-free calls or 2,000 spoken ques
 4. **Level 4** (`dial`) — only after 1–3 work well; its own privacy text and limits.
 
 Each step stays off by default and is switched on by configuration.
+
+## 7. Measured (2026-11-30, temporary key, from the build environment in the US)
+
+Total spend of all tests: well under $0.10.
+
+**Models available on the key** (`GET /v1/models`): transcription `voxtral-mini-transcribe-3-0`
+(and `-latest`, `-2602`, `voxtral-small-transcribe-3-0`), realtime `voxtral-mini-transcribe-realtime-3-0`,
+speech `voxtral-mini-tts-3-0`.
+
+**Voices** (`GET /v1/audio/voices`, 66 presets): **Dutch has one: Lotte** (`voice_3145`, female,
+kind `pvc`). English has many, including expressive variants (`gb_oliver_neutral`,
+`gb_jane_neutral`, `en_paul_confident`, …). Custom voices (cloning, kind `ivc`) are possible.
+
+**Speech request** (verified, and in the official SDK mistralai 3.10.0):
+`POST /v1/audio/speech` `{model, input, voice_id, response_format: pcm|wav|mp3|flac|opus, stream}` →
+JSON `{audio_data: <base64>}` (WAV at 24 kHz). Further options from the SDK: `expressiveness`,
+`phoneme_hints` (IPA per word: can fix how "TaktX" is pronounced) and `conversation_history` (prior
+turns shape the delivery; needs a `pvc` voice, which Lotte is).
+
+**Streaming speech over plain HTTP** (`stream: true`): server-sent events `speech.audio.delta`
+(base64 PCM, 32-bit float, 24 kHz) and `speech.audio.done`. **First audio after ~480 ms**; 10 s of
+speech complete after 2.5 s. → Level 2 needs **no WebSockets**: the assistant already streams SSE.
+
+**Recognition of site questions** (`assistant/eval/voice-measure.mjs`; questions spoken by Lotte and
+Oliver, then transcribed — synthetic speech, so a best case):
+
+| | exact match | time per question (~1.8 s audio) |
+|---|---|---|
+| without context bias | 3 / 16 | ~0.5 s |
+| with `context_bias` (TaktX, Kafka, BPMN, product and client names) | 12 / 16 | ~0.7 s |
+
+Without bias: "Tactics", "TukTuk", "Bubble", "Groesbees", "Annexus". Remaining misses with bias:
+"Erik" for Eric (now in the list), "vroommm", once "Tactix". Speech for one question took ~0.9 s.
+→ `context_bias` is now on by default in the Mistral provider.
+
+**Round trip** (speak + transcribe one sentence through our own code, `smoke.mjs`): 1.5 s.
+
+**Not testable here:** the realtime WebSocket endpoints (`/v1/audio/transcriptions/realtime`,
+`/v1/audio/speech/realtime`) — this environment's proxy does not pass WebSocket upgrades. Their
+protocol is documented in the SDK: transcription `session.update` → `input_audio.append` /
+`flush` / `end` → `transcription.text.delta`, `transcription.segment`, `transcription.done`, and with
+turn detection `turn.start` / `turn.eager_end` / `turn.resume` / `turn.end` (thresholds,
+`min_silence_ms` 500, `end_timeout_ms`); speech `input_text.append` / `flush` / `end` →
+`speech.audio.delta` / `speech.audio.done`, `streaming_mode: responsive | long_form`. Test from the
+server or a laptop before building level 3 or 4.
+
+**What this changes in the plan:**
+- Level 2 ("speech synthesizer") is low-risk: sentence-by-sentence HTTP streaming, ~0.5 s to first
+  sound, with our existing SSE.
+- Dutch has exactly one voice; English several. A cloned TaktX voice remains an option (Eric's call).
+- `phoneme_hints` for "TaktX" and `conversation_history` for natural delivery are worth trying in level 2.

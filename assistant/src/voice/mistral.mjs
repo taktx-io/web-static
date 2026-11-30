@@ -6,10 +6,9 @@
 // {model, language, file} → {text}, as babbl-pilot already uses it against Mistral
 // (babbl_pilot/brain/providers/speech_http.py, TranscriptionSTT).
 //
-// Speech: `POST {base}/audio/speech`. Mistral's API reference could not be read from the build
-// environment, so the request ({model, input, voice, response_format: "wav"}) follows the
-// OpenAI-style shape third-party clients use, and both possible answers are accepted: audio bytes,
-// or JSON carrying base64 audio. Verify with `node assistant/src/voice/smoke.mjs` before go-live.
+// Speech: `POST {base}/audio/speech` {model, input, voice_id, response_format: "wav"} → JSON
+// {audio_data: base64 WAV, 24 kHz} (verified against the API and the official SDK, mistralai 3.10.0,
+// on 2026-11-30). Raw audio bytes are accepted too, in case the API changes.
 
 import { VoiceError } from './recogniser.mjs';
 
@@ -47,7 +46,7 @@ async function call(fetchImpl, url, init, { timeoutMs, signal }) {
 /**
  * @param {{baseUrl: string, apiKey: string, model: string, timeoutMs?: number, fetchImpl?: typeof fetch}} o
  */
-export function createMistralStt({ baseUrl, apiKey, model, timeoutMs = 20_000, fetchImpl = globalThis.fetch }) {
+export function createMistralStt({ baseUrl, apiKey, model, contextBias = [], timeoutMs = 20_000, fetchImpl = globalThis.fetch }) {
   const url = `${baseUrl.replace(/\/+$/, '')}/audio/transcriptions`;
   return {
     /** Same interface as the recogniser client: PCM in, final text out. `language` is e.g. "nl". */
@@ -55,6 +54,8 @@ export function createMistralStt({ baseUrl, apiKey, model, timeoutMs = 20_000, f
       const form = new FormData();
       form.append('model', model);
       form.append('language', String(language).split('-')[0].toLowerCase());
+      // Names the model should expect (verified 2026-11-30: "TaktX" instead of "Tactics").
+      if (contextBias.length) form.append('context_bias', contextBias.join(','));
       form.append('file', new Blob([pcmToWav(pcm, rate)], { type: 'audio/wav' }), 'utterance.wav');
       const res = await call(fetchImpl, url, { method: 'POST', headers: { authorization: `Bearer ${apiKey}` }, body: form }, { timeoutMs, signal });
       let body;
@@ -79,7 +80,7 @@ export function createMistralTts({ baseUrl, apiKey, model, voices, timeoutMs = 2
       const res = await call(fetchImpl, url, {
         method: 'POST',
         headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json', accept: 'audio/wav, application/json' },
-        body: JSON.stringify({ model, input: text, voice, response_format: 'wav' }),
+        body: JSON.stringify({ model, input: text, voice_id: voice, response_format: 'wav' }),
       }, { timeoutMs, signal });
       let audio;
       if (/^application\/json/i.test(res.headers.get('content-type') ?? '')) {

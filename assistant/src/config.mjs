@@ -33,7 +33,9 @@ export function loadConfig(env = process.env) {
       mistral: {
         apiKey: env.VOICE_MISTRAL_API_KEY || env.MISTRAL_API_KEY || '',
         baseUrl: env.VOICE_MISTRAL_BASE_URL ?? 'https://api.mistral.ai/v1',
-        sttModel: env.VOICE_MISTRAL_STT_MODEL ?? 'voxtral-mini-latest',
+        sttModel: env.VOICE_MISTRAL_STT_MODEL ?? 'voxtral-mini-transcribe-3-0',
+        // Names the recogniser should expect (measured 2026-11-30: 3/16 → 12/16 exact on site questions).
+        contextBias: list(env.VOICE_MISTRAL_CONTEXT_BIAS ?? 'TaktX,TaktX Flow,Eric,BPMN,Kafka,Babbl,vroemmm,Terra Formata,GOESB,Rabobank,Alliander,Enexis'),
         ttsModel: env.VOICE_MISTRAL_TTS_MODEL ?? 'voxtral-mini-tts-3-0',
         // site language = Voxtral voice; empty = no answers read aloud (no voice is assumed)
         ttsVoices: pairs(env.VOICE_MISTRAL_TTS_VOICES ?? ''),

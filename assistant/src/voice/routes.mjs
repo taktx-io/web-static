@@ -33,7 +33,7 @@ export function voiceServices(config) {
   if (V.provider === 'mistral' && M.apiKey) {
     return {
       kind: 'mistral', paid: true,
-      recogniser: createMistralStt({ baseUrl: M.baseUrl, apiKey: M.apiKey, model: M.sttModel, timeoutMs: V.timeoutMs }),
+      recogniser: createMistralStt({ baseUrl: M.baseUrl, apiKey: M.apiKey, model: M.sttModel, contextBias: M.contextBias, timeoutMs: V.timeoutMs }),
       tts: Object.keys(M.ttsVoices).length ? createMistralTts({ baseUrl: M.baseUrl, apiKey: M.apiKey, model: M.ttsModel, voices: M.ttsVoices, timeoutMs: V.timeoutMs }) : null,
     };
   }

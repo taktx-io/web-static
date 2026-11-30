@@ -21,6 +21,7 @@ npm-debug.log*
 # Env
 .env
 .env.*
+!.env.example
 
 # Test output
 /test-results
