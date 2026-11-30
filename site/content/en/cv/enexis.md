@@ -2,7 +2,7 @@
 title: "Enexis — Business process automation engineer"
 label: "Enexis"
 description: "Assignment at Enexis (Mar 2026 – now): Business process automation engineer."
-order: 1
+order: 10
 updated: 2026-11-30
 ---
 
@@ -16,4 +16,4 @@ Automating business processes at grid operator Enexis, with Flowable as the proc
 
 Flowable, TypeScript
 
-Back to the [assignments](/cv/assignments/README.md) or the [CV](/cv/README.md).
+Back to the [CV](/cv/README.md).

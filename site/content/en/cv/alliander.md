@@ -2,7 +2,7 @@
 title: "Alliander — Senior DevOps engineer"
 label: "Alliander"
 description: "Assignment at Alliander (Sep 2022 – Dec 2024): Senior DevOps engineer."
-order: 3
+order: 12
 updated: 2026-11-30
 ---
 
@@ -26,4 +26,4 @@ Developing and operating business-critical IT systems for the medium- and low-vo
 
 Java 17/21, Kotlin, Spring Boot 3, Spring Security, JWT, REST, OpenAPI, GraphQL, Kafka, Node.js, Angular, Docker, OpenShift, Amazon EKS, AWS, ArgoCD, Tekton, Camunda 7/8, DocumentDB, MongoDB, Scrum, Kanban
 
-Back to the [assignments](/cv/assignments/README.md) or the [CV](/cv/README.md).
+Back to the [CV](/cv/README.md).

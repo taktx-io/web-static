@@ -2,7 +2,7 @@
 title: "Rabobank — Java & BPMN principal engineer"
 label: "Rabobank"
 description: "Opdracht bij Rabobank (jan 2025 – feb 2026): Java & BPMN principal engineer."
-order: 2
+order: 11
 updated: 2026-11-30
 ---
 
@@ -25,4 +25,4 @@ Voor het ontwikkelen van customer journeys is een nieuwe architectuur gerealisee
 
 Java 21, Spring Boot, OpenAPI, Camunda 8, Azure DevOps, Docker, microservices, Git
 
-Terug naar de [opdrachten](/cv/assignments/README.md) of het [CV](/cv/README.md).
+Terug naar het [CV](/cv/README.md).

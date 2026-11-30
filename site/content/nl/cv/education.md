@@ -2,7 +2,7 @@
 title: "Opleiding en certificeringen — Eric Hendriks"
 label: "Opleiding"
 description: "Opleiding en certificeringen van Eric Hendriks, oprichter van TaktX."
-order: 20
+order: 40
 updated: 2026-11-30
 ---
 

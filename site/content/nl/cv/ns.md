@@ -2,7 +2,7 @@
 title: "Nederlandse Spoorwegen — Senior Java-ontwikkelaar"
 label: "Nederlandse Spoorwegen"
 description: "Opdracht bij Nederlandse Spoorwegen (feb 2018 – 2020): Senior Java-ontwikkelaar."
-order: 6
+order: 15
 updated: 2026-11-30
 ---
 
@@ -23,4 +23,4 @@ Werk aan een bedrijfskritisch planningssysteem voor dienstregeling en materieelp
 
 Java, Java EE, Spring Boot, Apache Ignite, Eclipse RCP, WebLogic, MyBatis, REST, Jenkins, Gradle, SonarQube, Git, Bitbucket, JIRA, JUnit, Cucumber, Mockito
 
-Terug naar de [opdrachten](/cv/assignments/README.md) of het [CV](/cv/README.md).
+Terug naar het [CV](/cv/README.md).

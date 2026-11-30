@@ -2,7 +2,7 @@
 title: "Dutch Railways (NS) — Senior Java developer"
 label: "Dutch Railways (NS)"
 description: "Assignment at Dutch Railways (NS) (Feb 2018 – 2020): Senior Java developer."
-order: 6
+order: 15
 updated: 2026-11-30
 ---
 
@@ -23,4 +23,4 @@ Work on a business-critical planning system for timetables and rolling-stock pla
 
 Java, Java EE, Spring Boot, Apache Ignite, Eclipse RCP, WebLogic, MyBatis, REST, Jenkins, Gradle, SonarQube, Git, Bitbucket, JIRA, JUnit, Cucumber, Mockito
 
-Back to the [assignments](/cv/assignments/README.md) or the [CV](/cv/README.md).
+Back to the [CV](/cv/README.md).

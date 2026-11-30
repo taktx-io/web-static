@@ -2,7 +2,7 @@
 title: "Politie Nederland — Senior Java-ontwikkelaar"
 label: "Politie Nederland"
 description: "Opdracht bij Politie Nederland (sep 2021 – aug 2022): Senior Java-ontwikkelaar."
-order: 4
+order: 13
 updated: 2026-11-30
 ---
 
@@ -23,4 +23,4 @@ Binnen de productielijn Opsporing werk aan een bedrijfskritisch systeem voor het
 
 Java 11, Spring (Web, Security), Jakarta EE, REST, RabbitMQ, Oracle, PostgreSQL, WebLogic, JBoss, Maven, Git, JUnit, Mockito, Nginx, XL Deploy
 
-Terug naar de [opdrachten](/cv/assignments/README.md) of het [CV](/cv/README.md).
+Terug naar het [CV](/cv/README.md).

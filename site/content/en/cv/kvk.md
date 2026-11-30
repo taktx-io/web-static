@@ -2,7 +2,7 @@
 title: "Chamber of Commerce (KvK) — Senior Java developer / DevOps engineer"
 label: "Chamber of Commerce (KvK)"
 description: "Assignment at Chamber of Commerce (KvK) (Jun 2014 – Jan 2018): Senior Java developer / DevOps engineer."
-order: 7
+order: 16
 updated: 2026-11-30
 ---
 
@@ -23,4 +23,4 @@ Work on a business-critical system through which government bodies, financial in
 
 Java, Java EE, WildFly, REST, DB2, Jenkins, Maven, SonarQube, Git, TestNG, Mockito, continuous integration, Agile, Scrum
 
-Back to the [assignments](/cv/assignments/README.md) or the [CV](/cv/README.md).
+Back to the [CV](/cv/README.md).

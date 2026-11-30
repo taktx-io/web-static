@@ -2,7 +2,7 @@
 title: "Google — Senior Java developer"
 label: "Google"
 description: "Assignment at Google (Jun 2020 – Aug 2021): Senior Java developer."
-order: 5
+order: 14
 updated: 2026-11-30
 ---
 
@@ -23,4 +23,4 @@ In an international programme, work on a platform for the automated migration of
 
 Java, Spring Boot, Angular, TypeScript, Node.js, HTML5, CSS, Kafka, Maven, Git, JUnit, Mockito, Nginx, Google Cloud Platform, CI/CD
 
-Back to the [assignments](/cv/assignments/README.md) or the [CV](/cv/README.md).
+Back to the [CV](/cv/README.md).

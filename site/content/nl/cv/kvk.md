@@ -2,7 +2,7 @@
 title: "Kamer van Koophandel — Senior Java-ontwikkelaar / DevOps engineer"
 label: "Kamer van Koophandel"
 description: "Opdracht bij Kamer van Koophandel (jun 2014 – jan 2018): Senior Java-ontwikkelaar / DevOps engineer."
-order: 7
+order: 16
 updated: 2026-11-30
 ---
 
@@ -23,4 +23,4 @@ Werk aan een bedrijfskritisch systeem waarmee overheidsinstanties, financiële i
 
 Java, Java EE, WildFly, REST, DB2, Jenkins, Maven, SonarQube, Git, TestNG, Mockito, continuous integration, Agile, Scrum
 
-Terug naar de [opdrachten](/cv/assignments/README.md) of het [CV](/cv/README.md).
+Terug naar het [CV](/cv/README.md).

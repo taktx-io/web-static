@@ -2,7 +2,7 @@
 title: "Google — Senior Java-ontwikkelaar"
 label: "Google"
 description: "Opdracht bij Google (jun 2020 – aug 2021): Senior Java-ontwikkelaar."
-order: 5
+order: 14
 updated: 2026-11-30
 ---
 
@@ -23,4 +23,4 @@ In een internationaal programma werk aan een platform voor de geautomatiseerde m
 
 Java, Spring Boot, Angular, TypeScript, Node.js, HTML5, CSS, Kafka, Maven, Git, JUnit, Mockito, Nginx, Google Cloud Platform, CI/CD
 
-Terug naar de [opdrachten](/cv/assignments/README.md) of het [CV](/cv/README.md).
+Terug naar het [CV](/cv/README.md).

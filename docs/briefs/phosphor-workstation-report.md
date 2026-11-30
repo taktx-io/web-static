@@ -79,7 +79,7 @@ production CSP correctly blocks injected scripts.
   front matter or differing trees. `npm run build:site` takes under a second; check with
   `npm run serve -- dist/site 8080`. Product images: add `{ src, alt }` to a document's `images`.
 - **CV:** `site/content/<lang>/cv/README.md` (overview, expertise, assignment table),
-  `cv/assignments/<client>.md` (one per recent assignment), `cv/earlier.md`, `cv/education.md`. Only data Eric
+  `cv/<client>.md` (one per recent assignment), `cv/earlier.md`, `cv/education.md`. Only data Eric
   approved; never birth date, home town, phone or private e-mail; defence work in one general line;
   client work generic (no internal system names or client figures). The source CVs never go into the
   repository. The build test fails if known private data appears in the output.
@@ -494,7 +494,7 @@ Status: **done, waiting for review.**
 ## Open points for Eric
 
 1. **CV review.** The CV pages are now built from the 2026 CV (supplied again on 2026-11-30, not
-   committed): overview with expertise, one page per recent assignment (`cv/assignments/…`), earlier
+   committed): overview with expertise, one page per recent assignment (`cv/<client>.md`), earlier
    assignments (`cv/earlier.md`) and education with certifications and courses. Please check:
    - the generic wording of the recent assignments (no internal system or team names, no figures; the
      Rabobank result is described as "shortens the lead time" without the percentage);

@@ -15,14 +15,14 @@ Eric Hendriks, oprichter van TaktX. Senior engineer en softwarearchitect die gra
 
 | Periode | Opdrachtgever | Rol |
 |---|---|---|
-| mrt 2026 – nu | [Enexis](/cv/assignments/enexis.md) | Business process automation engineer |
+| mrt 2026 – nu | [Enexis](/cv/enexis.md) | Business process automation engineer |
 | jan 2025 – nu | [TaktX](/products/flow/README.md) | Oprichter en ontwikkelaar (eigen BPMN-platform) |
-| jan 2025 – feb 2026 | [Rabobank](/cv/assignments/rabobank.md) | Java & BPMN principal engineer |
-| sep 2022 – dec 2024 | [Alliander](/cv/assignments/alliander.md) | Senior DevOps engineer |
-| sep 2021 – aug 2022 | [Politie Nederland](/cv/assignments/police.md) | Senior Java-ontwikkelaar |
-| jun 2020 – aug 2021 | [Google](/cv/assignments/google.md) | Senior Java-ontwikkelaar |
-| feb 2018 – 2020 | [Nederlandse Spoorwegen](/cv/assignments/ns.md) | Senior Java-ontwikkelaar |
-| jun 2014 – jan 2018 | [Kamer van Koophandel](/cv/assignments/kvk.md) | Senior Java-ontwikkelaar / DevOps engineer |
+| jan 2025 – feb 2026 | [Rabobank](/cv/rabobank.md) | Java & BPMN principal engineer |
+| sep 2022 – dec 2024 | [Alliander](/cv/alliander.md) | Senior DevOps engineer |
+| sep 2021 – aug 2022 | [Politie Nederland](/cv/police.md) | Senior Java-ontwikkelaar |
+| jun 2020 – aug 2021 | [Google](/cv/google.md) | Senior Java-ontwikkelaar |
+| feb 2018 – 2020 | [Nederlandse Spoorwegen](/cv/ns.md) | Senior Java-ontwikkelaar |
+| jun 2014 – jan 2018 | [Kamer van Koophandel](/cv/kvk.md) | Senior Java-ontwikkelaar / DevOps engineer |
 
 Daarvoor onder meer RIGD-LOXIA, defensie en NAVO, Thales, NXP, Vitatron en Ericsson: zie [eerdere opdrachten](/cv/earlier.md). Opleiding, certificeringen en cursussen: zie [opleiding](/cv/education.md).
 

@@ -333,7 +333,7 @@
       "lang": "en",
       "q": "What did Eric build for the Dutch police?",
       "sources": [
-        "cv/assignments/police.md"
+        "cv/police.md"
       ],
       "answer": [
         "stream|MPEG|upload"
@@ -347,7 +347,7 @@
       "lang": "nl",
       "q": "Wat deed Eric bij Google?",
       "sources": [
-        "cv/assignments/google.md"
+        "cv/google.md"
       ],
       "answer": [
         "mainframe|migratie"
@@ -358,7 +358,7 @@
       "lang": "en",
       "q": "What did he work on at NS?",
       "sources": [
-        "cv/assignments/ns.md"
+        "cv/ns.md"
       ],
       "answer": [
         "planning|rolling"
@@ -372,7 +372,7 @@
       "lang": "nl",
       "q": "Welke rol had Eric bij de Kamer van Koophandel?",
       "sources": [
-        "cv/assignments/kvk.md"
+        "cv/kvk.md"
       ],
       "answer": [
         "Java|DevOps"

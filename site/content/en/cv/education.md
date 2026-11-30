@@ -2,7 +2,7 @@
 title: "Education and certifications — Eric Hendriks"
 label: "Education"
 description: "Degree and certifications of Eric Hendriks, founder of TaktX."
-order: 20
+order: 40
 updated: 2026-11-30
 ---
 

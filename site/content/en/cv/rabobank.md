@@ -2,7 +2,7 @@
 title: "Rabobank — Java & BPMN principal engineer"
 label: "Rabobank"
 description: "Assignment at Rabobank (Jan 2025 – Feb 2026): Java & BPMN principal engineer."
-order: 2
+order: 11
 updated: 2026-11-30
 ---
 
@@ -25,4 +25,4 @@ A new architecture for developing customer journeys: business logic that used to
 
 Java 21, Spring Boot, OpenAPI, Camunda 8, Azure DevOps, Docker, microservices, Git
 
-Back to the [assignments](/cv/assignments/README.md) or the [CV](/cv/README.md).
+Back to the [CV](/cv/README.md).
