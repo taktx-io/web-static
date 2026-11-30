@@ -31,4 +31,3 @@ contact | Contactgegevens
 ```help-commands
 ```
 
-*Ergens hier zitten misschien spelletjes. Probeer `games`.*

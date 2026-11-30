@@ -459,9 +459,14 @@ const DEFS = [
     run(ctx, args) { return args.length ? tooMany(ctx, this) : { effect: 'reboot', cwd: '', open: { vpath: 'README.md', mode: 'cat' } }; },
   },
   {
-    // Easter egg: the vector games (site/web/games/), each loaded only when it is started.
-    name: 'play', synopsis: 'play <game>', pipe: 'none', hidden: true,
-    summary: { nl: '', en: '' }, description: { nl: '', en: '' }, examples: [],
+    // The vector games (site/web/games/), each loaded only when it is started.
+    name: 'play', synopsis: 'play <game>', pipe: 'none',
+    summary: { nl: 'Speel een spel: shatter of touchdown', en: 'Play a game: shatter or touchdown' },
+    description: {
+      nl: 'Start een van de twee vectorspellen in het terminalscherm. shatter: breek drijvende monolieten in services en functies. touchdown: zet een lander neer op een platform; hoe smaller het platform, hoe hoger de score. Pijltjestoetsen, spatie, P pauze, M geluid, Esc stopt; op telefoons met knoppen. Zonder spelnaam toont play de lijst. Het record blijft alleen in deze browser.',
+      en: 'Starts one of the two vector games in the terminal screen. shatter: break drifting monoliths into services and functions. touchdown: put a lander down on a pad; the narrower the pad, the higher the score. Arrow keys, space, P pause, M sound, Esc quits; buttons on phones. Without a game name play shows the list. The best score stays in this browser only.',
+    },
+    examples: ['play shatter', 'play touchdown', 'games'],
     run(ctx, args) {
       if (!args.length) return gamesList(ctx);
       const game = args[0].toLowerCase();
@@ -471,8 +476,13 @@ const DEFS = [
     },
   },
   {
-    name: 'games', synopsis: 'games', pipe: 'source', hidden: true,
-    summary: { nl: '', en: '' }, description: { nl: '', en: '' }, examples: [],
+    name: 'games', synopsis: 'games', pipe: 'source',
+    summary: { nl: 'Toon de spellen', en: 'List the games' },
+    description: {
+      nl: 'Toont de spellen die je met play kunt starten. Klik een spel om het te starten.',
+      en: 'Lists the games you can start with play. Click a game to start it.',
+    },
+    examples: ['games'],
     run: (ctx) => gamesList(ctx),
   },
   {

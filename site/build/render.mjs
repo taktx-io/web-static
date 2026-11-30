@@ -169,7 +169,7 @@ ${article}${dirListing}${externalLinks(doc, strings)}
 </div>
 </main>
 </div>
-<footer class="footer"><span><strong>TAKTX</strong> / ${e(strings.footerName)}</span><span>${e(strings.identity)}</span></footer>
+<footer class="footer"><span><strong>TAKTX</strong> / ${e(strings.footerName)}</span><a class="games-hint" href="${vpathToUrl('help.md', lang)}#cmd-play" data-cmd="games">${e(strings.gamesHint)}</a><span>${e(strings.identity)}</span></footer>
 </div>
 <script type="module" src="/assets/terminal.js?v=${'{{ASSET_VERSION}}'}"></script>
 </body>

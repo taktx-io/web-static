@@ -31,4 +31,3 @@ contact | Contact details
 ```help-commands
 ```
 
-*Somewhere in here there may be games. Try `games`.*

@@ -162,6 +162,11 @@ code, kbd, pre { font-family: var(--mono); }
 
 .footer { display: flex; justify-content: space-between; gap: 10px; padding: 7px 24px; color: var(--meta); font-size: 12px; }
 .footer strong { color: var(--reading); font-weight: 500; }
+/* A small nudge towards the games, outside the frame; only where JavaScript can run them. */
+.games-hint { color: var(--meta); }
+.games-hint:hover { color: var(--phosphor); }
+html:not(.js) .games-hint { display: none; }
+@media (max-width: 700px) { .games-hint { display: none; } }
 
 /* ---------- without JavaScript: readable document, no dead prompt ---------- */
 html:not(.js) .input-area, html:not(.js) .hint { display: none; }

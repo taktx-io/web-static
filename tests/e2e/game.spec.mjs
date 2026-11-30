@@ -27,9 +27,11 @@ test('play loads the game only when asked, runs it over the terminal and prints 
   await expect(page.locator('#cmd')).toBeFocused();
 });
 
-test('play and games are hidden from help, and list both games', async ({ page }) => {
+test('play and games are listed in help, with a man page, and both list the games', async ({ page }) => {
   await type(page, 'help | grep play');
-  await expect(page.locator('.term-block').last()).not.toContainText('play <game>');
+  await expect(page.locator('.term-block').last()).toContainText('play <game>');
+  await type(page, 'man play');
+  await expect(page.locator('.term-block').last()).toContainText('touchdown');
   for (const cmd of ['games', 'play']) {
     await type(page, cmd);
     await expect(page.locator('.term-block').last()).toContainText('play shatter');
@@ -85,4 +87,12 @@ test('sound: M toggles it and the choice is kept; nothing is fetched for it', as
   await page.keyboard.press(' ');
   await page.keyboard.press('Escape');
   expect(audio).toHaveLength(0);
+});
+
+test('a small games hint sits outside the frame and runs games', async ({ page }, info) => {
+  const hint = page.locator('.footer .games-hint');
+  if (info.project.name === 'mobile') { await expect(hint).toBeHidden(); return; }
+  await expect(hint).toBeVisible();
+  await hint.click();
+  await expect(page.locator('.term-block').last()).toContainText('play touchdown');
 });
