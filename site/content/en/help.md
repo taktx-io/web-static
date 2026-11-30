@@ -3,7 +3,7 @@ title: Help
 label: Help
 description: How to use this site; click or type.
 order: 90
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Help
@@ -30,3 +30,5 @@ contact | Contact details
 
 ```help-commands
 ```
+
+*Somewhere in here there may be games. Try `games`.*
