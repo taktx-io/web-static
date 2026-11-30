@@ -88,6 +88,8 @@ export function initCursor({ input, field, settings }) {
   }
   document.addEventListener('selectionchange', () => { if (document.activeElement === input) place(); });
   window.addEventListener('resize', refreshMetrics);
+  document.addEventListener('crt:metrics', refreshMetrics);
+  if ('ResizeObserver' in window) new ResizeObserver(refreshMetrics).observe(input);
   document.fonts?.ready.then(refreshMetrics);
   settings.onChange(refreshMetrics);
   refreshMetrics();

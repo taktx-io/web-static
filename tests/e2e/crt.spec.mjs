@@ -214,7 +214,7 @@ test('no boot screen with reduced motion', async ({ browser }) => {
   await ctx.close();
 });
 
-test('mode 80x25 puts the terminal on an 80-column grid, mode auto restores it', async ({ page }, info) => {
+test('mode 80x25 turns the whole page into an 80×25 text screen, mode auto restores it', async ({ page }, info) => {
   await type(page, 'mode 80x25');
   if (info.project.name === 'mobile') {
     await expect(page.locator('.output')).toContainText('not enough room');
@@ -222,14 +222,22 @@ test('mode 80x25 puts the terminal on an 80-column grid, mode auto restores it',
     return;
   }
   await expect(page.locator('html')).toHaveClass(/textmode/);
-  const cols = await page.evaluate(() => {
-    const s = document.querySelector('.screen');
-    const fs = parseFloat(getComputedStyle(s).fontSize);
-    return Math.round((s.clientWidth - 10) / (fs * 0.6));
+  const grid = await page.evaluate(() => {
+    const f = document.querySelector('.frame');
+    const fs = parseFloat(getComputedStyle(f).fontSize);
+    const r = f.getBoundingClientRect();
+    const caret = document.querySelector('.phosphor-caret').getBoundingClientRect();
+    return { cols: r.width / (fs * 0.6), rows: r.height / (fs * 1.25), caretCols: caret.width / (fs * 0.6),
+      side: document.querySelector('.sidebar').getBoundingClientRect().width / (fs * 0.6) };
   });
-  expect(cols).toBe(80);
+  expect(Math.round(grid.cols)).toBe(80);
+  expect(Math.round(grid.rows)).toBe(25);
+  expect(grid.caretCols).toBeCloseTo(1, 1);   // the block cursor is one cell at the text-mode font size
+  expect(Math.round(grid.side)).toBe(22);     // menu, frame and separator columns
   await page.reload();
   await expect(page.locator('html')).toHaveClass(/textmode/);
+  await page.locator('.side-main a[data-vpath="about.md"]').click();
+  await expect(page).toHaveURL('/en/about/');
   await type(page, 'mode auto');
   await expect(page.locator('html')).not.toHaveClass(/textmode/);
 });

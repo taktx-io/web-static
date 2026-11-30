@@ -16,7 +16,7 @@ export function initCrt() {
   const input = document.getElementById('cmd');
   const field = input?.closest('.prompt-field');
   const settings = createSettings();
-  const textMode = createTextMode({ terminal: document.querySelector('.terminal'), bar: document.querySelector('.terminal-bar') });
+  const textMode = createTextMode();
   if (!frame || !screen || !output || !input || !field) { document.documentElement.classList.remove('boot'); return { settings, textMode }; }
 
   initCursor({ input, field, settings });

@@ -97,49 +97,109 @@ html.js .fx-toggle { display: inline-block; }
 .fx-toggle[aria-pressed="true"] { color: var(--phosphor); border-color: var(--frame); }
 .fx-toggle:hover { color: var(--text); }
 
-/* ---------- mode 80x25: classic text mode (textmode.mjs sets --tm-font) ----------
-   One font size, one line height, everything on an 80×25 grid: 24 rows of output, 1 prompt row.
-   Headings are bold or upper case instead of larger; rules and boxes give way to plain rows. */
-html.js.textmode .terminal { align-items: center; }
-html.js.textmode .terminal-bar { align-self: stretch; }
-html.js.textmode .screen, html.js.textmode .input-area {
-  flex: none; width: calc(80ch + 10px); margin: 0; font-size: var(--tm-font); line-height: 1.25; background: var(--void);
+/* ---------- mode 80x25: the whole page as one classic 80×25 text screen ----------
+   textmode.mjs sets --tm-font so that 80 columns × 25 rows fill the window. One font size, one line
+   height (a row is 1.25em, a column 1ch = 0.6em in IBM Plex Mono). Layout in rows:
+     1      header            2      box top line (titles sit on it)
+     3–23   menu (cols 2–21) | terminal (cols 23–79), with the Command line and prompt at the bottom
+     24     box bottom line   25     footer
+   Box lines run through the middle of their cells, as box-drawing characters do. */
+html.js.textmode body { display: flex; align-items: center; justify-content: center; }
+html.js.textmode .frame {
+  --row: 1.25em; width: 80ch; height: calc(25 * var(--row)); min-height: 0; flex: none;
+  display: grid; grid-template-rows: var(--row) minmax(0, 1fr) var(--row);
+  font-size: var(--tm-font); line-height: 1.25; background: var(--screen);
 }
-html.js.textmode .screen { height: calc(24 * 1.25em); margin-top: 10px; }
-html.js.textmode .output { padding: 0; scrollbar-gutter: stable; }
-html.js.textmode .output * {
+html.js.textmode .frame * {
   font-size: 1em !important; line-height: 1.25 !important; letter-spacing: 0 !important;
   margin-top: 0 !important; margin-bottom: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important;
-  max-width: none !important; min-height: 0 !important; border-top: 0 !important; border-bottom: 0 !important;
+  min-height: 0 !important; max-width: none !important; border-radius: 0 !important;
 }
+html.js.textmode .frame :is(.output, .sidebar) * { border-top: 0 !important; border-bottom: 0 !important; }
+
+/* row 1 and row 25 */
+html.js.textmode .top, html.js.textmode .footer { height: var(--row); padding: 0 1ch; gap: 2ch; }
+html.js.textmode .wordmark img { display: none; }
+html.js.textmode .wordmark { line-height: 1.25; }
+html.js.textmode .wordmark::before { content: "TAKTX"; color: var(--text); font-weight: 600; }
+html.js.textmode .topmeta { gap: 2ch; }
+html.js.textmode .topmeta .divider { display: none; }
+html.js.textmode .lang { gap: 0; }
+html.js.textmode .lang a { padding: 0; }
+html.js.textmode .fx-toggle { padding: 0; border: 0; background: none; }
+html.js.textmode .fx-toggle::before { content: "["; } html.js.textmode .fx-toggle::after { content: "]"; }
+
+/* the box: rows 2–24 */
+html.js.textmode .shell {
+  margin: 0; border: 0; background: none; grid-template-columns: 22ch minmax(0, 1fr); display: grid;
+}
+html.js.textmode .shell::before {
+  content: ""; position: absolute; inset: calc(var(--row) / 2) .5ch; border: 1px solid var(--frame); pointer-events: none;
+}
+
+/* menu: cols 2–21, separator through col 22 */
+html.js.textmode .sidebar { display: flex; padding: var(--row) 1ch !important; border: 0; }
+html.js.textmode .sidebar::after { display: block; top: calc(var(--row) / 2); bottom: calc(var(--row) / 2); right: .5ch; background: var(--frame); }
+html.js.textmode .sidebar > .side-head { display: block; top: 0; left: 1ch; transform: none; padding: 0 1ch; background: var(--screen); }
+html.js.textmode .side-main { flex-direction: column; overflow: hidden; }
+html.js.textmode .side-link {
+  display: grid; grid-template-columns: 2ch minmax(0, 1fr); gap: 0; margin: 0; padding: 0; border: 0; white-space: nowrap;
+}
+html.js.textmode .side-link small { display: none; }
+html.js.textmode .side-link .side-text { overflow: hidden; text-overflow: clip; }
+html.js.textmode .side-link[aria-current="page"] { background: var(--phosphor); color: var(--void); }
+html.js.textmode .side-link[aria-current="page"] .glyph { color: var(--void); }
+html.js.textmode .side-link[aria-current="location"] { color: var(--phosphor); }
+html.js.textmode .side-section { display: block; margin: var(--row) 0 0 !important; padding: 0; border: 0; }
+html.js.textmode .side-section > .side-head { position: static; transform: none; padding: 0; background: none; }
+html.js.textmode .side-section > .side-head::before { content: "── "; color: var(--frame); }
+html.js.textmode .side-section .side-link { padding: 0; }
+html.js.textmode .side-foot { display: block; margin-top: auto !important; padding: 0; }
+html.js.textmode .side-foot span { margin: 0; }
+
+/* terminal: cols 23–79 */
+html.js.textmode .terminal { padding: var(--row) 1ch var(--row) 0 !important; }
+html.js.textmode .terminal-bar { position: absolute; top: 0; left: 0; right: 0; height: var(--row); }
+html.js.textmode .terminal-bar .panel-title { position: absolute; left: 1ch; top: 0; transform: none; padding: 0 1ch; background: var(--screen); }
+html.js.textmode .terminal-bar .hint { display: none; }
+html.js.textmode .screen { margin: 0; }
+html.js.textmode .output { padding: 0 0 0 1ch !important; scrollbar-width: none; scrollbar-gutter: auto; }
+html.js.textmode .output::-webkit-scrollbar { display: none; }
 html.js.textmode .output :is(.executed, .page h1, .page h2, .page h3, .page p, .page ul, .page blockquote, .page .code,
-  .routes, .commands, .directory, .status-list, .table-wrap, .doc-image, .plain-actions, .term-out) { margin-bottom: 1.25em !important; }
+  .routes, .commands, .directory, .status-list, .table-wrap, .doc-image, .plain-actions, .term-block) { margin-bottom: var(--row) !important; }
 html.js.textmode .executed { gap: 0 1ch; }
-html.js.textmode .page h1 { text-transform: uppercase; font-weight: 600; }
-html.js.textmode .page h1 .hl { color: var(--phosphor); }
-html.js.textmode .page h2 { text-transform: uppercase; }
+html.js.textmode .page h1, html.js.textmode .page h2 { text-transform: uppercase; font-weight: 600; }
 html.js.textmode .page .kicker { color: var(--meta); }
-html.js.textmode .page blockquote { padding-left: 2ch !important; border-left-width: 0; background: none; }
+html.js.textmode .page blockquote { padding: 0 0 0 2ch; border-left: 0; background: none; }
 html.js.textmode .page blockquote::before { content: "> "; float: left; margin-left: -2ch; color: var(--phosphor); }
-html.js.textmode .routes { gap: 0 2ch; }
+html.js.textmode .routes { grid-template-columns: 1fr; gap: 0; }
 html.js.textmode .route strong { margin: 0; }
-html.js.textmode .command-tile, html.js.textmode .file { gap: 0 2ch; padding-left: 0; padding-right: 0; }
-html.js.textmode .command-tile { grid-template-columns: 24ch minmax(0, 1fr) 2ch; }
-html.js.textmode .file { grid-template-columns: 24ch minmax(0, 1fr) 14ch; }
-html.js.textmode .page .status-list > li { grid-template-columns: 18ch 16ch minmax(0, 1fr); gap: 0 2ch; }
+html.js.textmode .command-tile, html.js.textmode .file { gap: 0 2ch; padding-left: 0; padding-right: 0; border: 0; }
+html.js.textmode .command-tile { grid-template-columns: 20ch minmax(0, 1fr) 1ch; }
+html.js.textmode .file { grid-template-columns: 16ch minmax(0, 1fr); }
+html.js.textmode .file .type { display: none; }
+html.js.textmode .page .status-list > li { grid-template-columns: 16ch minmax(0, 1fr); gap: 0 2ch; }
+html.js.textmode .status-list .desc { grid-column: 1 / -1; }
 html.js.textmode .status { border: 0; padding: 0; }
 html.js.textmode .status::before { content: "["; } html.js.textmode .status::after { content: "]"; }
-html.js.textmode .table th, html.js.textmode .table td { padding: 0 2ch 0 0; }
-html.js.textmode .doc-image img { max-height: calc(10 * 1.25em); border: 0; }
-html.js.textmode .doc-image figcaption { color: var(--meta); }
+html.js.textmode .table th, html.js.textmode .table td { padding: 0 2ch 0 0; border: 0; }
+html.js.textmode .doc-image img { max-height: calc(8 * var(--row)); border: 0; }
 html.js.textmode .action { min-height: 0; padding: 0 1ch; }
-html.js.textmode .input-area { padding: 0; border-top: 0; height: 1.25em; }
-html.js.textmode .input-area::before, html.js.textmode .prompt-hint, html.js.textmode .run { display: none; }
-html.js.textmode .shellprompt { gap: 1ch; }
-html.js.textmode .shellprompt label, html.js.textmode .shellprompt input { font-size: 1em; line-height: 1.25; }
-html.js.textmode .shellprompt input { padding: 0; height: 1.25em; }
+
+/* Command line (row 21), prompt (row 22), status (row 23) */
+html.js.textmode .input-area { margin: 0; padding: var(--row) 0 0 1ch !important; border: 0; }
+html.js.textmode .input-area::after {
+  content: ""; position: absolute; top: calc(var(--row) / 2); left: -.5ch; right: -.5ch; border-top: 1px solid var(--frame);
+}
+html.js.textmode .input-area::before { left: 1ch; top: 0; transform: none; z-index: 1; padding: 0 1ch; font: 600 1em/1.25 var(--mono); }
+html.js.textmode .shellprompt { gap: 1ch; height: var(--row); }
+html.js.textmode .shellprompt input { padding: 0 !important; height: var(--row); }
 html.js.textmode .shellprompt input:focus-visible { outline: 0; }
-html.js.textmode .prompt-glow { font-size: 1em; line-height: 1.25; }
+html.js.textmode .run { display: none; }
+html.js.textmode .prompt-hint { margin: 0; height: var(--row); }
+html.js.textmode .prompt-hint kbd { padding: 0; border: 0; }
+html.js.textmode .phosphor-caret { height: var(--row); }
+html.js.textmode .prompt-glow { line-height: 1.25; }
 
 /* ---------- Guru Meditation (easter egg, plan §5a): authentic red on black ---------- */
 .guru {
