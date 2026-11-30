@@ -46,7 +46,7 @@ function sidebar(site, current) {
 
 function listing(site, dirVpath) {
   const { vfs, strings, lang } = site;
-  const rows = vfs.children(dirVpath).filter((p) => p !== dirVpath + 'README.md').map((p) => {
+  const rows = vfs.children(dirVpath).filter((p) => p !== dirVpath + 'README.md' && !vfs.isImage(p)).map((p) => {
     const doc = vfs.get(isDir(p) ? p + 'README.md' : p);
     const type = doc.status ? strings.statusLabels[doc.status] : isDir(p) ? strings.dirType : `${doc.size} B`;
     return `<a class="file" href="${vpathToUrl(p, lang)}" data-vpath="${doc.path}"><span class="name">${e(displayName(p))}</span>`
@@ -55,11 +55,23 @@ function listing(site, dirVpath) {
   return rows.length ? `<nav class="directory" aria-label="${e(tildePath(dirVpath))}">${rows.join('')}</nav>` : '';
 }
 
-function figures(doc, strings) {
-  return (doc.meta.images ?? []).map((img) => `<figure class="doc-image${img.height > img.width ? ' portrait' : ''}">`
-    + `<img src="${e(img.src)}" alt="${e(img.alt)}" width="${img.width}" height="${img.height}" loading="lazy" decoding="async">`
-    + (img.concept ? `<figcaption>${e(strings.conceptImage)}</figcaption>` : '')
-    + `</figure>`).join('');
+// Product images in the phosphor renderer (brief §3.5): the pre-rendered monochrome picture at twice
+// its render resolution, linking to the untouched original. With JavaScript the click runs
+// `view <image> --color`; without it, the link simply opens the original. Print gets the original.
+function figures(doc, strings, vfs) {
+  const images = [...vfs.images.values()].filter((i) => i.doc === doc.path);
+  return images.map((img) => {
+    const cmd = `view ~/${img.path} --color`;
+    const portrait = img.height > img.width;
+    return `<figure class="doc-image phosphor-figure${portrait ? ' portrait' : ''}">`
+      + `<a class="phosphor-link" href="${e(img.src)}" data-cmd="${e(cmd)}" title="${e(strings.viewColour)}">`
+      + `<picture><source media="print" srcset="${e(img.src)}">`
+      + `<img class="phosphor" src="${e(img.mono)}" alt="${e(img.alt)}" width="${img.monoWidth * 2}" height="${img.monoHeight * 2}" loading="lazy" decoding="async"></picture></a>`
+      + `<figcaption><code>${e(displayName(img.path))}</code>`
+      + (img.concept ? ` · ${e(strings.conceptImage)}` : '')
+      + ` · <a href="${e(img.src)}" data-cmd="${e(cmd)}">${e(strings.viewColour)}</a></figcaption>`
+      + `</figure>`;
+  }).join('');
 }
 
 function externalLinks(doc, strings) {
@@ -115,7 +127,7 @@ export function renderPage(site, doc) {
     : `<a href="${vpathToUrl(doc.path, l)}" lang="${l}" hreflang="${l}" data-lang-switch>${l.toUpperCase()}</a>`).join('<span aria-hidden="true">/</span>')}</nav>`;
 
   let article = doc.html;
-  const figs = figures(doc, strings);
+  const figs = figures(doc, strings, site.vfs);
   if (figs) article = article.replace(/(<p class="lead">[\s\S]*?<\/p>\n)/, `$1${figs}`);
   const metaRow = doc.meta.status
     ? `<p class="project-meta"><span class="status status-${doc.meta.status}">${e(strings.statusLabels[doc.meta.status])}</span></p>` : '';

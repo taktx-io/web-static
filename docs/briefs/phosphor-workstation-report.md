@@ -102,6 +102,50 @@ Removed: `site/template.html`, `site/i18n/*.json`, `site/site.css`, `site/public
 - Headline letter-spacing is less tight (−0.045 em instead of −0.075 em) because IBM Plex Mono is wider
   than the system fonts the prototype was tuned on.
 
+## Phase 4 — product documents and images
+
+Status: **done, waiting for review.** Screenshots in `docs/briefs/screenshots/phase-4/`.
+
+### What was built
+
+- **Product documents** (both languages), structured per brief §4.4: proposition, problem, what it does,
+  status, engineering, images and links. Facts come only from public material in this repository (the
+  old company site and the Flow site's own pages) and Eric's confirmations. New in content: Flow's
+  feature list (BPMN 2.0, native DMN/DRG, per-worker Kafka topics, namespace multi-tenancy, any
+  Kafka-compatible broker, the open-source Community Console) and roadmap note, all from the Flow site;
+  a short "problem" paragraph per product, written from the existing propositions; vroemmm's problem
+  mentions the Dutch blue and yellow plates. These are framing, not new claims, but need Eric's review.
+- **Phosphor image renderer** (`site/build/phosphor-image.mjs`, ADR 0005): build-time conversion to
+  16-level phosphor green with ordered dithering at 360 px (portraits ~120), auto-inversion of light UI
+  screenshots, 4-bit indexed PNGs of 4–20 kB, shown at 2× pixel-crisp. Originals untouched.
+- **Images**: Babbl (concept, labelled), GOESB leaderboard, Terra Formata, vroemmm, and three real Flow
+  screenshots reused from the Flow site (Community Console instance monitor and process list, a DMN
+  decision table). The roadmap console screenshots (ops dashboard, RBAC) are left out.
+- **`view <image> [--color]`** and images as files in the virtual file system; clicking an image runs
+  `view … --color`. The viewer is a native modal `<dialog>` with a colour toggle (`aria-pressed`), close
+  button, Escape, focus return, and the alt text as caption. Without JavaScript the image links to the
+  original; print uses the original.
+- External product sites: untouched (`src/` unchanged; nothing is linked differently).
+
+### How it was tested
+
+- Unit: 95 tests. New: the renderer (palette of 16 green-dominant levels, render widths, only palette
+  colours, dithering of in-between tones, determinism, auto-inversion and override, transparency, the
+  indexed PNG decodes to the same pixels and is small, real images decode), the build (every image has a
+  phosphor file, links its original, sits in the VFS, reserves its aspect ratio), and the engine (images in
+  `ls`/`ls -l`/`find`/`tree`, `view` with `--color`/`--colour`, refusals for text commands and bad options).
+- E2E: 5 new scenarios: rendering and attributes on the page, click → modal viewer → toggle → Escape →
+  transcript line, `ls`/`cat`/`find` on images with clickable results, no-JS link to the original, and the
+  Flow originals served by the composed site. 72 pass site-only, 82 on `dist/pages`; 3 repeated runs
+  216/216.
+- Looked at: Flow, Babbl and vroemmm pages on desktop and mobile, the viewer in both modes.
+
+### Not done / to check
+
+- The product sites themselves could not be checked online: this environment's network policy blocks
+  them (proxy 403). Status and claims follow the repository and Eric's answers.
+- Insights articles (Medium/LinkedIn) are still waiting for the LinkedIn archive.
+
 ## Phase 3 — CRT renderer
 
 Status: **done, waiting for review.** Screenshots in `docs/briefs/screenshots/phase-3/`.

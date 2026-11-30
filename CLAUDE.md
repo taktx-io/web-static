@@ -30,7 +30,7 @@ Playwright is pinned to the browser version installed in the dev container (`@pl
 |---|---|
 | `content/<lang>/**.md` | **The single source of truth.** One tree per language, identical paths. `_site.yaml` holds interface strings. |
 | `lib/` | Pure modules shared by build and browser: `routes.mjs` (virtual path ⇄ URL), `vfs.mjs` (virtual file system). |
-| `build/` | Content store and rendering: `content.mjs` (load + validate), `markdown.mjs`, `render.mjs` (page template), `notfound.mjs`. |
+| `build/` | Content store and rendering: `content.mjs` (load + validate), `markdown.mjs`, `render.mjs` (page template), `notfound.mjs`, `phosphor-image.mjs` + `images.mjs` (product images → phosphor PNGs, ADR 0005). |
 | `build.mjs` | Build entry: pages, `assets/vfs.<lang>.json`, `assets/corpus.<lang>.json`, sitemap, 404, CSS, JS. |
 | `brand/` | Design tokens (`tokens.css`, `tokens.json`). |
 | `web/engine/` | Terminal engine, pure and DOM-free: `parse.mjs` (tokenizer, pipes, options), `commands.mjs` (registry + all commands, also feeds help/man and the help page), `router.mjs` (command vs question vs not found), `engine.mjs` (runs a line), `complete.mjs` (tab completion), `messages.mjs` (NL/EN). The build uses the same engine to resolve command tiles. |
@@ -59,6 +59,10 @@ Playwright is pinned to the browser version installed in the dev container (`@pl
   Terra Formata has no public domain: no external link.
 - No link to the Medium profile; published Medium/LinkedIn articles are imported as Insights pages.
 - Concept images (e.g. Babbl) carry `concept: true` and a visible "concept image" caption.
+- Product images: add `{ src, alt }` (optional `name`, `concept`, `invert`) to a document's `images`;
+  `src` is under `/assets/` or `/flow/assets/` (Flow's own files, read from `src/assets`, never copied).
+  The build renders the phosphor version; originals are never changed. Only real, public images;
+  roadmap screenshots stay out unless labelled.
 - CV: never publish birth date, home town, phone or private e-mail. Defence assignments get a general
   one-line description only (no system names, sites or programmes). Client assignments stay generic:
   no internal system or programme names and no client figures. The source CVs are never committed.

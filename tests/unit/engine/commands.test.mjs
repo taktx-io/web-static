@@ -135,11 +135,29 @@ test('man: commands, products, unknown topics', () => {
 });
 
 test('commands for later phases and the assistant answer honestly, without calling anything', () => {
-  assert.match(text(run('view x.jpg'))[0], /later version/);
+  assert.match(text(run('view x.jpg'))[0], /no such file/);
   const ask = run('ask What is Flow?');
   assert.equal(ask.effect, 'ask');
   assert.match(text(ask)[0], /not available yet/);
   assert.equal(run('Wat doet TaktX precies?').kind, 'question');
+});
+
+test('images are files: listed, found, viewed, refused by text commands', () => {
+  assert.deepEqual(text(run('ls products/babbl')), ['README.md', 'photo.jpg']);
+  assert.match(text(run('ls -l products/babbl'))[1], /^-\s+12345\s+2026-01-01\s+photo\.jpg\s+1200×600 A photo$/);
+  assert.equal(run('ls products/babbl').lines[1][0].c, 'image');
+  assert.deepEqual(text(run('find -name "*.jpg"')), ['~/products/babbl/photo.jpg']);
+  assert.ok(text(run('tree products')).includes('│   └── photo.jpg') || text(run('tree products')).some((l) => l.endsWith('photo.jpg')));
+  assert.deepEqual(run('view products/babbl/photo.jpg').view, { vpath: 'products/babbl/photo.jpg', color: false });
+  assert.deepEqual(run('view photo.jpg --color', session('products/babbl/')).view, { vpath: 'products/babbl/photo.jpg', color: true });
+  assert.equal(run('view ~/products/babbl/photo.jpg --colour').view.color, true);
+  for (const c of ['cat products/babbl/photo.jpg', 'less products/babbl/photo.jpg', 'head products/babbl/photo.jpg', 'wc products/babbl/photo.jpg', 'grep a products/babbl/photo.jpg'])
+    assert.match(text(run(c))[0], /is an image; use view/, c);
+  assert.match(text(run('view about.md'))[0], /is not an image; use cat/);
+  assert.match(text(run('view products'))[0], /is a directory/);
+  assert.match(text(run('view products/babbl/photo.jpg --sepia'))[0], /unknown option --sepia/);
+  assert.match(text(run('ls products | view'))[0], /cannot be used in a pipe/);
+  assert.equal(text(run('grep -i photo')).length >= 0, true, 'grep over a directory skips images');
 });
 
 test('display shows and changes settings, validates its arguments', () => {

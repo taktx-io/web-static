@@ -299,3 +299,30 @@ html.js .frame { height: var(--app-h, 100dvh); }
 .man-list dd p { margin: 0 0 6px; }
 .man-list .examples code { margin-right: 1.5ch; color: var(--text); }
 @media print { .pager-bar, .term-block { display: none !important; } }
+
+/* ---------- product images: phosphor renderer and viewer (phase 4) ---------- */
+img.phosphor { image-rendering: pixelated; image-rendering: crisp-edges; }
+.phosphor-figure .phosphor-link { display: inline-block; line-height: 0; }
+.phosphor-figure .phosphor-link:hover { text-decoration: none; }
+.phosphor-figure .phosphor-link:hover img, .phosphor-figure .phosphor-link:focus-visible img { border-color: var(--frame); }
+.phosphor-figure figcaption { margin-top: 8px; color: var(--meta); font-size: 12px; }
+.phosphor-figure figcaption code { color: var(--reading); }
+.phosphor-figure figcaption a { color: var(--phosphor); text-decoration: underline; text-decoration-color: var(--frame); text-underline-offset: 4px; }
+.doc-image + .doc-image { margin-top: -8px; }
+.term-out a.t-image { font-style: italic; }
+
+dialog.viewer {
+  width: min(1100px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0;
+  border: 1px solid var(--frame); border-radius: 6px; background: var(--screen); color: var(--reading);
+  font-family: var(--mono); overflow: auto;
+}
+dialog.viewer::backdrop { background: #080E0BD9; }
+.viewer-bar { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 12px; background: var(--void); border-bottom: 1px solid var(--rule); font-size: 13px; }
+#viewer-title { color: var(--frame-label); font-weight: 600; overflow-wrap: anywhere; }
+.viewer-actions { display: flex; gap: 8px; flex: none; }
+.viewer-actions button { padding: 4px 10px; border: 1px solid var(--frame); background: var(--surface); color: var(--phosphor); font: 600 13px var(--mono); cursor: pointer; }
+.viewer-actions button[aria-pressed="true"] { background: var(--phosphor); color: var(--void); }
+dialog.viewer figure { margin: 0; padding: 16px; text-align: center; }
+dialog.viewer img { display: block; max-width: 100%; max-height: calc(100dvh - 160px); width: auto; height: auto; margin: 0 auto; }
+dialog.viewer figcaption { margin-top: 10px; color: var(--meta); font-size: 13px; }
+@media print { dialog.viewer { display: none !important; } }

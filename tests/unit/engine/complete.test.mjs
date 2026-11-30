@@ -19,6 +19,7 @@ test('completes paths relative to cwd, directories end in /', () => {
   assert.equal(c('cat ab').value, 'cat about.md ');
   assert.equal(c('cat ../ab', 'products/').value, 'cat ../about.md ');
   assert.deepEqual(c('ls products/').options, ['flow/', 'babbl/', 'README.md']);
+  assert.equal(c('view products/babbl/ph').value, 'view products/babbl/photo.jpg ');
   assert.equal(c('cat EXP').value, 'cat expertise/', 'falls back to case-insensitive');
 });
 

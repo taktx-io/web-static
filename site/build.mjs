@@ -17,6 +17,8 @@ import { loadContent } from './build/content.mjs';
 import { renderMarkdown } from './build/markdown.mjs';
 import { renderPage } from './build/render.mjs';
 import { renderNotFound } from './build/notfound.mjs';
+import { renderImages, imageKey, imageName } from './build/images.mjs';
+import { dirOf } from './lib/routes.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -43,6 +45,10 @@ export async function buildSite({ outDir = out, log = console.log } = {}) {
   const js = readFileSync(join(outDir, 'assets', 'terminal.js'));
   const version = createHash('sha256').update(css).update(js).digest('hex').slice(0, 10);
 
+  // Phosphor versions of all product images, once per source (both languages share them).
+  const allImages = LANGS.flatMap((l) => [...content.langs[l].docs.values()].flatMap((d) => d.meta.images ?? []));
+  const rendered = renderImages(root, outDir, allImages);
+
   const sitemap = [];
   const pages = [];
   for (const lang of LANGS) {
@@ -53,7 +59,16 @@ export async function buildSite({ outDir = out, log = console.log } = {}) {
       path: d.path, title: d.meta.title, label: d.meta.label, description: d.meta.description,
       url: vpathToUrl(d.path, lang), updated: d.meta.updated, order: d.meta.order ?? 100,
       nav: d.meta.nav ?? false, status: d.meta.status, size: 0,
+    })), images: [...docs.values()].flatMap((d) => (d.meta.images ?? []).map((img) => {
+      const r = rendered.get(imageKey(img));
+      return {
+        path: dirOf(d.path) + imageName(img), doc: d.path, src: img.src, mono: r.mono, alt: img.alt,
+        width: r.width, height: r.height, monoWidth: r.monoWidth, monoHeight: r.monoHeight, size: r.size,
+        ...(img.concept ? { concept: true } : {}),
+      };
     })) };
+    const dupes = manifest.images.map((i) => i.path).filter((p, i, a) => a.indexOf(p) !== i || manifest.docs.some((d) => d.path === p));
+    if (dupes.length) throw new Error(`image paths clash: ${dupes.join(', ')} (set a different name)`);
     const vfs = new Vfs(manifest);
     const corpus = [];
     for (const d of docs.values()) {

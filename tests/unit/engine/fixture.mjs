@@ -15,7 +15,10 @@ const DOCS = [
   doc('products/babbl/README.md', 20, 'Babbl', '# Babbl\nVoice companion.'),
 ];
 
-export const vfs = new Vfs({ lang: 'en', docs: DOCS });
+const IMAGES = [
+  { path: 'products/babbl/photo.jpg', doc: 'products/babbl/README.md', src: '/assets/images/photo.jpg', mono: '/assets/phosphor/photo-1.png', alt: 'A photo', width: 1200, height: 600, monoWidth: 360, monoHeight: 180, size: 12345 },
+];
+export const vfs = new Vfs({ lang: 'en', docs: DOCS, images: IMAGES });
 const texts = new Map(DOCS.map((d) => [d.path, d.text]));
 export const env = { vfs, text: (p) => texts.get(p), lang: 'en' };
 export const envNl = { ...env, lang: 'nl' };

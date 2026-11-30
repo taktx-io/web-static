@@ -44,7 +44,10 @@ function validate(meta, file) {
   for (const k of REQUIRED) if (meta[k] === undefined) errors.push(`missing "${k}"`);
   if (meta.status && !STATUSES.includes(meta.status)) errors.push(`status must be one of ${STATUSES.join(', ')}`);
   for (const img of meta.images ?? []) {
-    if (!img.src || !img.alt || !img.width || !img.height) errors.push('every image needs src, alt, width and height');
+    if (!img.src || !img.alt) errors.push('every image needs src and alt');
+    const extra = Object.keys(img).filter((k) => !['src', 'alt', 'concept', 'invert', 'name'].includes(k));
+    if (extra.length) errors.push(`unknown image field(s) ${extra.join(', ')}`);
+    if (img.name && !/^[a-z0-9][a-z0-9._-]*\.(png|jpe?g)$/.test(img.name)) errors.push(`image name "${img.name}" must be a simple file name`);
   }
   if (errors.length) throw new Error(`${file}: ${errors.join('; ')}`);
   if (meta.updated instanceof Date) meta.updated = meta.updated.toISOString().slice(0, 10);

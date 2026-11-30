@@ -82,7 +82,11 @@ export async function initTerminal({ crt = null } = {}) {
       row.className = 'term-line';
       for (const s of l) {
         let el;
-        if (s.v !== undefined && env?.vfs && (env.vfs.isFile(s.v) || env.vfs.isDir(s.v))) {
+        if (s.v !== undefined && env?.vfs?.isImage(s.v)) {
+          el = document.createElement('a');
+          el.href = env.vfs.getImage(s.v).src;
+          el.dataset.cmd = `view ~/${s.v}`;
+        } else if (s.v !== undefined && env?.vfs && (env.vfs.isFile(s.v) || env.vfs.isDir(s.v))) {
           el = document.createElement('a');
           el.href = urlOf(s.v);
           el.dataset.vpath = isDir(s.v) ? s.v + 'README.md' : s.v;
@@ -243,6 +247,43 @@ export async function initTerminal({ crt = null } = {}) {
     else if (e.key === 'k' || e.key === 'ArrowUp') { e.preventDefault(); output.scrollBy({ top: -40 }); }
   });
 
+  // ---------- image viewer (view <image> [--color]) ----------
+  // A native modal <dialog>: the browser moves focus in, makes the page behind inert, closes on Escape
+  // and returns focus afterwards. The original file is never altered; phosphor is the pre-rendered PNG.
+  function openViewer(img, color) {
+    document.querySelector('dialog.viewer')?.remove();
+    const d = document.createElement('dialog');
+    d.className = 'viewer';
+    d.setAttribute('aria-labelledby', 'viewer-title');
+    d.innerHTML = `<div class="viewer-bar"><span id="viewer-title"></span><span class="viewer-actions">`
+      + `<button type="button" class="viewer-mode" aria-pressed="false"></button>`
+      + `<button type="button" class="viewer-close"></button></span></div>`
+      + `<figure><img alt=""><figcaption></figcaption></figure>`;
+    d.querySelector('#viewer-title').textContent = `view ~/${img.path}`;
+    d.querySelector('figcaption').textContent = img.alt;
+    const pic = d.querySelector('img');
+    pic.alt = img.alt;
+    const mode = d.querySelector('.viewer-mode');
+    const set = (c) => {
+      pic.src = c ? img.src : img.mono;
+      pic.width = c ? img.width : img.monoWidth * 2;
+      pic.height = c ? img.height : img.monoHeight * 2;
+      pic.classList.toggle('phosphor', !c);
+      mode.setAttribute('aria-pressed', String(c));
+      mode.textContent = msg(lang, 'viewerColour');
+      d.dataset.mode = c ? 'color' : 'phosphor';
+    };
+    mode.addEventListener('click', () => set(d.dataset.mode !== 'color'));
+    const close = d.querySelector('.viewer-close');
+    close.textContent = msg(lang, 'viewerClose');
+    close.addEventListener('click', () => d.close());
+    d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+    d.addEventListener('close', () => d.remove());
+    set(color);
+    document.body.append(d);
+    if (typeof d.showModal === 'function') d.showModal(); else window.open(img.src, '_blank', 'noopener');
+  }
+
   // ---------- run ----------
   function remember(cmd) {
     if (session.history[session.history.length - 1] !== cmd) session.history.push(cmd);
@@ -296,6 +337,13 @@ export async function initTerminal({ crt = null } = {}) {
       return;
     }
     if (result.effect === 'display' && crt) crt.settings.set(result.set);
+    if (result.effect === 'view') {
+      const img = env.vfs.getImage(result.view.vpath);
+      appendBlock(line, [[{ t: result.view.vpath, v: result.view.vpath }, { t: `  ${img.width}×${img.height}${result.view.color ? '' : '  (phosphor)'}`, c: 'meta' }]]);
+      openViewer(img, result.view.color);
+      resetStatus();
+      return;
+    }
     if (result.open) {
       // The executed line shows the prompt the command was typed at; the new directory applies after.
       await openDocument(result.open.vpath, { cmd: line, note: result.note, mode: result.open.mode, focus: source === 'click' });

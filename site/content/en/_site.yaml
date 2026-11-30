@@ -25,6 +25,7 @@ founder: Eric Hendriks
 founderRole: Founder and engineer
 consultancyVia: Consultancy via
 statusLabels: { realised: realised, in-review: in App Store review, prototype: prototype, in-development: in development }
+viewColour: view in colour
 dirType: dir
 conceptImage: Concept image, not a photo of an existing product.
 links: Links

@@ -62,6 +62,24 @@ test('directory pages list their children', () => {
   for (const p of ['flow', 'babbl', 'vroemmm', 'goesb', 'terra-formata']) assert.ok(html.includes(`href="/products/${p}/"`), p);
 });
 
+test('product images: phosphor version exists, links to the untouched original, sits in the VFS', () => {
+  const vfs = JSON.parse(readFileSync(join(out, 'assets', 'vfs.en.json'), 'utf8'));
+  assert.ok(vfs.images.length >= 7);
+  for (const img of vfs.images) {
+    assert.ok(existsSync(join(out, img.mono)), img.mono);
+    assert.match(img.mono, /^\/assets\/phosphor\/[\w-]+-[0-9a-f]{10}\.png$/);
+    const original = img.src.startsWith('/flow/') ? new URL(`../../src/${img.src.slice(6)}`, import.meta.url).pathname : join(out, img.src);
+    assert.ok(existsSync(original), img.src);
+    assert.ok(img.monoWidth <= 360 && img.alt.length > 10, img.path);
+    const page = read(vfs.docs.find((d) => d.path === img.doc).url);
+    assert.ok(page.includes(`src="${img.mono}"`), `${img.doc} shows ${img.mono}`);
+    assert.ok(page.includes(`href="${img.src}" data-cmd="view ~/${img.path} --color"`), `${img.doc} links the original`);
+    assert.ok(page.includes(`width="${img.monoWidth * 2}" height="${img.monoHeight * 2}"`), 'shown at 2x, aspect ratio reserved');
+  }
+  assert.ok(read('/en/products/babbl/').includes('Concept image, not a photo of an existing product.'));
+  assert.ok(vfs.images.some((i) => i.path === 'products/flow/instance-monitor.png'));
+});
+
 test('sitemap lists every page and the /flow/ site', () => {
   const xml = readFileSync(join(out, 'sitemap.xml'), 'utf8');
   for (const url of pages) assert.ok(xml.includes(`<loc>https://taktx.io${url}</loc>`), url);

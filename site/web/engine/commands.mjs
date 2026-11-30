@@ -29,9 +29,15 @@ function need(ctx, cmd, operand, want) {
   const hit = ctx.vfs.lookup(operand, ctx.cwd);
   if (hit.kind === 'missing') return { fail: err(msg(ctx.lang, 'noSuchPath', { cmd, path: operand })) };
   if (want === 'file' && hit.kind === 'dir') return { fail: err(msg(ctx.lang, 'isADir', { cmd, path: operand })) };
-  if (want === 'dir' && hit.kind === 'file') return { fail: err(msg(ctx.lang, 'notADir', { cmd, path: operand })) };
+  if (want === 'file' && hit.kind === 'image') return { fail: err(msg(ctx.lang, 'binaryFile', { cmd, path: operand })) };
+  if (want === 'dir' && hit.kind !== 'dir') return { fail: err(msg(ctx.lang, 'notADir', { cmd, path: operand })) };
+  if (want === 'image' && hit.kind === 'dir') return { fail: err(msg(ctx.lang, 'isADir', { cmd, path: operand })) };
+  if (want === 'image' && hit.kind !== 'image') return { fail: err(msg(ctx.lang, 'notAnImage', { cmd, path: operand })) };
   return { hit };
 }
+
+/** css class of a path in listings */
+const kindOf = (ctx, p) => (isDir(p) ? 'dir' : ctx.vfs.isImage(p) ? 'image' : 'file');
 
 function opts(ctx, def, args) {
   const r = parseOptions(args, def.options ?? {});
@@ -83,7 +89,7 @@ const DEFS = [
       const { o, fail } = opts(ctx, this, args); if (fail) return fail;
       if (o.operands.length > 1) return tooMany(ctx, this);
       const { hit, fail: f2 } = need(ctx, 'ls', o.operands[0] ?? '.', 'any'); if (f2) return f2;
-      const entries = hit.kind === 'file' ? [hit.vpath] : ctx.vfs.children(hit.vpath);
+      const entries = hit.kind === 'dir' ? ctx.vfs.children(hit.vpath) : [hit.vpath];
       const long = o.flags.has('l');
       const lines = [];
       if (o.flags.has('a') && hit.kind === 'dir') {
@@ -92,7 +98,13 @@ const DEFS = [
       }
       for (const p of entries) {
         const name = isDir(p) ? baseName(p) : displayName(p);
-        if (!long) { lines.push(line(span(name, { v: p, c: isDir(p) ? 'dir' : 'file' }))); continue; }
+        if (!long) { lines.push(line(span(name, { v: p, c: kindOf(ctx, p) }))); continue; }
+        if (ctx.vfs.isImage(p)) {
+          const img = ctx.vfs.getImage(p);
+          const docOf = ctx.vfs.get(img.doc);
+          lines.push(line(span(`-  ${String(img.size).padStart(6)}  ${docOf.updated}  `, { c: 'meta' }), span(name.padEnd(30), { v: p, c: 'image' }), span(` ${img.width}×${img.height} ${img.alt}`, { c: 'meta' })));
+          continue;
+        }
         const doc = ctx.vfs.get(isDir(p) ? p + 'README.md' : p);
         const type = isDir(p) ? 'd' : '-';
         const size = isDir(p) ? '-' : String(doc.size);
@@ -188,7 +200,8 @@ const DEFS = [
         return lines.length ? { lines } : err(msg(ctx.lang, 'noMatches', { term }));
       }
       const { hit, fail: f2 } = need(ctx, 'grep', where ?? '.', 'any'); if (f2) return f2;
-      const files = hit.kind === 'file' ? [hit.vpath] : walk(ctx.vfs, hit.vpath).filter((p) => !isDir(p));
+      if (hit.kind === 'image') return err(msg(ctx.lang, 'binaryFile', { cmd: 'grep', path: where }));
+      const files = hit.kind === 'file' ? [hit.vpath] : walk(ctx.vfs, hit.vpath).filter((p) => ctx.vfs.isFile(p));
       const lines = []; let total = 0;
       for (const f of files) {
         for (const l of docLines(ctx, f)) {
@@ -219,7 +232,7 @@ const DEFS = [
           if (lines.length > LIMITS.treeEntries) return;
           const last = i === kids.length - 1;
           const name = isDir(p) ? baseName(p) : displayName(p);
-          lines.push(line(span(prefix + (last ? '└── ' : '├── '), { c: 'meta' }), span(name, { v: p, c: isDir(p) ? 'dir' : 'file' })));
+          lines.push(line(span(prefix + (last ? '└── ' : '├── '), { c: 'meta' }), span(name, { v: p, c: kindOf(ctx, p) })));
           if (isDir(p)) { dirs++; rec(p, prefix + (last ? '    ' : '│   ')); } else files++;
         });
       };
@@ -245,7 +258,7 @@ const DEFS = [
       const re = globToRegExp(o.values.name);
       const found = walk(ctx.vfs, hit.vpath).filter((p) => re.test(isDir(p) ? baseName(p).replace(/\/$/, '') : displayName(p)));
       if (!found.length) return err(msg(ctx.lang, 'noFind', { pattern: o.values.name }));
-      return { lines: found.slice(0, LIMITS.lines).map((p) => line(span(tildePath(dirOf(p)) + '/' + (isDir(p) ? baseName(p) : displayName(p)), { v: p, c: isDir(p) ? 'dir' : 'file' }))) };
+      return { lines: found.slice(0, LIMITS.lines).map((p) => line(span(tildePath(dirOf(p)) + '/' + (isDir(p) ? baseName(p) : displayName(p)), { v: p, c: kindOf(ctx, p) }))) };
     },
   },
   {
@@ -366,11 +379,21 @@ const DEFS = [
     run(ctx, args) { return args.length ? tooMany(ctx, this) : { open: { vpath: 'contact.md', mode: 'cat' } }; },
   },
   {
-    name: 'view', synopsis: 'view <image> [--color]', pipe: 'none', later: true,
+    name: 'view', synopsis: 'view <image> [--color]', pipe: 'none',
+    options: { long: ['color', 'colour'] },
     summary: { nl: 'Toon een productbeeld', en: 'Show a product image' },
-    description: { nl: 'Toont een productbeeld in fosforgroen, of met --color in de originele kleuren.', en: 'Shows a product image in phosphor green, or with --color in its original colours.' },
-    examples: ['view products/babbl/babbl.jpg --color'],
-    run(ctx) { return err(msg(ctx.lang, 'later', { cmd: 'view' })); },
+    description: {
+      nl: 'Opent een productbeeld in de viewer: in fosforgroen, zoals op de pagina, of met --color in de originele kleuren. In de viewer wissel je tussen beide; Esc sluit. Beelden staan naast hun document, bijvoorbeeld products/babbl/babbl.jpg; ls toont ze.',
+      en: 'Opens a product image in the viewer: in phosphor green, as on the page, or with --color in its original colours. In the viewer you can switch between both; Esc closes. Images sit next to their document, for example products/babbl/babbl.jpg; ls shows them.',
+    },
+    optionHelp: [['--color', { nl: 'originele kleuren', en: 'original colours' }]],
+    examples: ['view products/babbl/babbl.jpg', 'view ~/products/flow/instance-monitor.png --color', 'find -name "*.png"'],
+    run(ctx, args) {
+      const { o, fail } = opts(ctx, this, args); if (fail) return fail;
+      if (o.operands.length !== 1) return o.operands.length ? tooMany(ctx, this) : missing(ctx, this);
+      const { hit, fail: f2 } = need(ctx, 'view', o.operands[0], 'image'); if (f2) return f2;
+      return { effect: 'view', view: { vpath: hit.vpath, color: o.flags.has('color') || o.flags.has('colour') } };
+    },
   },
   {
     name: 'display', synopsis: 'display [<setting> on|off]', pipe: 'source',
