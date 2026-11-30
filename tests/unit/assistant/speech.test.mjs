@@ -162,5 +162,17 @@ test('mistral speech: pronunciation hints only for words in the text ("TaktX" is
   assert.deepEqual(bodies[0].phoneme_hints, { TaktX: ['t', 'ɛ', 'k', 't', 'ɪ', 'k', 's'] });
   assert.equal('phoneme_hints' in bodies[1], false);
   const { loadConfig } = await import('../../../assistant/src/config.mjs');
-  assert.deepEqual(loadConfig({}).voice.mistral.phonemeHints.TaktX.join(''), 'tɛktɪks');
+  const hints = loadConfig({}).voice.mistral.phonemeHints;
+  assert.equal(hints['*'].TaktX.join(''), 'tɛktɪks');
+  // per language: in Dutch "Eric" is "Eerik"; the English voice keeps its own "Eric"
+  const sent = [];
+  const per = createMistralTts({ baseUrl: 'x', apiKey: 'k', model: 'm', voices: { nl: 'lotte', en: 'oliver' }, phonemeHints: hints,
+    fetchImpl: async (url, init) => { sent.push(JSON.parse(init.body).phoneme_hints ?? {}); return new Response('', { headers: { 'content-type': 'text/event-stream' } }); } });
+  await per.stream('Eric Hendriks richtte TaktX op.', { language: 'nl', onPcm() {} });
+  await per.stream('Eric Hendriks founded TaktX.', { language: 'en', onPcm() {} });
+  await per.stream('Erica en Ericsson.', { language: 'nl', onPcm() {} });
+  assert.deepEqual(Object.keys(sent[0]).sort(), ['Eric', 'TaktX']);
+  assert.equal(sent[0].Eric.join(''), 'erɪk');
+  assert.deepEqual(Object.keys(sent[1]), ['TaktX']);
+  assert.deepEqual(sent[2], {}, 'only the whole word');
 });

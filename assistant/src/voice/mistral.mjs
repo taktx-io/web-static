@@ -70,9 +70,13 @@ export function createMistralStt({ baseUrl, apiKey, model, contextBias = [], tim
  * @param {{baseUrl: string, apiKey: string, model: string, voices: Record<string,string>, timeoutMs?: number, fetchImpl?: typeof fetch}} o
  */
 export function createMistralTts({ baseUrl, apiKey, model, voices, rate = 24_000, phonemeHints = null, timeoutMs = 20_000, fetchImpl = globalThis.fetch }) {
-  // Only hints for words that occur in the text (the request stays small).
-  const hintsFor = (text) => {
-    const used = Object.entries(phonemeHints ?? {}).filter(([w]) => text.includes(w));
+  // Pronunciation hints: { "*": {word: phones}, nl: {word: phones}, … } (a flat {word: phones} applies to
+  // every language). Only words that occur in the text are sent, so the request stays small.
+  const hintsFor = (text, language) => {
+    const h = phonemeHints ?? {};
+    const flat = Object.values(h).every(Array.isArray);
+    const table = flat ? h : { ...(h['*'] ?? {}), ...(h[language] ?? {}) };
+    const used = Object.entries(table).filter(([w]) => new RegExp(`(^|[^\\p{L}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'u').test(text));
     return used.length ? { phoneme_hints: Object.fromEntries(used) } : {};
   };
   const url = `${baseUrl.replace(/\/+$/, '')}/audio/speech`;
@@ -85,7 +89,7 @@ export function createMistralTts({ baseUrl, apiKey, model, voices, rate = 24_000
       const res = await call(fetchImpl, url, {
         method: 'POST',
         headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json', accept: 'audio/wav, application/json' },
-        body: JSON.stringify({ model, input: text, voice_id: voice, response_format: 'wav', ...hintsFor(text) }),
+        body: JSON.stringify({ model, input: text, voice_id: voice, response_format: 'wav', ...hintsFor(text, language) }),
       }, { timeoutMs, signal });
       let audio;
       if (/^application\/json/i.test(res.headers.get('content-type') ?? '')) {
@@ -110,7 +114,7 @@ export function createMistralTts({ baseUrl, apiKey, model, voices, rate = 24_000
       const res = await call(fetchImpl, url, {
         method: 'POST',
         headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json', accept: 'text/event-stream' },
-        body: JSON.stringify({ model, input: text, voice_id: voice, response_format: 'pcm', stream: true, ...hintsFor(text) }),
+        body: JSON.stringify({ model, input: text, voice_id: voice, response_format: 'pcm', stream: true, ...hintsFor(text, language) }),
       }, { timeoutMs, signal });
       if (!res.body) throw new VoiceError('protocol');
       const reader = res.body.getReader(); const dec = new TextDecoder();
