@@ -72,7 +72,7 @@ Playwright is pinned to the browser version installed in the dev container (`@pl
 - Tokens in `site/brand/tokens.css` are the brief's values; `tests/unit/tokens.test.mjs` checks WCAG AA.
 - One monospace family everywhere (IBM Plex Mono, self-hosted). No external fonts, scripts or analytics.
 - On light backgrounds green text is `#17663A` or darker; never light green on light.
-- The only colour exception: the Guru Meditation easter egg in authentic red on black (plan §5a).
+- Errors are phosphor green like everything else, never orange or red. The only colour exception: the Guru Meditation easter egg in authentic red on black (plan §5a).
 - Without JavaScript the page must read as a normal document with working links.
 
 ## Process rules

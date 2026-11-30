@@ -18,7 +18,7 @@ test('natural-language questions go to the assistant', () => {
 });
 
 test('command-like unknown input is "not found", never a question', () => {
-  for (const s of ['rm -rf /', 'sudo ls', ':(){ :|:& };:']) assert.equal(classify(s).kind, 'destructive', s);
+  for (const s of ['rm -rf /', 'sudo ls', ':(){ :|:& };:', '\\rm', '\\rm -rf ~', '/bin/rm x', 'command rm x', "'rm' -rf /", 'env sudo ls', '/usr/sbin/shutdown now']) assert.equal(classify(s).kind, 'destructive', s);
   for (const s of ['git status', 'vim about.md', 'curl https://example.org', 'echo $HOME', 'python3', 'npm install --save x', 'cat2 file.md'])
     assert.equal(classify(s).kind, 'notFound', s);
   assert.equal(classify('git status').name, 'git');

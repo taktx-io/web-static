@@ -17,6 +17,19 @@ const QUESTION_WORDS = new Set([
 const DESTRUCTIVE = /^(?:sudo|su|rm|rmdir|format|mkfs(?:\.\w+)?|dd|shutdown|halt|poweroff|init\s+0|kill\s+-9|killall|chmod\s+-R|chown\s+-R)(?:\s|$)|^:\s*\(\s*\)\s*\{/;
 const SHELLISH = /(^|\s)-{1,2}\w|[|;&<>`$\\=]|\/|~|\.\w{1,4}(\s|$)/;
 
+// What a shell would actually run: `\rm`, `'rm'`, `/bin/rm`, `command rm` and `env rm` are all rm.
+function unwrap(text) {
+  let t = text, prev;
+  do {
+    prev = t;
+    t = t.replace(/^(?:command|builtin|exec|env|nohup|time)\s+/, '')
+      .replace(/^\\/, '')
+      .replace(/^(['"])([^'"\s]+)\1(?=\s|$)/, '$2')
+      .replace(/^(?:\/usr)?(?:\/local)?\/s?bin\//, '');
+  } while (t !== prev);
+  return t;
+}
+
 /**
  * @returns {{kind: 'empty'} | {kind: 'destructive', text: string} | {kind: 'command', name: string} | {kind: 'question', text: string}
  *          | {kind: 'notFound', name: string, maybeQuestion: boolean}}
@@ -24,7 +37,7 @@ const SHELLISH = /(^|\s)-{1,2}\w|[|;&<>`$\\=]|\/|~|\.\w{1,4}(\s|$)/;
 export function classify(input) {
   const text = String(input ?? '').trim();
   if (!text) return { kind: 'empty' };
-  if (DESTRUCTIVE.test(text)) return { kind: 'destructive', text };
+  if (DESTRUCTIVE.test(unwrap(text))) return { kind: 'destructive', text };
   const first = text.split(/\s+/)[0];
   if (COMMAND_NAMES.includes(first)) return { kind: 'command', name: first };
   const words = text.split(/\s+/);

@@ -15,7 +15,7 @@
   --frame-label: #97DFAC; /* title inside a frame */
   --cursor: #9BFFBE;      /* block cursor */
   --print-green: #17663A; /* green text on white / light backgrounds */
-  --error: #FFB5A2;       /* error text in the status line */
+  --error: #79FFAA;       /* error text: bright phosphor, never orange or red (only the Guru is red) */
 
   --hover: #14291B;
   --current: #142D1D;
