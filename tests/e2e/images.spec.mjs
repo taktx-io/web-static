@@ -1,5 +1,5 @@
 // Phase 4: product images in the phosphor renderer, the colour view and `view`.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.mjs';
 
 const type = async (page, cmd) => { await page.locator('#cmd').fill(cmd); await page.locator('#cmd').press('Enter'); };
 const composed = (process.env.E2E_DIR ?? '').includes('pages');

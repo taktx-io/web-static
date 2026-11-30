@@ -104,7 +104,7 @@ ${canonical ? `<meta property="og:url" content="${SITE_ORIGIN}${canonical}">` : 
 <link rel="preload" href="/assets/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=${'{{ASSET_VERSION}}'}">
-<script>document.documentElement.classList.add('js')</script>`;
+<script>(function(d){d.classList.add('js');try{var s=JSON.parse(localStorage.getItem('taktx.display')||'{}');if(!sessionStorage.getItem('taktx.powered')&&s.effects!==false&&s.persistence!==false&&!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('boot');setTimeout(function(){d.classList.remove('boot')},5000)}}catch(e){}})(document.documentElement)</script>`;
 }
 
 /**

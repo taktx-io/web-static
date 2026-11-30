@@ -52,6 +52,22 @@ html.crt-cursor .shellprompt input { caret-color: transparent; }
 }
 @keyframes phosphor-decay { from { opacity: var(--persistence); } 25% { opacity: calc(var(--persistence) * .74); } 75% { opacity: calc(var(--persistence) * .19); } to { opacity: 0; } }
 
+/* ---------- boot screen (first visit of a session, and reboot) ----------
+   html.boot is set by a tiny inline script before first paint, so the page does not flash before the
+   boot screen; it is removed when the boot screen mounts, or after 5 s whatever happens. */
+html.boot body::after { content: ""; position: fixed; inset: 0; z-index: 95; background: var(--void); }
+.crt-boot {
+  position: fixed; inset: 0; z-index: 96; background: var(--void); cursor: pointer;
+  padding: clamp(16px, 4vw, 48px); display: flex; flex-direction: column; justify-content: space-between;
+}
+.boot-text { margin: 0; font: 400 15px/1.5 var(--mono); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.boot-hint { margin: 0; font: 400 13px/1.5 var(--mono); color: var(--meta); max-width: none; }
+html.crt-glow .boot-text { text-shadow: 0 0 .85px #B5FFCC35, 0 0 3px #79FFAA22; }
+html.crt-scanlines .crt-boot { background-image: repeating-linear-gradient(to bottom, #79FFAA0D 0 1px, transparent 1px 2px); }
+.boot-cursor { display: inline-block; width: .6em; height: 1.1em; vertical-align: -.2em; background: var(--cursor); animation: boot-blink 1s steps(1, end) infinite; }
+@keyframes boot-blink { 50% { opacity: 0; } }
+@media (max-width: 700px) { .boot-text { font-size: 13px; } }
+
 /* ---------- power-on (once per session) and reboot ----------
    An overlay mask opens from a horizontal line in the middle. The page underneath is live from the
    first moment: the mask takes no pointer events and is hidden from assistive technology. */
@@ -81,6 +97,50 @@ html.js .fx-toggle { display: inline-block; }
 .fx-toggle[aria-pressed="true"] { color: var(--phosphor); border-color: var(--frame); }
 .fx-toggle:hover { color: var(--text); }
 
+/* ---------- mode 80x25: classic text mode (textmode.mjs sets --tm-font) ----------
+   One font size, one line height, everything on an 80×25 grid: 24 rows of output, 1 prompt row.
+   Headings are bold or upper case instead of larger; rules and boxes give way to plain rows. */
+html.js.textmode .terminal { align-items: center; }
+html.js.textmode .terminal-bar { align-self: stretch; }
+html.js.textmode .screen, html.js.textmode .input-area {
+  flex: none; width: calc(80ch + 10px); margin: 0; font-size: var(--tm-font); line-height: 1.25; background: var(--void);
+}
+html.js.textmode .screen { height: calc(24 * 1.25em); margin-top: 10px; }
+html.js.textmode .output { padding: 0; scrollbar-gutter: stable; }
+html.js.textmode .output * {
+  font-size: 1em !important; line-height: 1.25 !important; letter-spacing: 0 !important;
+  margin-top: 0 !important; margin-bottom: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important;
+  max-width: none !important; min-height: 0 !important; border-top: 0 !important; border-bottom: 0 !important;
+}
+html.js.textmode .output :is(.executed, .page h1, .page h2, .page h3, .page p, .page ul, .page blockquote, .page .code,
+  .routes, .commands, .directory, .status-list, .table-wrap, .doc-image, .plain-actions, .term-out) { margin-bottom: 1.25em !important; }
+html.js.textmode .executed { gap: 0 1ch; }
+html.js.textmode .page h1 { text-transform: uppercase; font-weight: 600; }
+html.js.textmode .page h1 .hl { color: var(--phosphor); }
+html.js.textmode .page h2 { text-transform: uppercase; }
+html.js.textmode .page .kicker { color: var(--meta); }
+html.js.textmode .page blockquote { padding-left: 2ch !important; border-left-width: 0; background: none; }
+html.js.textmode .page blockquote::before { content: "> "; float: left; margin-left: -2ch; color: var(--phosphor); }
+html.js.textmode .routes { gap: 0 2ch; }
+html.js.textmode .route strong { margin: 0; }
+html.js.textmode .command-tile, html.js.textmode .file { gap: 0 2ch; padding-left: 0; padding-right: 0; }
+html.js.textmode .command-tile { grid-template-columns: 24ch minmax(0, 1fr) 2ch; }
+html.js.textmode .file { grid-template-columns: 24ch minmax(0, 1fr) 14ch; }
+html.js.textmode .page .status-list > li { grid-template-columns: 18ch 16ch minmax(0, 1fr); gap: 0 2ch; }
+html.js.textmode .status { border: 0; padding: 0; }
+html.js.textmode .status::before { content: "["; } html.js.textmode .status::after { content: "]"; }
+html.js.textmode .table th, html.js.textmode .table td { padding: 0 2ch 0 0; }
+html.js.textmode .doc-image img { max-height: calc(10 * 1.25em); border: 0; }
+html.js.textmode .doc-image figcaption { color: var(--meta); }
+html.js.textmode .action { min-height: 0; padding: 0 1ch; }
+html.js.textmode .input-area { padding: 0; border-top: 0; height: 1.25em; }
+html.js.textmode .input-area::before, html.js.textmode .prompt-hint, html.js.textmode .run { display: none; }
+html.js.textmode .shellprompt { gap: 1ch; }
+html.js.textmode .shellprompt label, html.js.textmode .shellprompt input { font-size: 1em; line-height: 1.25; }
+html.js.textmode .shellprompt input { padding: 0; height: 1.25em; }
+html.js.textmode .shellprompt input:focus-visible { outline: 0; }
+html.js.textmode .prompt-glow { font-size: 1em; line-height: 1.25; }
+
 /* ---------- Guru Meditation (easter egg, plan §5a): authentic red on black ---------- */
 .guru {
   position: absolute; left: 0; right: 0; top: 0; z-index: 30; padding: 10px 12px; background: #000;
@@ -96,12 +156,14 @@ html:not(.crt-persistence) .guru-box { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .phosphor-caret, .afterimage, .frame.powering, .crt-open i, .guru-box { animation: none !important; }
-  .crt-open { display: none !important; }
+  .crt-open, .crt-boot { display: none !important; }
+  html.boot body::after { display: none; }
   .afterimage, .prompt-glow { display: none !important; }
 }
 @media print {
   .screen, .input-area { background-image: none !important; box-shadow: none !important; }
-  .screen::after, .afterimage, .prompt-phosphor, .crt-open, .crt-off, .crt-dot, .guru, .fx-toggle { display: none !important; }
+  .screen::after, .afterimage, .prompt-phosphor, .crt-open, .crt-boot, .crt-off, .crt-dot, .guru, .fx-toggle { display: none !important; }
+  html.boot body::after { display: none !important; }
   .output, .sidebar, .input-area { text-shadow: none !important; }
 }
 html:not(.js) .fx-divider { display: none; }

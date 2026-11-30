@@ -428,6 +428,27 @@ const DEFS = [
     },
   },
   {
+    name: 'mode', synopsis: 'mode [80x25|auto]', pipe: 'source',
+    summary: { nl: 'Tekstmodus: 80×25 of automatisch', en: 'Text mode: 80×25 or automatic' },
+    description: {
+      nl: 'mode 80x25 zet de terminal in een klassieke tekstmodus van 80 kolommen en 25 regels, met de letters zo groot als het venster toelaat. mode auto zet de gewone, meeschalende weergave terug. De navigatie blijft gewoon werken. Is het venster te klein voor leesbare 80×25, dan pauzeert de modus tot er weer ruimte is. De keuze blijft bewaard in deze browser.',
+      en: 'mode 80x25 puts the terminal in a classic text mode of 80 columns by 25 rows, with letters as large as the window allows. mode auto restores the normal responsive layout. Navigation keeps working. If the window is too small for a readable 80×25, the mode pauses until there is room again. The choice is kept in this browser.',
+    },
+    examples: ['mode', 'mode 80x25', 'mode auto'],
+    run(ctx, args) {
+      const tm = ctx.textMode ?? { mode: 'auto', fits: false, active: false };
+      if (args.length === 0) {
+        const note = tm.mode === '80x25' && !tm.active ? msg(ctx.lang, 'modePaused') : '';
+        return { lines: [line(span('mode '), span(tm.mode, { c: 'strong' }), ...(note ? [span(`  ${note}`, { c: 'meta' })] : []))] };
+      }
+      if (args.length !== 1 || !['80x25', 'auto'].includes(args[0].toLowerCase())) return err(msg(ctx.lang, 'usage', { usage: this.synopsis }));
+      if (ctx.inPipe) return err(msg(ctx.lang, 'notInPipe', { cmd: 'mode' }));
+      const mode = args[0].toLowerCase();
+      if (mode === '80x25' && !tm.fits) return err(msg(ctx.lang, 'modeTooSmall'));
+      return { effect: 'mode', mode, lines: [line(span(`mode ${mode}`, { c: 'meta' }))] };
+    },
+  },
+  {
     name: 'reboot', synopsis: 'reboot', pipe: 'none',
     summary: { nl: 'Herstart de virtuele terminal', en: 'Restart the virtual terminal' },
     description: {

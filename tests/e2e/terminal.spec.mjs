@@ -1,5 +1,5 @@
 // Phase 2: the terminal engine in the browser.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.mjs';
 
 const type = async (page, cmd) => {
   await page.locator('#cmd').fill(cmd);

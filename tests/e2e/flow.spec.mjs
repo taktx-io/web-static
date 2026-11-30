@@ -1,6 +1,6 @@
 // Runs only against the composed site (E2E_DIR=dist/pages after `npm run build`):
 // the Angular TaktX Flow site under /flow/ must keep working.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.mjs';
 
 test.skip(!(process.env.E2E_DIR ?? '').includes('pages'), 'needs the composed dist/pages');
 

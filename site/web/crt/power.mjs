@@ -1,5 +1,8 @@
-// Power-on (once per session, ~0.58 s) and the virtual reboot cycle (~1.5 s), both purely visual.
-// Content is in the page from the start; these never delay reading or navigation.
+// Boot screen + power-on (once per session) and the virtual reboot cycle, all purely visual.
+// Content is in the page from the start. The boot screen covers it for about 2 s and any key, click
+// or tap skips it; the power-on never blocks anything.
+
+import { bootScreen } from './boot.mjs';
 
 const SESSION_KEY = 'taktx.powered';
 
@@ -19,6 +22,13 @@ function openingMask() {
   return el;
 }
 
+/** First load of a session: boot screen, then power-on. */
+export async function startUp(frame, settings) {
+  if (!settings.active().persistence || !once()) { document.documentElement.classList.remove('boot'); return; }
+  await bootScreen();
+  await powerOn(frame, settings, { force: true });
+}
+
 export function powerOn(frame, settings, { force = false } = {}) {
   if (!settings.active().persistence || (!force && !once())) return Promise.resolve();
   const line = openingMask();
@@ -36,7 +46,7 @@ export function powerOn(frame, settings, { force = false } = {}) {
 
 /**
  * Reboot: the picture collapses to a horizontal line, the line shrinks to a dot that glows and fades,
- * a short black screen, then power-on. `reset` runs while the screen is black.
+ * a short black screen, the boot screen, then power-on. `reset` runs while the screen is black.
  */
 export async function reboot(frame, settings, reset) {
   if (!settings.active().persistence || typeof frame.animate !== 'function') { await reset(); return; }
@@ -63,6 +73,7 @@ export async function reboot(frame, settings, reset) {
   await new Promise((r) => setTimeout(r, 120));
   frame.getAnimations().forEach((a) => a.cancel());
   off.remove(); dot.remove();
-  // 5. power-on
+  // 5. the boot screen, then power-on
+  await bootScreen();
   await powerOn(frame, settings, { force: true });
 }

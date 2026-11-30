@@ -48,7 +48,7 @@ export function execute(input, session, env) {
       if (!last && def.pipe === 'none') return pipeError(lang, name);
       if (i > 0 && def.pipe !== 'filter' && name !== 'cat') return pipeError(lang, name);
     }
-    const ctx = { vfs: env.vfs, text: env.text, lang, cwd: session.cwd, history: session.history, input: input_, inPipe: stages.length > 1, display: env.display?.() };
+    const ctx = { vfs: env.vfs, text: env.text, lang, cwd: session.cwd, history: session.history, input: input_, inPipe: stages.length > 1, display: env.display?.(), textMode: env.textMode?.() };
     result = def.run(ctx, args);
     if (result.error || last) break;
     input_ = (result.lines ?? []).map(plain);

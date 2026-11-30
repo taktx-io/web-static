@@ -5,8 +5,9 @@
 import { createSettings } from './settings.mjs';
 import { initCursor } from './cursor.mjs';
 import { initAfterglow } from './afterglow.mjs';
-import { powerOn, reboot } from './power.mjs';
+import { startUp, reboot } from './power.mjs';
 import { showGuru } from './guru.mjs';
+import { createTextMode } from './textmode.mjs';
 
 export function initCrt() {
   const frame = document.querySelector('.frame');
@@ -15,11 +16,12 @@ export function initCrt() {
   const input = document.getElementById('cmd');
   const field = input?.closest('.prompt-field');
   const settings = createSettings();
-  if (!frame || !screen || !output || !input || !field) return { settings };
+  const textMode = createTextMode({ terminal: document.querySelector('.terminal'), bar: document.querySelector('.terminal-bar') });
+  if (!frame || !screen || !output || !input || !field) { document.documentElement.classList.remove('boot'); return { settings, textMode }; }
 
   initCursor({ input, field, settings });
   initAfterglow({ screen, output, settings });
-  powerOn(frame, settings);
+  startUp(frame, settings);
 
   // A visible, persistent switch for everyone who does not want to type `display effects off`.
   const toggle = document.querySelector('.fx-toggle');
@@ -30,6 +32,7 @@ export function initCrt() {
 
   return {
     settings,
+    textMode,
     reboot: (reset) => reboot(frame, settings, reset),
     guru: (code, label) => showGuru({ screen, input, code, label }),
   };

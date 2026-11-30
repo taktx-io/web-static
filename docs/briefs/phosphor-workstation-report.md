@@ -102,6 +102,29 @@ Removed: `site/template.html`, `site/i18n/*.json`, `site/site.css`, `site/public
 - Headline letter-spacing is less tight (−0.045 em instead of −0.075 em) because IBM Plex Mono is wider
   than the system fonts the prototype was tuned on.
 
+## Additions after phase 4 (2026-11-30)
+
+- **Errors in phosphor green.** The error colour token was a pale orange-red; it is now the bright
+  phosphor green. The Guru Meditation is the only red on the site (rule added to CLAUDE.md).
+- **`\rm` and friends.** `\rm`, `'rm'`, `/bin/rm`, `command rm` and `env sudo …` are recognised as the
+  commands a shell would run, so they get the Guru Meditation like `rm` itself.
+- **Boot screen** (`site/web/crt/boot.mjs`): a short BIOS-style screen, about 2 s, before the power-on, on
+  the first visit of a session and on `reboot`: header, a memory count to 640K, device checks, "Booting
+  from fixed disk 0". The text is a pastiche: no real BIOS vendor is imitated. Any key, click or tap
+  skips it, and that key does not reach the prompt. Not shown with reduced motion, with effects or
+  persistence off, without JavaScript, or in print. The page is in the DOM underneath all along and the
+  overlay is aria-hidden. A tiny inline script sets `html.boot` before first paint so the page does not
+  flash first, with a 5 s fail-safe.
+- **`mode 80x25` / `mode auto`** (`site/web/crt/textmode.mjs`, documented in `help` and `man mode`): the
+  terminal becomes a fixed 80×25 grid (24 output rows and the prompt row), with the font as large as
+  the window allows. Headings become bold or upper case instead of larger, boxes and rules become
+  plain rows. The sidebar navigation stays. Below a readable size (9 px) the command refuses with a
+  message, and an active mode pauses until the window is large enough again. Kept per browser.
+- **Tests:** e2e fixture `tests/e2e/fixtures.mjs` starts ordinary tests as already booted; new tests for
+  the boot screen (once per session, skip by key, none with reduced motion), the slower reboot, and
+  `mode` (80 columns on desktop, refused on a phone, kept across reload). Unit 95, e2e 78 site-only
+  (156/156 over two repeats), 88 on the composed site.
+
 ## Phase 4 — product documents and images
 
 Status: **done, waiting for review.** Screenshots in `docs/briefs/screenshots/phase-4/`.
@@ -202,7 +225,7 @@ Status: **done, waiting for review.** Screenshots in `docs/briefs/screenshots/ph
 - No `brightness` setting: lowering brightness would push text below AA; the four switches cover the rest.
 - Not checked on real phones, other browsers (Firefox, Safari) or high-refresh/low-end hardware; the
   effects use only CSS animations and event-driven sampling, but this needs a real-device pass in phase 6.
-- `mode 80x25` is still not built.
+- `mode 80x25` was built later (see "Additions after phase 4").
 
 ## Phase 2 — terminal engine
 
@@ -258,7 +281,7 @@ Status: **done, waiting for review.**
 ### Not done yet
 
 - The block cursor, glow on typed characters, afterglow, power-on and `reboot` are phase 3.
-- `mode 80x25` (optional easter egg) is not built.
+- `mode 80x25` was built later (see "Additions after phase 4").
 - The assistant behind `ask` and questions is phase 5.
 
 ## Decisions taken (2026-11-29)

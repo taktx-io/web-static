@@ -119,7 +119,7 @@ Triggers, agreed with Eric:
 
 ## 6. Not built in the first pass
 
-- `mode 80x25` easter egg (optional in the brief) — after phase 6 if wanted.
+- ~~`mode 80x25` easter egg~~ — built on 2026-11-30 at Eric's request, together with a boot screen (see the report, "Additions after phase 4").
 - Downloadable PDF CV — waits for the approved CV.
 - Brand applications outside the site (brief §9) — only tokens and logo variants now.
 - Vector store, embeddings, chat persistence on the server (chat state lives only in the browser tab).

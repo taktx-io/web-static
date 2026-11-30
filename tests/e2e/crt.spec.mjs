@@ -1,5 +1,5 @@
 // Phase 3: the CRT renderer. Effects are a presentation layer: switchable, bounded, never in the way.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.mjs';
 
 const type = async (page, cmd) => { await page.locator('#cmd').fill(cmd); await page.locator('#cmd').press('Enter'); };
 const htmlClass = (page) => page.evaluate(() => document.documentElement.className);
@@ -89,9 +89,13 @@ test('scrolling leaves at most three trail layers, cleaned up afterwards', async
   await expect(page.locator('.afterimage')).toHaveCount(0);
 });
 
-test('power-on runs once per session', async ({ page }) => {
+test('boot screen and power-on run once per session', async ({ page }) => {
   await page.evaluate(() => sessionStorage.removeItem('taktx.powered'));
   await page.reload();
+  await expect(page.locator('.crt-boot')).toBeVisible();
+  await expect(page.locator('.crt-boot')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('.boot-text')).toContainText('Memory test', { timeout: 3000 });
+  await expect(page.locator('.crt-boot')).toHaveCount(0, { timeout: 4000 });
   await expect(page.locator('.frame.powering')).toBeAttached();
   await page.waitForTimeout(900);
   await page.reload();
@@ -99,18 +103,20 @@ test('power-on runs once per session', async ({ page }) => {
   await expect(page.locator('.frame.powering')).toHaveCount(0);
 });
 
-test('reboot: screen off and on, back home with a fresh session, in about 1.5 s', async ({ page }) => {
+test('reboot: screen off, boot screen, power-on, back home with a fresh session, in about 4 s', async ({ page }) => {
   await type(page, 'cd products');
   await expect(page).toHaveURL('/en/products/');
   const t0 = Date.now();
   await type(page, 'reboot');
   await expect(page.locator('.crt-dot')).toBeAttached();
   await expect(page).toHaveURL('/en/', { timeout: 4000 });
-  await expect(page.locator('.crt-off, .crt-dot')).toHaveCount(0, { timeout: 4000 });
+  await expect(page.locator('.crt-boot')).toBeAttached({ timeout: 4000 });
+  await expect(page.locator('.crt-off, .crt-dot')).toHaveCount(0);
+  await expect(page.locator('.crt-boot')).toHaveCount(0, { timeout: 5000 });
   await expect(page.locator('.frame.powering')).toHaveCount(0, { timeout: 4000 });
   const took = Date.now() - t0;
-  expect(took).toBeGreaterThan(900);
-  expect(took).toBeLessThan(3000);
+  expect(took).toBeGreaterThan(2500);
+  expect(took).toBeLessThan(6000);
   await expect(page.locator('#prompt-label')).toHaveText('visitor@taktx:~$');
   await expect(page.locator('.output h1')).toContainText('AI-native engineering');
   await type(page, 'history');
@@ -187,4 +193,43 @@ test.describe('reduced motion', () => {
     await expect(page).toHaveURL('/en/');
     await expect(page.locator('.crt-dot')).toHaveCount(0);
   });
+});
+
+test('any key skips the boot screen, and the key does not reach the prompt', async ({ page }) => {
+  await page.evaluate(() => sessionStorage.removeItem('taktx.powered'));
+  await page.reload();
+  await expect(page.locator('.crt-boot')).toBeVisible();
+  await page.keyboard.press('x');
+  await expect(page.locator('.crt-boot')).toHaveCount(0);
+  await expect(page.locator('#cmd')).toHaveValue('');
+});
+
+test('no boot screen with reduced motion', async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  await page.goto('/en/');
+  await page.waitForFunction(() => document.documentElement.classList.contains('crt'));
+  await expect(page.locator('.crt-boot')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.classList.contains('boot'))).toBe(false);
+  await ctx.close();
+});
+
+test('mode 80x25 puts the terminal on an 80-column grid, mode auto restores it', async ({ page }, info) => {
+  await type(page, 'mode 80x25');
+  if (info.project.name === 'mobile') {
+    await expect(page.locator('.output')).toContainText('not enough room');
+    await expect(page.locator('html')).not.toHaveClass(/textmode/);
+    return;
+  }
+  await expect(page.locator('html')).toHaveClass(/textmode/);
+  const cols = await page.evaluate(() => {
+    const s = document.querySelector('.screen');
+    const fs = parseFloat(getComputedStyle(s).fontSize);
+    return Math.round((s.clientWidth - 10) / (fs * 0.6));
+  });
+  expect(cols).toBe(80);
+  await page.reload();
+  await expect(page.locator('html')).toHaveClass(/textmode/);
+  await type(page, 'mode auto');
+  await expect(page.locator('html')).not.toHaveClass(/textmode/);
 });

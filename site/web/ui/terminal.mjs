@@ -47,7 +47,7 @@ export async function initTerminal({ crt = null } = {}) {
     fetch(`/assets/corpus.${lang}.json`).then((r) => r.json()),
   ]).then(([manifest, corpus]) => {
     const texts = new Map(corpus.docs.map((d) => [d.path, d.text]));
-    env = { vfs: new Vfs(manifest), text: (p) => texts.get(p), lang, display: () => crt?.settings.active() };
+    env = { vfs: new Vfs(manifest), text: (p) => texts.get(p), lang, display: () => crt?.settings.active(), textMode: () => crt?.textMode?.state() };
     return env;
   }).catch(() => null);
 
@@ -337,6 +337,7 @@ export async function initTerminal({ crt = null } = {}) {
       return;
     }
     if (result.effect === 'display' && crt) crt.settings.set(result.set);
+    if (result.effect === 'mode' && crt) crt.textMode.set(result.mode);
     if (result.effect === 'view') {
       const img = env.vfs.getImage(result.view.vpath);
       appendBlock(line, [[{ t: result.view.vpath, v: result.view.vpath }, { t: `  ${img.width}×${img.height}${result.view.color ? '' : '  (phosphor)'}`, c: 'meta' }]]);
