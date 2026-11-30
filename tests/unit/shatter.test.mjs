@@ -1,7 +1,7 @@
 // Shatter game logic (site/web/games/shatter-core.mjs): deterministic with a fixed seed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, step, shatter, dist, SIZES, RESTART, MAINFRAME, EXTRA_LIFE_EVERY } from '../../site/web/games/shatter-core.mjs';
+import { createGame, step, shatter, dist, safeSpot, SIZES, RESTART, MAINFRAME, EXTRA_LIFE_EVERY } from '../../site/web/games/shatter-core.mjs';
 
 const idle = {};
 const quiet = (g) => { g.rocks = []; g.mainframe = null; g.ship.invulnerable = 0; };
@@ -111,4 +111,30 @@ test('clearing all rocks starts the next, larger wave', () => {
   assert.ok(step(g, idle, 0.016).includes('wave'));
   assert.equal(g.wave, 2);
   assert.equal(g.rocks.length, 5);
+});
+
+test('after a death the ship always comes back, even with a busy centre and a mainframe on screen', () => {
+  const g = createGame({ width: 800, height: 600, seed: 10 });
+  quiet(g);
+  // a rock parked on the centre and a mainframe crossing: the old rule waited for both to go away
+  g.rocks = [{ kind: 'monolith', x: 400, y: 300, vx: 0, vy: 0, r: 44, rot: 0, spin: 0 }];
+  g.mainframe = { x: 200, y: 150, dir: 1, hp: 3, fire: 99, t: 0, baseY: 150 };
+  g.ship.x = 400; g.ship.y = 300;
+  step(g, idle, 0.016);
+  assert.equal(g.ship.alive, false);
+  assert.equal(g.lives, 2);
+  let back = false;
+  for (let i = 0; i < 120 && !back; i++) back = step(g, idle, 0.016).includes('respawn');
+  assert.ok(back, 'respawned within about two seconds');
+  assert.ok(g.ship.alive && g.ship.invulnerable > 0);
+  assert.ok(dist(g.ship, g.rocks[0] ?? { x: -1e9, y: -1e9 }, g.w, g.h) > 100, 'not on top of the rock');
+});
+
+test('safeSpot prefers the centre and otherwise the point furthest from danger', () => {
+  const g = createGame({ width: 800, height: 600, seed: 11 });
+  quiet(g);
+  assert.deepEqual(safeSpot(g), { x: 400, y: 300 });
+  g.rocks = [{ kind: 'monolith', x: 400, y: 300, vx: 0, vy: 0, r: 44, rot: 0, spin: 0 }];
+  const p = safeSpot(g);
+  assert.ok(dist(p, g.rocks[0], g.w, g.h) > 200);
 });

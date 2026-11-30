@@ -100,6 +100,22 @@ export function shatter(g, i) {
   g.events.push(`shatter:${r.kind}`);
 }
 
+/** The centre if nothing is near it, else the point on a grid furthest from every danger. */
+export function safeSpot(g) {
+  const dangers = [...g.rocks.map((r) => ({ x: r.x, y: r.y, r: r.r })), ...g.enemyBullets.map((b) => ({ x: b.x, y: b.y, r: 4 })),
+    ...(g.mainframe ? [{ x: g.mainframe.x, y: g.mainframe.y, r: MAINFRAME.w }] : [])];
+  const clearance = (p) => Math.min(Infinity, ...dangers.map((d) => dist(d, p, g.w, g.h) - d.r));
+  const centre = { x: g.w / 2, y: g.h / 2 };
+  if (clearance(centre) > SAFE_RADIUS) return centre;
+  let best = centre; let bestC = clearance(centre);
+  for (let i = 1; i < 8; i++) for (let j = 1; j < 6; j++) {
+    const p = { x: (g.w * i) / 8, y: (g.h * j) / 6 };
+    const c = clearance(p);
+    if (c > bestC) { best = p; bestC = c; }
+  }
+  return best;
+}
+
 function killShip(g, why = 'crash') {
   const sh = g.ship;
   if (!sh.alive) return;
@@ -150,10 +166,12 @@ export function step(g, input, dt) {
       }
     }
   } else if (!g.over) {
+    // Back after a fixed delay, always: at the centre if it is clear, otherwise at the safest spot.
+    // (Waiting for a clear centre could take very long in busy waves or while a mainframe crosses.)
     sh.respawn -= dt;
-    const centre = { x: g.w / 2, y: g.h / 2 };
-    if (sh.respawn <= 0 && g.rocks.every((r) => dist(r, centre, g.w, g.h) > SAFE_RADIUS) && !g.mainframe) {
-      Object.assign(sh, { x: centre.x, y: centre.y, vx: 0, vy: 0, a: 0, alive: true, invulnerable: INVULNERABLE });
+    if (sh.respawn <= 0) {
+      const spot = safeSpot(g);
+      Object.assign(sh, { x: spot.x, y: spot.y, vx: 0, vy: 0, a: 0, alive: true, invulnerable: INVULNERABLE });
       g.events.push('respawn');
     }
   }
