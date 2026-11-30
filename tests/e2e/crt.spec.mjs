@@ -150,7 +150,10 @@ test('Guru Meditation on destructive commands: red, announced, dismissed with En
   await expect(guru).toHaveAttribute('role', 'alert');
   await expect(guru).toContainText('Software Failure.');
   await expect(guru).toContainText(/Guru Meditation #[0-9A-F]{8}\.[0-9A-F]{8}/);
-  expect(await guru.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(255, 26, 26)');
+  expect(await guru.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(121, 255, 170)'); // phosphor green
+  // an empty screen: the overlay covers the whole terminal screen
+  const [g, s] = await page.evaluate(() => [document.querySelector('.guru').getBoundingClientRect(), document.querySelector('.screen').getBoundingClientRect()].map((r) => [r.top, r.height]));
+  expect(g).toEqual(s);
   await expect(guru).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(guru).toHaveCount(0);

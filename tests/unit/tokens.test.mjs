@@ -55,6 +55,6 @@ for (const fg of ['text', 'reading', 'meta', 'phosphor', 'frame-label']) {
   });
 }
 
-test('Guru Meditation red on black meets AA', () => {
-  assert.ok(contrast('#FF1A1A', '#000000') >= 4.5);
+test('Guru Meditation (phosphor green on the void) meets AA', () => {
+  assert.ok(contrast('#79FFAA', '#080E0B') >= 4.5);
 });

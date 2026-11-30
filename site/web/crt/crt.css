@@ -129,20 +129,23 @@ html.crt-cursor .tty-focused .tc-cursor { animation: tty-blink 1.06s steps(1, en
 @keyframes tty-blink { 50% { background: none; color: inherit; } }
 html.crt-scanlines .tty { background-image: repeating-linear-gradient(to bottom, #79FFAA11 0 1px, transparent 1px 2px); }
 html.crt-glow .tty { text-shadow: 0 0 .85px #B5FFCC35, 0 0 3px #79FFAA0D; box-shadow: inset 0 0 60px #00000038; }
-.tty .guru { position: absolute; padding: 0; }
+.tty .guru { position: absolute; inset: 0; padding: .5em 1ch; }
 .tty .guru, .tty .guru p { font-size: 1em; line-height: 1.25; }
 .tty .guru-box { border-width: .5em; padding: .75em 1ch; }
 
-/* ---------- Guru Meditation (easter egg, plan §5a): authentic red on black ---------- */
+/* ---------- Guru Meditation (easter egg, plan §5a): an empty screen with only the alert box ----------
+   As on the Amiga the screen goes blank and the box sits at the top; in the site's phosphor green. */
 .guru {
-  position: absolute; left: 0; right: 0; top: 0; z-index: 30; padding: 10px 12px; background: #000;
-  font: 600 15px/1.5 var(--mono); color: #FF1A1A; text-align: center; cursor: pointer;
+  position: absolute; inset: 0; z-index: 30; padding: 10px 12px; background: var(--void);
+  font: 600 15px/1.5 var(--mono); color: var(--phosphor); text-align: center; cursor: pointer;
 }
-.guru-box { border: 6px solid #FF1A1A; padding: 14px 10px 16px; animation: guru-blink 1.6s steps(1, end) infinite; }
-.guru p { margin: 0; color: #FF1A1A; max-width: none; font-size: 15px; line-height: 1.6; }
+.guru-box { border: 6px solid var(--phosphor); padding: 14px 10px 16px; animation: guru-blink 1.6s steps(1, end) infinite; }
+.guru p { margin: 0; color: var(--phosphor); max-width: none; font-size: 15px; line-height: 1.6; }
+html.crt-glow .guru p { text-shadow: 0 0 1.2px #79FFAA44, 0 0 7px #79FFAA19; }
+html.crt-glow .guru-box { box-shadow: 0 0 8px #79FFAA33, inset 0 0 8px #79FFAA22; }
 .guru:focus { outline: none; }
-.guru:focus-visible .guru-box { outline: 2px solid #FF1A1A; outline-offset: 3px; }
-@keyframes guru-blink { 0% { border-color: #FF1A1A; } 50% { border-color: #000; } }
+.guru:focus-visible .guru-box { outline: 2px solid var(--text); outline-offset: 3px; }
+@keyframes guru-blink { 0% { border-color: var(--phosphor); } 50% { border-color: var(--void); } }
 html:not(.crt-persistence) .guru-box { animation: none; }
 @media (max-width: 700px) { .guru, .guru p { font-size: 12px; } .guru-box { border-width: 4px; } }
 

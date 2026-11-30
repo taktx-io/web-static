@@ -102,12 +102,14 @@ Each phase: screenshots compared with the prototype, short report, PR from `phos
 
 ## 5a. Easter egg: Guru Meditation (added 2026-11-29, built in phase 3)
 
-The Amiga's crash screen, shown in authentic red on black (the only colour exception on the site),
-with the blinking frame, "Software Failure. Press left mouse button to continue." and a
+The Amiga's crash screen: the terminal screen goes empty except for the alert box at the top, with
+the blinking frame, "Software Failure. Press left mouse button to continue." and a
 "Guru Meditation #…" code. Click, Enter or Escape dismisses it; with `prefers-reduced-motion` or
 `display effects off` the frame does not blink. It is a presentation layer: focusable, announced to
 screen readers as an alert with a plain-language line, never trapping focus. Not listed in `help`,
 not offered by completion, never on the home page.
+*Changed 2026-11-30 (Eric):* phosphor green instead of authentic red, and an empty screen behind the
+box. The site has no colour exceptions any more.
 
 Triggers, agreed with Eric:
 1. **Destructive commands**: `rm -rf /` and other `rm`, `sudo …`, `format`, `kill -9 1`, `shutdown`,
