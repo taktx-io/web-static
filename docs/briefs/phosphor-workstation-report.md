@@ -126,6 +126,11 @@ Removed: `site/template.html`, `site/i18n/*.json`, `site/site.css`, `site/public
   focus, typing, IME and paste work as before; the text screen is aria-hidden. Below a readable size
   (9 px) the command refuses, and an active mode pauses until the window is large enough again (phones
   in landscape fit). Kept per browser.
+  Layout in text mode: two-column lists size their left column to the longest name in the group, with
+  the title on its own line and the description under it; the help manual prints as a man page (term,
+  then an indented description and one example per line); long command output such as `ls -l` wraps
+  under its last column instead of mid-word; ASCII art has no empty rows above or below. Checked by
+  printing every page in both languages: no line longer than 80 characters.
 - **Tests:** e2e fixture `tests/e2e/fixtures.mjs` starts ordinary tests as already booted; new tests for
   the boot screen (once per session, skip by key, none with reduced motion), the slower reboot, and
   `mode` (80×25 grid, lines ≤ 80 characters, prompt and cursor, clicks, ASCII art, focus after a click,

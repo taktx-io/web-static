@@ -37,3 +37,14 @@ test('asciiArt: keeps proportions for 2:1 text cells, dark is space, bright is t
   assert.equal(art.length, Math.round((64 * 100) / 200 / (1.25 / 0.6)));
   for (const l of art) assert.match(l, new RegExp(`^ {32}\\${ASCII_RAMP.at(-1)}{32}$`));
 });
+
+test('termLine: a long table row wraps under its last column instead of mid-word', async () => {
+  const { termLine } = await import('../../site/web/crt/ttyformat.mjs');
+  const row = '-  273222  2026-11-30  dmn-decision-table.png         2476×900 DMN decision table for a loan application, modelled in Camunda';
+  const lines = termLine([{ t: row }], 80).map((l) => l.map((s) => s.t).join(''));
+  const col = row.indexOf('2476');
+  assert.ok(lines.length > 1);
+  assert.ok(lines.every((l) => l.length <= 80));
+  for (const l of lines.slice(1)) assert.equal(l.search(/\S/), col);
+  assert.equal(lines.join(' ').replace(/\s+/g, ' '), row.replace(/\s+/g, ' '));
+});

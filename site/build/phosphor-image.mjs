@@ -166,5 +166,8 @@ export function asciiArt({ width, height, indices }, { maxCols = 64, maxRows = 1
     }
     lines.push(line.replace(/\s+$/, ''));
   }
+  // Empty rows at the top and bottom are only background: leave them out.
+  while (lines.length > 1 && !lines[0]) lines.shift();
+  while (lines.length > 1 && !lines[lines.length - 1]) lines.pop();
   return lines;
 }

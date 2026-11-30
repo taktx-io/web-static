@@ -8,7 +8,7 @@
 // images become ASCII art (built at build time, looked up by path).
 
 const BLOCK = new Set(['P', 'DIV', 'SECTION', 'ARTICLE', 'NAV', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
-  'PRE', 'BLOCKQUOTE', 'TABLE', 'FIGURE', 'FIGCAPTION', 'HEADER', 'FOOTER', 'ASIDE', 'DL', 'HR', 'DETAILS']);
+  'PRE', 'BLOCKQUOTE', 'TABLE', 'FIGURE', 'FIGCAPTION', 'HEADER', 'FOOTER', 'ASIDE', 'DL', 'DT', 'DD', 'HR', 'DETAILS']);
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'IMG', 'PICTURE', 'SOURCE', 'SVG', 'DIALOG']);
 
 const isBlock = (n) => n.nodeType === 1 && (BLOCK.has(n.tagName) || n.classList.contains('command-tile')
@@ -124,8 +124,37 @@ export function hardWrap(segs, width) {
   return lines;
 }
 
+/** Segments from character `from` to `to` (exclusive). */
+function sliceSegs(segs, from, to = Infinity) {
+  const out = []; let pos = 0;
+  for (const s of segs) {
+    const a = Math.max(from, pos), b = Math.min(to, pos + s.t.length);
+    if (b > a) out.push({ ...s, t: s.t.slice(a - pos, b - pos) });
+    pos += s.t.length;
+  }
+  return out;
+}
+
+/**
+ * One line of command output. If it is too long, the part from its last column on (the text after
+ * the last run of two or more spaces, as in ls -l) is word-wrapped and indented to that column, so
+ * tables keep their shape; otherwise a hanging indent of two.
+ */
+export function termLine(segs, width) {
+  const text = segs.map((s) => s.t).join('');
+  if (text.length <= width) return [merge(segs)];
+  if (text.includes('\n')) return hardWrap(segs, width);
+  let indent = 0;
+  for (const m of text.matchAll(/ {2,}/g)) if (m.index + m[0].length <= width - 16) indent = m.index + m[0].length;
+  if (!indent) indent = Math.min((text.match(/^ */)[0].length) + 2, 8);
+  return wrap(sliceSegs(segs, indent), width, { first: sliceSegs(segs, 0, indent), indent });
+}
+
 const pad = (n) => (n > 0 ? [{ t: ' '.repeat(n) }] : []);
 const prefixed = (lines, prefix, c) => lines.map((l) => (l.length ? [{ t: prefix, c }, ...l] : [{ t: prefix.trimEnd(), c }]));
+
+/** Width of the left column for a group: the longest left text plus two, within bounds. */
+const colWidth = (lefts, min = 12, max = 30) => Math.min(max, Math.max(min, ...lefts.map((l) => l.length + 2)));
 
 /** Two columns: left (fixed width), right wrapped next to it with a hanging indent. */
 function twoCol(out, left, right, leftW, width) {
@@ -182,7 +211,7 @@ function block(el, width, out, ctx) {
 
   if (cl.contains('executed')) { out.push(...wrap(inline(el), width)); return; }
   if (cl.contains('term-out')) {
-    for (const row of el.children) out.push(...hardWrap(inline(row, {}, [], true), width));
+    for (const row of el.children) out.push(...termLine(inline(row, {}, [], true), width));
     return;
   }
   if (cl.contains('term-block') || cl.contains('pager')) { for (const c of el.children) block(c, width, out, ctx); gap(out); return; }
@@ -214,7 +243,7 @@ function block(el, width, out, ctx) {
       const marker = tag === 'OL' ? `${i + 1}. ` : '- ';
       const own = []; const nested = [];
       for (const n of li.childNodes) (n.nodeType === 1 && (n.tagName === 'UL' || n.tagName === 'OL') ? nested : own).push(n);
-      const segs = []; for (const n of own) { if (n.nodeType === 3) segs.push({ t: n.data.replace(/\s+/g, ' ') }); else if (n.nodeType === 1) { if (n.classList.contains('status')) { segs.push({ t: '[', c: 'meta' }); inline(n, { c: 'meta' }, segs); segs.push({ t: ']', c: 'meta' }); } else inline(n, styleOf(n, {}), segs); } }
+      const segs = []; for (const n of own) { if (n.nodeType === 3) segs.push({ t: n.data.replace(/\s+/g, ' ') }); else if (n.nodeType === 1) { if (n.classList.contains('desc') && segs.length) segs.push({ t: ' — ' }); if (n.classList.contains('status')) { segs.push({ t: '[', c: 'meta' }); inline(n, { c: 'meta' }, segs); segs.push({ t: ']', c: 'meta' }); } else inline(n, styleOf(n, {}), segs); } }
       out.push(...wrap(segs, width, { first: [{ t: marker, c: 'link' }], indent: marker.length }));
       for (const nl of nested) { const sub = []; block(nl, width - marker.length, sub, ctx); while (sub.length && !sub[sub.length - 1].length) sub.pop(); out.push(...prefixed(sub, ' '.repeat(marker.length))); }
     });
@@ -232,23 +261,52 @@ function block(el, width, out, ctx) {
     return;
   }
   if (cl.contains('commands')) {
-    for (const tile of el.querySelectorAll('.command-tile')) {
+    const tiles = [...el.querySelectorAll('.command-tile')];
+    const w = colWidth(tiles.map((t) => textOf(t.querySelector('code'))), 12, 30);
+    for (const tile of tiles) {
       const st = styleOf(tile, {});
-      twoCol(out, [{ t: '  ' }, { t: textOf(tile.querySelector('code')), c: 'link', ref: st.ref }], trimSegs(inline(tile.querySelector('.desc') ?? document.createElement('span'))), 26, width);
+      twoCol(out, [{ t: textOf(tile.querySelector('code')), c: 'link', ref: st.ref }], trimSegs(inline(tile.querySelector('.desc') ?? document.createElement('span'))), w, width);
     }
     gap(out);
     return;
   }
   if (cl.contains('routes')) {
-    for (const r of el.querySelectorAll('.route')) {
-      twoCol(out, [{ t: textOf(r.querySelector('strong')), c: 'link', ref: r }], trimSegs(inline(r.querySelector('span') ?? document.createElement('span'))), 22, width);
+    const routes = [...el.querySelectorAll('.route')];
+    const w = colWidth(routes.map((r) => textOf(r.querySelector('strong'))), 12, 28);
+    for (const r of routes) {
+      twoCol(out, [{ t: textOf(r.querySelector('strong')), c: 'link', ref: r }], trimSegs(inline(r.querySelector('span') ?? document.createElement('span'))), w, width);
     }
     gap(out);
     return;
   }
   if (cl.contains('directory')) {
-    for (const f of el.querySelectorAll('.file')) {
-      twoCol(out, [{ t: textOf(f.querySelector('.name')), c: textOf(f.querySelector('.name')).endsWith('/') ? 'dir' : 'link', ref: f }], trimSegs(inline(f.querySelector('.desc') ?? document.createElement('span'))), 20, width);
+    // name | title, with the description on the following lines of the same column
+    const files = [...el.querySelectorAll('.file')];
+    const w = colWidth(files.map((f) => textOf(f.querySelector('.name'))), 12, 30);
+    for (const f of files) {
+      const name = textOf(f.querySelector('.name'));
+      const desc = f.querySelector('.desc');
+      const title = desc?.querySelector('strong');
+      const rest = desc ? [...desc.childNodes].filter((n) => n !== title) : [];
+      const right = [...(title ? [{ t: textOf(title), c: 'strong' }, { t: '\n' }] : [])];
+      for (const n of rest) { if (n.nodeType === 3) right.push({ t: n.data.replace(/\s+/g, ' ') }); else inline(n, styleOf(n, {}), right); }
+      twoCol(out, [{ t: name, c: name.endsWith('/') ? 'dir' : 'link', ref: f }], right, w, width);
+    }
+    gap(out);
+    return;
+  }
+  if (tag === 'DL') {
+    // man-page style: the term, then its description indented by four
+    for (const c of el.children) {
+      if (c.tagName === 'DT') { gap(out); out.push(...wrap(inline(c, { c: 'strong' }), width)); continue; }
+      if (c.tagName !== 'DD') continue;
+      const sub = [];
+      for (const p of c.children) {
+        if (p.classList.contains('examples')) { for (const code of p.querySelectorAll('code')) sub.push([{ t: textOf(code), c: 'code' }]); continue; }
+        block(p, width - 4, sub, ctx);
+      }
+      while (sub.length && !sub[sub.length - 1].length) sub.pop();
+      out.push(...prefixed(sub, '    '));
     }
     gap(out);
     return;
