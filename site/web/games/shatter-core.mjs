@@ -15,19 +15,11 @@ export const BULLET = { speed: 560, life: 0.85, max: 5, cooldown: 0.16 };
 export const MAINFRAME = { w: 46, h: 30, hp: 3, speed: 46, fireEvery: 1.7, score: 500, firstAfter: 18, every: 26 };
 export const EXTRA_LIFE_EVERY = 10000;
 export const RESTART = { cooldown: 1.2, failChance: 1 / 8 };
+import { rng } from './rng.mjs';
+
 const RESPAWN_DELAY = 1.6, INVULNERABLE = 2.2, SAFE_RADIUS = 110;
 
-/** Small seeded random generator (mulberry32), so tests are deterministic. */
-export function rng(seed = Date.now()) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6D2B79F5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export { rng };
 
 const wrap = (v, max) => ((v % max) + max) % max;
 /** Shortest distance between two points on a wrapping (toroidal) world. */

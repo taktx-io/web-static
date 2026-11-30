@@ -459,21 +459,21 @@ const DEFS = [
     run(ctx, args) { return args.length ? tooMany(ctx, this) : { effect: 'reboot', cwd: '', open: { vpath: 'README.md', mode: 'cat' } }; },
   },
   {
-    // Easter egg: the vector game Shatter (site/web/games/), loaded only when it is started.
-    name: 'play', synopsis: 'play [shatter]', pipe: 'none', hidden: true,
+    // Easter egg: the vector games (site/web/games/), each loaded only when it is started.
+    name: 'play', synopsis: 'play <game>', pipe: 'none', hidden: true,
     summary: { nl: '', en: '' }, description: { nl: '', en: '' }, examples: [],
     run(ctx, args) {
-      if (args.length > 1 || (args[0] && args[0].toLowerCase() !== 'shatter')) return err(msg(ctx.lang, 'noSuchGame', { game: args[0] ?? '' }));
+      if (!args.length) return gamesList(ctx);
+      const game = args[0].toLowerCase();
+      if (args.length > 1 || !GAMES.includes(game)) return err(msg(ctx.lang, 'noSuchGame', { game: args[0] }));
       if (ctx.display?.reducedMotion) return { lines: [line(span(msg(ctx.lang, 'gameNeedsMotion'), { c: 'meta' }))] };
-      return { effect: 'play', game: 'shatter', lines: [] };
+      return { effect: 'play', game, lines: [] };
     },
   },
   {
     name: 'games', synopsis: 'games', pipe: 'source', hidden: true,
     summary: { nl: '', en: '' }, description: { nl: '', en: '' }, examples: [],
-    run(ctx) {
-      return { lines: [line(span('shatter', { c: 'strong', cmd: 'play shatter' }), span(`  ${msg(ctx.lang, 'gameShatter')}`, { c: 'meta' })), line(span(msg(ctx.lang, 'gamesHint'), { c: 'meta' }))] };
-    },
+    run: (ctx) => gamesList(ctx),
   },
   {
     name: 'guru', synopsis: 'guru', pipe: 'none', hidden: true,
@@ -494,6 +494,14 @@ const DEFS = [
     },
   },
 ];
+
+const GAMES = ['shatter', 'touchdown'];
+function gamesList(ctx) {
+  return { lines: [
+    ...GAMES.map((g) => line(span(`play ${g}`.padEnd(16), { c: 'strong', cmd: `play ${g}` }), span(msg(ctx.lang, `game_${g}`), { c: 'meta' }))),
+    line(span(msg(ctx.lang, 'gamesHint'), { c: 'meta' })),
+  ] };
+}
 
 /** Commands shown in help, man listings and completion (hidden easter eggs excluded). */
 export const COMMANDS = DEFS.filter((d) => !d.hidden);

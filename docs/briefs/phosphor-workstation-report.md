@@ -142,6 +142,17 @@ Removed: `site/template.html`, `site/i18n/*.json`, `site/site.css`, `site/public
   game is a separate chunk (15 KB, 6 KB gzipped), downloaded only on `play` (esbuild code splitting).
   Logic is pure and covered by unit tests (`tests/unit/shatter.test.mjs`), the integration by
   `tests/e2e/game.spec.mjs`.
+- **Touchdown** (`play touchdown`): an original lander game. Steer a craft down to one of three pads
+  (×2 wide, ×3, ×5 narrow) on a jagged vector landscape, against gravity and with limited fuel; from
+  level 3 there is wind. A landing scores multiplier × (50 + fuel/10) ("DEPLOYED"); too fast, tilted
+  or off a pad is "DEPLOYMENT FAILED". Each level adds gravity and wind and narrows the pads. Instruments
+  for altitude, horizontal and vertical speed turn green within landing limits. The world is 600 units
+  high and scaled to the screen, so the physics are the same everywhere.
+- **Shared game shell and sound** (`arcade.mjs`, `sfx.mjs`): both games use one shell. Sound effects are
+  synthesised with the Web Audio API (no files): shots, explosions by size, engine noise while thrusting,
+  the mainframe's hum, landing chime, crash, low-fuel beeps. Sound starts only after the player's own
+  key press or tap; M or ♪ toggles it, kept per browser. Quick taps are latched until a frame has seen
+  them. `play` alone lists the games. Each game is about 8–9 KB gzipped including the shared chunk.
 - **Type anywhere:** printable keys and Backspace go to the prompt wherever focus is.
 - **Tests:** e2e fixture `tests/e2e/fixtures.mjs` starts ordinary tests as already booted; new tests for
   the boot screen (once per session, skip by key, none with reduced motion), the slower reboot, and

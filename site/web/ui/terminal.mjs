@@ -342,10 +342,12 @@ export async function initTerminal({ crt = null } = {}) {
       closePager(false);
       const block = appendBlock(line, []);
       const container = crt?.textMode?.screen() ?? document.querySelector('.screen');
-      const { runShatter } = await import('../games/shatter.mjs');
-      const res = await runShatter({ container, lang, settings: crt?.settings.active() ?? {} });
+      const run = result.game === 'touchdown'
+        ? (await import('../games/touchdown.mjs')).runTouchdown
+        : (await import('../games/shatter.mjs')).runShatter;
+      const res = await run({ container, lang, settings: crt?.settings.active() ?? {} });
       input.focus({ preventScroll: true });
-      const lines = [[{ t: msg(lang, 'gameResult', res), c: 'meta' }]];
+      const lines = [[{ t: msg(lang, `gameResult_${res.game}`, res), c: 'meta' }]];
       if (res.newBest && res.score > 0) lines.push([{ t: msg(lang, 'gameNewBest'), c: 'strong' }]);
       block.append(renderLines(lines));
       emit('changed');
