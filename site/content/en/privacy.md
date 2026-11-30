@@ -16,7 +16,7 @@ No analytics, no tracking cookies, no advertising, no third-party fonts or scrip
 
 ## In your browser only
 
-The site stores a few preferences in your own browser: display settings (effects, text mode), sound on or off and best scores of the games (local storage), and the command history and assistant conversation of the current tab (session storage, gone when you close the tab). None of this is sent to the server.
+The site stores a few preferences in your own browser: display settings (effects, text mode), sound on or off, whether answers are read aloud, and best scores of the games (local storage), and the command history and assistant conversation of the current tab (session storage, gone when you close the tab). None of this is sent to the server.
 
 ## Server logs
 
@@ -30,6 +30,15 @@ The assistant is an AI that answers questions using only the public content of t
 - **Who processes it:** the question goes to Mistral AI, which runs the language model. By default Mistral processes API requests in the European Economic Area. According to Mistral's terms, API inputs and outputs are kept for up to 30 days to detect abuse and are then deleted.
 - **What TaktX keeps:** nothing of the conversation. The assistant service does not store or log questions or answers. It counts requests per visitor for rate limiting using a code derived from your IP address that only exists in memory and changes daily, and it keeps a running total of the month's estimated costs.
 - **No actions on your behalf:** the assistant can suggest a page or the contact details; it cannot send e-mail, forms or anything else.
+
+## Voice (when available)
+
+Asking by voice is optional and only happens when you click mic or type `voice on`; only then does your browser ask for the microphone. Recording stops when you click stop, press Enter or Esc, leave the page or switch tabs, and after 20 seconds at most.
+
+- **What is sent:** the recording, as plain audio, to TaktX's own speech service on the TaktX server, which turns it into text. The text appears at the prompt so you can correct it; only when you press Enter does it go to the assistant as a question (see above).
+- **Reading aloud:** an answer to a spoken question is turned into speech by the same TaktX service, unless you typed `mute`. Typed questions are never read aloud.
+- **What TaktX keeps:** nothing. Audio, text and speech exist only in memory while they are processed; they are not stored or logged. The speech service is not shared with other products or their users.
+- If voice is not available on the server, there is no microphone button and nothing is recorded.
 
 ## Questions
 

@@ -16,7 +16,7 @@ Geen analytics, geen trackingcookies, geen advertenties, geen lettertypes of scr
 
 ## Alleen in je browser
 
-De site bewaart een paar voorkeuren in je eigen browser: weergave-instellingen (effecten, tekstmodus), geluid aan of uit en de records van de spelletjes (local storage), en de commandogeschiedenis en het gesprek met de assistent van het huidige tabblad (session storage, weg zodra je het tabblad sluit). Niets daarvan gaat naar de server.
+De site bewaart een paar voorkeuren in je eigen browser: weergave-instellingen (effecten, tekstmodus), geluid aan of uit, of antwoorden worden voorgelezen, en de records van de spelletjes (local storage), en de commandogeschiedenis en het gesprek met de assistent van het huidige tabblad (session storage, weg zodra je het tabblad sluit). Niets daarvan gaat naar de server.
 
 ## Serverlogboek
 
@@ -30,6 +30,15 @@ De assistent is een AI die vragen beantwoordt met alleen de openbare inhoud van 
 - **Wie het verwerkt:** de vraag gaat naar Mistral AI, dat het taalmodel draait. Standaard verwerkt Mistral API-verzoeken in de Europese Economische Ruimte. Volgens de voorwaarden van Mistral worden API-invoer en -uitvoer tot 30 dagen bewaard om misbruik te kunnen opsporen en daarna verwijderd.
 - **Wat TaktX bewaart:** niets van het gesprek. De assistentdienst slaat vragen en antwoorden niet op en logt ze niet. Voor de limiet per bezoeker telt hij verzoeken met een code die van je IP-adres is afgeleid, alleen in het geheugen bestaat en dagelijks verandert, en hij houdt een lopend totaal bij van de geschatte kosten van de maand.
 - **Geen acties namens jou:** de assistent kan een pagina of de contactgegevens voorstellen; hij kan geen e-mail, formulieren of iets anders versturen.
+
+## Spraak (als die beschikbaar is)
+
+Een vraag inspreken is optioneel en gebeurt alleen als je op mic klikt of `voice on` typt; pas dan vraagt je browser om de microfoon. De opname stopt als je op stop klikt, Enter of Esc drukt, de pagina verlaat of van tabblad wisselt, en na hoogstens 20 seconden.
+
+- **Wat er wordt verstuurd:** de opname, als gewone audio, naar de eigen spraakdienst van TaktX op de server van TaktX, die er tekst van maakt. De tekst verschijnt in de prompt zodat je hem kunt verbeteren; pas als je op Enter drukt gaat hij als vraag naar de assistent (zie hierboven).
+- **Voorlezen:** een antwoord op een gesproken vraag wordt door dezelfde TaktX-dienst omgezet in spraak, tenzij je `mute` hebt getypt. Getypte vragen worden nooit voorgelezen.
+- **Wat TaktX bewaart:** niets. Audio, tekst en spraak bestaan alleen in het geheugen zolang ze worden verwerkt; ze worden niet opgeslagen of gelogd. De spraakdienst wordt niet gedeeld met andere producten of hun gebruikers.
+- Is spraak op de server niet beschikbaar, dan is er geen microfoonknop en wordt er niets opgenomen.
 
 ## Vragen
 

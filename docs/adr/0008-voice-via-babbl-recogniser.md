@@ -1,0 +1,68 @@
+# ADR 0008 — Voice: TaktX's own instances of the Babbl recogniser and Piper
+
+Status: proposed — the TaktX side is built and tested; where the speech services run, and whether
+they run at all, is Eric's decision · Date: 2026-11-30
+
+## Context
+
+Follow-up brief §5: the TaktX Assistant gets optional speech input (STT) and spoken answers (TTS),
+reusing Babbl technology where that is clean, without Babbl users, data, credentials or production
+changes, with an honest fallback and no stand-in that pretends to be voice.
+
+Read-only inspection of `babbl-pilot` (commit 41b26b3) found:
+
+- **The recogniser** (`babbl_pilot/recogniser/`, `infra/recogniser.Dockerfile`): a self-contained
+  WebSocket service, port 18095, path `/v1/recognise`, `Authorization: Bearer` key
+  (`BABBL_RECOGNISER_KEY`, compared in constant time, wrong key → close 4403). Protocol "wire v1"
+  (`wire.py`): `ready {languages}` → `begin {language, rate, short}` → binary PCM s16le mono →
+  `end` → `final {turn, text}` or `error {turn, code}`; blocks up to 64 KiB, utterances up to 30 s.
+  Engine: Parakeet TDT 0.6B v3 (sherpa-onnx, int8) with Whisper tiny for very short answers.
+  It has no notion of users, households or Babbl data: it hears audio and returns text.
+- **Piper** (`infra/piper.Dockerfile`): `piper.http_server`, `POST /synthesize {text, voice,
+  length_scale}` → WAV. Only the Dutch voice `nl_NL-alex-medium` is deployed for Babbl.
+- **Turn detection and barge-in** live in Babbl's brain (`babbl_pilot/brain/realtime/`), bound to
+  Babbl's session model. Not needed for push-to-talk; not reused.
+
+## Decision
+
+1. **Reuse the components, not a deployment.** TaktX runs its own instances of the recogniser and
+   Piper, built from a read-only checkout of babbl-pilot (`deploy/compose.voice.yaml`), with a key of
+   its own, on an internal Docker network that only the TaktX assistant can reach. No Babbl instance
+   (including shared staging) is called; no Babbl credentials are used.
+2. **The Node assistant is the only client.** The browser posts 16 kHz PCM to
+   `/api/assistant/voice/transcribe`; Node speaks wire v1 to the recogniser
+   (`assistant/src/voice/recogniser.mjs`) and returns the final text. Spoken answers:
+   `/api/assistant/voice/speak` accepts only an answer this server signed (HMAC, as the history), so
+   it is not a free TTS service. No keys or service addresses reach the browser.
+3. **Push-to-talk first** (brief §5.1): mic or `voice on` → listening → stop/Enter → transcript at the
+   prompt as `ask …` for correction → Enter. Partials are not shown in this first version (one
+   request per utterance); hands-free mode with Babbl's turn detection is not built.
+4. **Off by default.** `VOICE_PROVIDER=off`: no microphone button, `voice` says
+   "Voice is not available; type your question in the terminal." No mock voice exists in the product;
+   tests use a fake recogniser that speaks the same protocol (`tests/unit/assistant/fake-recogniser.mjs`)
+   and stubbed endpoints in the browser tests.
+5. **Limits:** 20 s per recording (max 30), 6 per minute / 60 per day per visitor, 600 per day in
+   total, 2 at once, 20 s timeouts, 1,200 characters read aloud. Nothing stored or logged but route,
+   status, code, duration and audio length.
+6. **Dutch only** for recognition (`VOICE_STT_LANGUAGES=nl=nl-NL`) and reading aloud: the recogniser's
+   post-processing for short utterances is Dutch-specific (`_adrift`, `_write_ja`), and there is no
+   English Piper voice in Babbl's deployment. On the English site the mic says it hears Dutch.
+7. **No "Voice technology powered by Babbl"** until the integration runs in production and is
+   verified (brief §5.4).
+
+## Open — Eric to decide
+
+- **Where it runs.** The CX23 (2 vCPU, 4 GB) also runs Caddy and the assistant; the recogniser's memory
+  use (estimated 1–2 GB with Parakeet int8, not measured) and CPU time per utterance on that machine are unknown. Options:
+  measure on the CX23; a larger server; or a separate small speech server.
+- **English.** Needs an English-capable model setting and a guard around the Dutch post-processing in
+  babbl-pilot (a change in that repository, so Eric's call), plus an English Piper voice.
+- **Licences.** Parakeet TDT is CC-BY-4.0: attribution on the privacy or credits page when live.
+  Piper is GPL-licensed: it runs as a separate server process, not linked into TaktX code.
+- **Whether spoken answers are wanted at all**, and the voice (pace via `VOICE_TTS_LENGTH_SCALE`).
+
+## Consequences
+
+The TaktX side can be switched on with configuration only once the services run. Babbl's code is a
+build input, not a runtime dependency on Babbl's infrastructure; a change to wire v1 in babbl-pilot
+needs the client and the fake recogniser updated (both are small).

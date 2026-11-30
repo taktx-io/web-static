@@ -157,6 +157,12 @@ code, kbd, pre { font-family: var(--mono); }
 .shellprompt input:focus-visible { outline: 1px solid var(--frame); outline-offset: 2px; }
 .run { padding: 7px 12px; border: 1px solid var(--frame); background: var(--surface); color: var(--phosphor); font-size: 13px; cursor: pointer; }
 .run:hover { background: #25422D; }
+.mic, .voice-audio { padding: 7px 9px; border: 1px solid var(--rule); background: transparent; color: var(--reading); font: 600 13px/1.2 var(--mono); cursor: pointer; white-space: nowrap; }
+.mic:hover, .voice-audio:hover { background: var(--hover); color: var(--text); }
+.mic:focus-visible, .voice-audio:focus-visible, .run:focus-visible { outline: 1px solid var(--phosphor); outline-offset: 2px; }
+.mic.on { border-color: var(--phosphor); background: var(--current); color: var(--phosphor); }
+.mic[hidden], .voice-audio[hidden] { display: none; }
+.prompt-hint .listening { color: var(--phosphor); }
 .prompt-hint { display: flex; justify-content: space-between; gap: 10px; min-height: 1.3em; margin-top: 6px; color: var(--meta); font-size: 12px; }
 .prompt-hint .error { color: var(--error); }
 .prompt-hint kbd { padding: 1px 4px; border: 1px solid var(--rule); color: var(--reading); font-size: 11px; }

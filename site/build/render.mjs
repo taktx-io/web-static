@@ -195,6 +195,7 @@ ${article}${dirListing}${externalLinks(doc, strings)}${nextSteps(site, doc)}
 <form class="shellprompt" id="cmd-form" action="${vpathToUrl('help.md', lang)}" method="get">
 <label for="cmd" id="prompt-label"><span class="pl-user">visitor@taktx:</span><span class="pl-path"><span dir="ltr">${e(tildePath(cwd))}$</span></span></label>
 <div class="prompt-field"><input id="cmd" name="q" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="${e(strings.inputAria)}" aria-describedby="status" placeholder="${e(strings.promptPlaceholder)}"></div>
+<button class="mic" type="button" hidden aria-pressed="false" data-label="${e(strings.micAria)}" data-stop="${e(strings.micStop)}" aria-label="${e(strings.micAria)}" title="${e(strings.micAria)}">mic</button><button class="voice-audio" type="button" hidden aria-pressed="true" data-on="${e(strings.audioOn)}" data-off="${e(strings.audioOff)}" title="${e(strings.audioTitle)}">${e(strings.audioOn)}</button>
 <button class="run" type="submit" aria-label="${e(strings.enterAria)}">${e(strings.enter)}</button>
 </form>
 <div class="prompt-hint"><span id="status" role="status">${e(strings.status)}</span><span class="keyhint" aria-hidden="true"><kbd>↑</kbd> <kbd>↓</kbd> ${e(strings.history)}</span></div>

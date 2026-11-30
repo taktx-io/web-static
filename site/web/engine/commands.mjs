@@ -527,6 +527,42 @@ const DEFS = [
       return { effect: 'ask', question: args.join(' '), lines: [] };
     },
   },
+  {
+    // Voice (follow-up brief §5.2): the terminal's voice controller does the work and prints the
+    // status; the engine only checks the words.
+    name: 'voice', synopsis: 'voice [on|off]', pipe: 'none',
+    summary: { nl: 'Stel je vraag met je stem', en: 'Ask your question by voice' },
+    description: {
+      nl: 'voice toont of spraak beschikbaar is en hoe het werkt. voice on vraagt toestemming voor de microfoon en luistert tot je op stop klikt of Enter drukt; je vraag verschijnt dan in de prompt, zodat je hem kunt verbeteren voordat Enter hem naar de TaktX Assistant stuurt. Antwoorden op gesproken vragen worden voorgelezen als dat kan; mute zet dat uit. voice off stopt microfoon en geluid. Er wordt niets opgenomen zonder dat je zelf start, en audio wordt niet bewaard. Is spraak niet beschikbaar, dan typ je je vraag gewoon.',
+      en: 'voice shows whether voice is available and how it works. voice on asks for the microphone and listens until you click stop or press Enter; your question then appears at the prompt, so you can correct it before Enter sends it to the TaktX Assistant. Answers to spoken questions are read aloud where possible; mute turns that off. voice off stops the microphone and sound. Nothing is recorded unless you start it, and audio is not kept. If voice is not available, just type your question.',
+    },
+    optionHelp: [['on', { nl: 'microfoon aan en luisteren', en: 'microphone on and listen' }], ['off', { nl: 'microfoon en geluid uit', en: 'microphone and sound off' }]],
+    examples: ['voice', 'voice on', 'voice off', 'mute'],
+    run(ctx, args) {
+      if (args.length > 1 || (args.length && !['on', 'off'].includes(args[0].toLowerCase()))) return err(msg(ctx.lang, 'usage', { usage: this.synopsis }));
+      return { effect: 'voice', voice: args.length ? args[0].toLowerCase() : 'status', lines: [] };
+    },
+  },
+  {
+    name: 'mute', synopsis: 'mute', pipe: 'none',
+    summary: { nl: 'Stop en demp voorlezen', en: 'Stop and mute spoken answers' },
+    description: {
+      nl: 'Stopt een antwoord dat wordt voorgelezen en leest volgende antwoorden niet meer voor. De tekst blijft gewoon in de terminal. unmute zet voorlezen weer aan.',
+      en: 'Stops an answer that is being read aloud and does not read later answers aloud. The text stays in the terminal as usual. unmute turns reading aloud back on.',
+    },
+    examples: ['mute', 'unmute'],
+    run(ctx, args) { return args.length ? tooMany(ctx, this) : { effect: 'voice', voice: 'mute', lines: [] }; },
+  },
+  {
+    name: 'unmute', synopsis: 'unmute', pipe: 'none',
+    summary: { nl: 'Lees antwoorden op gesproken vragen weer voor', en: 'Read answers to spoken questions aloud again' },
+    description: {
+      nl: 'Zet voorlezen weer aan voor antwoorden op gesproken vragen (als de server een stem heeft voor de taal van het antwoord). Getypte vragen blijven stil.',
+      en: 'Turns reading aloud back on for answers to spoken questions (if the server has a voice for the answer’s language). Typed questions stay silent.',
+    },
+    examples: ['unmute'],
+    run(ctx, args) { return args.length ? tooMany(ctx, this) : { effect: 'voice', voice: 'unmute', lines: [] }; },
+  },
 ];
 
 const GAMES = ['shatter', 'touchdown'];

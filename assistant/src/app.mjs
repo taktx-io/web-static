@@ -1,6 +1,8 @@
 // The assistant endpoint (same origin as the site, behind the proxy):
 //   GET  /api/assistant/health  → { available, provider, mock }
 //   POST /api/assistant/ask     → text/event-stream of: meta, delta, action, done | error
+//   GET  /api/assistant/voice   → what speech input/output this server offers (voice/routes.mjs)
+//   POST /api/assistant/voice/transcribe, /api/assistant/voice/speak
 // The request carries the question, the page language and path, and a short history; the answer is
 // grounded in retrieved public passages. Nothing of the conversation is stored or logged.
 
@@ -8,22 +10,11 @@ import { detectLang, LANGS } from './knowledge.mjs';
 import { validateAction } from './actions.mjs';
 import { buildMessages, trimHistory } from './prompt.mjs';
 import { normalizeQuestion, screen, refusal, createOutputGuard, createSigner } from './guard.mjs';
+import { json, sameSite, clientAddress, readJson as readJsonBody } from './http.mjs';
+import { createVoice } from './voice/routes.mjs';
 
 const MAX_BODY = 16 * 1024;
-
-function readJson(req) {
-  return new Promise((resolve, reject) => {
-    let size = 0; const parts = [];
-    req.on('data', (c) => { size += c.length; if (size > MAX_BODY) { reject(Object.assign(new Error('too large'), { code: 'too-large' })); req.destroy(); } else parts.push(c); });
-    req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(parts).toString('utf8') || '{}')); } catch { reject(Object.assign(new Error('bad json'), { code: 'bad-request' })); } });
-    req.on('error', reject);
-  });
-}
-
-const json = (res, status, body) => {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-  res.end(JSON.stringify(body));
-};
+const readJson = (req) => readJsonBody(req, MAX_BODY);
 
 /**
  * @param {object} o
@@ -34,7 +25,7 @@ const json = (res, status, body) => {
  * @param {{exhausted, add}} o.budget
  * @param {(entry: object) => void} [o.log]          gets only outcome, timing and token counts
  */
-export function createApp({ config, knowledge, provider, rate, budget, log = () => {}, signer = createSigner() }) {
+export function createApp({ config, knowledge, provider, rate, budget, log = () => {}, signer = createSigner(), voice: voiceDeps = {} }) {
   let active = 0;
   let warnedMonth = '';
   const L = config.limits;
@@ -45,11 +36,7 @@ export function createApp({ config, knowledge, provider, rate, budget, log = () 
     if (!provider) { done({ status: 503, code: 'unavailable' }); return json(res, 503, { code: 'unavailable' }); }
     // Only this site's own pages may call the assistant from a browser: a cross-site request (another
     // website using it as a free AI) is refused. Scripts without an Origin still meet the limits.
-    const origin = req.headers.origin;
-    const host = req.headers['x-forwarded-host'] ?? req.headers.host;
-    let sameSite = true;
-    try { if (origin && new URL(origin).host !== host) sameSite = false; } catch { sameSite = false; }
-    if (!sameSite || req.headers['sec-fetch-site'] === 'cross-site') { done({ status: 403, code: 'origin' }); return json(res, 403, { code: 'origin' }); }
+    if (!sameSite(req)) { done({ status: 403, code: 'origin' }); return json(res, 403, { code: 'origin' }); }
     if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) { done({ status: 415, code: 'content-type' }); return json(res, 415, { code: 'content-type' }); }
     let body;
     try { body = await readJson(req); } catch (e) { done({ status: 400, code: e.code }); return json(res, e.code === 'too-large' ? 413 : 400, { code: e.code }); }
@@ -57,7 +44,7 @@ export function createApp({ config, knowledge, provider, rate, budget, log = () 
     if (!question) { done({ status: 400, code: 'empty' }); return json(res, 400, { code: 'empty' }); }
     if (question.length > L.questionChars) { done({ status: 400, code: 'too-long' }); return json(res, 400, { code: 'too-long', max: L.questionChars }); }
     if (budget.exhausted()) { done({ status: 429, code: 'budget' }); return json(res, 429, { code: 'budget' }); }
-    const address = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || req.socket.remoteAddress || '';
+    const address = clientAddress(req);
     const limited = rate.take(address);
     if (limited) { done({ status: 429, code: 'rate', limit: limited }); return json(res, 429, { code: 'rate', limit: limited }); }
     if (active >= L.concurrent) { done({ status: 503, code: 'busy' }); return json(res, 503, { code: 'busy' }); }
@@ -141,11 +128,14 @@ export function createApp({ config, knowledge, provider, rate, budget, log = () 
     }
   }
 
+  const voice = createVoice({ config, signer, log, assistantOn: () => !!provider && !budget.exhausted(), ...voiceDeps });
+
   return async function handle(req, res) {
     const url = new URL(req.url, 'http://local');
     if (url.pathname === '/api/assistant/health' && req.method === 'GET') {
       return json(res, 200, { available: !!provider && !budget.exhausted(), provider: provider?.name ?? 'off', mock: !!provider?.mock });
     }
+    if (url.pathname === '/api/assistant/voice' || url.pathname.startsWith('/api/assistant/voice/')) return voice(req, res, url);
     if (url.pathname === '/api/assistant/ask') {
       if (req.method !== 'POST') { res.writeHead(405, { allow: 'POST' }); return res.end(); }
       return ask(req, res);

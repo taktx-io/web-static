@@ -8,6 +8,7 @@ import { Vfs } from '../../lib/vfs.mjs';
 import { tildePath, vpathToUrl, dirOf, baseName, urlToVpath, isDir } from '../../lib/routes.mjs';
 import { execute, commandForVpath } from '../engine/engine.mjs';
 import { complete } from '../engine/complete.mjs';
+import { createVoice } from './voice.mjs';
 import { msg } from '../engine/messages.mjs';
 import { guruResult } from '../engine/commands.mjs';
 import { classify } from '../engine/router.mjs';
@@ -58,6 +59,8 @@ export async function initTerminal({ crt = null } = {}) {
   const urlOf = (vpath) => vpathToUrl(vpath, lang);
   // The CRT layer listens to these; the terminal does not know or care whether it is there.
   const emit = (name, detail) => document.dispatchEvent(new CustomEvent(`terminal:${name}`, { detail }));
+  // Voice: push-to-talk into this prompt (ui/voice.mjs); hidden unless the server offers it.
+  const voice = createVoice({ lang, input, say, resetStatus });
 
   function setCwd(cwd) {
     session.cwd = cwd;
@@ -186,6 +189,7 @@ export async function initTerminal({ crt = null } = {}) {
     frag.append(executedLine(cmd));
     if (note) frag.append(renderLines([note]));
     frag.append(imported);
+    voice.navigated();
     emit('beforechange');
     output.replaceChildren(frag);
     emit('changed');
@@ -296,7 +300,7 @@ export async function initTerminal({ crt = null } = {}) {
   async function runAsk(cmdLine, question) {
     const block = appendBlock(cmdLine, []);
     const say_ = (text, c = 'meta') => { block.append(renderLines([[{ t: text, c }]])); emit('changed'); };
-    if (!(await assistantAvailable()).available) { say_(msg(lang, 'assistantUnavailable')); return; }
+    if (!(await assistantAvailable()).available) { say_(msg(lang, 'assistantUnavailable')); return null; }
     const box = document.createElement('div');
     box.className = 'ai';
     box.innerHTML = '<p class="ai-label"></p><div class="ai-text" aria-live="polite"></div><div class="ai-meta"></div>';
@@ -347,7 +351,7 @@ export async function initTerminal({ crt = null } = {}) {
     // Caught by the server's rules (prompt injection, secret hunting, jailbreaks…): no model was
     // called. Instead of a dry refusal, a short tongue-in-cheek "intrusion" scene that ends with
     // an honest note and an invitation.
-    if (meta?.guard && !failed) { await intrusionScene(box, meta.guard); return; }
+    if (meta?.guard && !failed) { await intrusionScene(box, meta.guard); return null; }
     const stopped = ctl.signal.aborted;
     if (!answer) textEl.textContent = '';
     textEl.classList.remove('waiting');
@@ -375,6 +379,7 @@ export async function initTerminal({ crt = null } = {}) {
     emit('changed');
     // Only complete, server-signed answers become context for follow-up questions.
     if (answer && sig && !failed) chat.save([...history, { role: 'user', content: question }, { role: 'assistant', content: answer, sig }]);
+    return answer && sig && !failed && !stopped ? { question, answer, sig, lang: meta?.lang ?? lang } : null;
   }
   async function intrusionScene(box, kind) {
     const reduced = crt?.settings.active().reducedMotion || !crt?.settings.active().effects;
@@ -418,6 +423,7 @@ export async function initTerminal({ crt = null } = {}) {
   async function runNow(cmd, opts) {
     try {
       await runChecked(cmd, opts);
+      voice.answered(null); // a spoken question that was edited into a command: voice is done
     } catch (error) {
       // Easter egg with a purpose (plan §5a): a real failure shows a Guru Meditation instead of
       // failing silently, and the terminal stays usable.
@@ -454,7 +460,8 @@ export async function initTerminal({ crt = null } = {}) {
       return;
     }
     if (result.effect === 'askReset') { chat.clear(); }
-    if (result.effect === 'ask') { closePager(false); await runAsk(line, result.question); resetStatus(); return; }
+    if (result.effect === 'ask') { closePager(false); const answered = await runAsk(line, result.question); resetStatus(); voice.answered(answered); return; }
+    if (result.effect === 'voice') { appendBlock(line, await voice.command(result.voice)); return; }
     if (result.effect === 'play') {
       // The game draws over the terminal screen (or the 80×25 text screen) until Esc; then its score
       // is printed under the command, like any other output.
@@ -530,6 +537,7 @@ export async function initTerminal({ crt = null } = {}) {
     e.preventDefault();
     const value = input.value;
     stopAnswer();
+    voice.submitted(value);
     emit('submit', { value });
     input.value = '';
     run(value, { source: 'typed' });
@@ -585,6 +593,7 @@ export async function initTerminal({ crt = null } = {}) {
   });
 
   input.addEventListener('keydown', async (e) => {
+    if (voice.key(e)) return;
     if (streaming && (e.key === 'Escape' || (e.ctrlKey && (e.key === 'c' || e.key === 'C') && input.selectionStart === input.selectionEnd))) {
       e.preventDefault(); stopAnswer(); return;
     }

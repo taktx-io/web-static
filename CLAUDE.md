@@ -35,9 +35,11 @@ The e2e run starts the assistant with the MOCK provider next to the static serve
 | Path | Module |
 |---|---|
 | `assistant/src/` | TaktX Assistant service (Node 22, no dependencies): `server.mjs` (entry), `app.mjs` (endpoint, SSE), `config.mjs` (env only), `knowledge.mjs` + `retrieve.mjs` (public corpus, BM25), `prompt.mjs`, `actions.mjs` (the three allowed suggestions), `guard.mjs` (input screening, output guard, signed history), `limits.mjs` (rate limits, monthly budget), `providers/mistral.mjs`, `providers/mock.mjs`. |
+| `assistant/src/voice/` | Optional voice (ADR 0008): `recogniser.mjs` (wire v1 client for the Babbl recogniser), `tts.mjs` (Piper), `routes.mjs` (`/api/assistant/voice`, `/transcribe`, `/speak`; off by default). |
 | `assistant/eval/` | Evaluation set (brief §7.4) and runner. |
+| `site/web/ui/voice.mjs`, `voice-core.mjs` | Push-to-talk and spoken answers; one state machine (`voice-core.mjs`, unit-tested). `voice`, `voice on/off`, `mute`, `unmute`. |
 | `site/web/ui/assistant.mjs` | Browser client: fetch + SSE, cancel, tab-only conversation (signed answers). |
-| `deploy/` | `Caddyfile`, `compose.yaml`, `compose.local.yaml`, `.env.example`. Runbook: `docs/runbook-hosting.md`. ADRs 0006, 0007. |
+| `deploy/` | `Caddyfile`, `compose.yaml`, `compose.local.yaml`, `compose.voice.yaml` (optional speech services), `.env.example`. Runbook: `docs/runbook-hosting.md`. ADRs 0006, 0007. |
 | `tools/caddy-config.mjs` | Generates `dist/caddy/site.caddy`: old-URL 301s and the CSP with inline-script hashes (`npm run build:caddy`, part of `npm run build`). |
 | `.github/workflows/deploy-hetzner.yml` | Manual deploy to the server (workflow_dispatch only). |
 
@@ -100,6 +102,8 @@ The e2e run starts the assistant with the MOCK provider next to the static serve
   the browser, the repository, a prompt or a log. `ASSISTANT_PROVIDER=mock` is for development and
   tests only and must label itself; never use it in production.
 - The assistant only knows the public corpus the build publishes. Do not add private sources.
+- Voice (ADR 0008) reuses Babbl components as TaktX's own instances with their own key; never call a
+  Babbl deployment or use Babbl credentials, and no "powered by Babbl" until it is live and verified.
 - Keep the guardrails of ADR 0007 intact (screening, output guard, signed history, validated actions,
   limits, same-origin, plain-text rendering, CSP). New site actions need validation against the public
   catalogue on server and client.

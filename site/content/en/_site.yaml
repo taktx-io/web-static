@@ -30,6 +30,11 @@ viewColour: view in colour
 dirType: dir
 conceptImage: Concept image, not a photo of an existing product.
 links: Links
+micAria: Ask a question with your voice
+micStop: Stop
+audioOn: "♪ on"
+audioOff: "♪ off"
+audioTitle: Read answers aloud on or off
 byline: By
 originalArticle: original article
 notFoundTitle: This page does not exist.

@@ -160,7 +160,8 @@ test('commands never call a server (questions are covered in assistant.spec.mjs)
   page.on('request', (r) => requests.push(new URL(r.url()).pathname));
   for (const cmd of ['ls', 'grep -i bpmn', 'cat about.md | wc -l', 'git status', 'man ls', 'history']) await type(page, cmd);
   await expect(lastBlock(page)).toContainText('history');
-  expect(requests.filter((p) => p.startsWith('/api'))).toEqual([]);
+  // The only API request a page makes on its own: what voice the server offers (a GET, no visitor data).
+  expect(requests.filter((p) => p.startsWith('/api') && p !== '/api/assistant/voice')).toEqual([]);
 });
 
 test('Dutch site answers in Dutch', async ({ page }) => {

@@ -1,0 +1,60 @@
+# OPTIONAL voice for the TaktX Assistant (ADR 0008). Not part of the default stack and not deployed
+# until Eric decides where the speech services run (see docs/runbook-hosting.md §8a).
+#
+#   docker compose -f compose.yaml -f compose.voice.yaml up -d
+#
+# Two TaktX-only instances of Babbl's speech components, built from a read-only checkout of
+# babbl-pilot (BABBL_PILOT_DIR): the recogniser (Parakeet via sherpa-onnx) and Piper (TTS). They
+# have their own key, sit on an internal network that only the assistant can reach, publish no
+# ports, and share nothing with Babbl's users, data or deployments.
+
+services:
+  assistant:
+    environment:
+      VOICE_PROVIDER: recogniser
+      VOICE_RECOGNISER_URL: ws://recogniser:18095/v1/recognise
+      VOICE_TTS_URL: http://piper:5000/synthesize
+    networks: [default, voice]
+
+  recogniser:
+    build:
+      context: ${BABBL_PILOT_DIR:?set BABBL_PILOT_DIR to a checkout of babbl-pilot}
+      dockerfile: infra/recogniser.Dockerfile
+    image: taktx-recogniser:${RECOGNISER_TAG:-local}
+    restart: unless-stopped
+    environment:
+      BABBL_RECOGNISER_KEY: ${VOICE_RECOGNISER_KEY:?set VOICE_RECOGNISER_KEY in .env (TaktX only)}
+      BABBL_RECOGNISER_LANGUAGES: nl-NL
+      BABBL_RECOGNISER_ENGINE: parakeet
+      BABBL_RECOGNISER_FINAL_MODEL_DIR: /final
+      BABBL_RECOGNISER_THREADS: ${VOICE_RECOGNISER_THREADS:-2}
+    volumes:
+      - ${VOICE_PARAKEET_DIR:?set VOICE_PARAKEET_DIR}:/final:ro
+      - ${VOICE_WHISPER_TINY_DIR:?set VOICE_WHISPER_TINY_DIR}:/short:ro
+      - ${VOICE_EMPTY_DIR:-./voice-empty}:/model:ro
+    networks: [voice]
+    # read_only not set: whether the model libraries need to write a cache is not yet verified.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${VOICE_RECOGNISER_MEM:-2g}
+    cpus: ${VOICE_RECOGNISER_CPUS:-2.0}
+    logging: { driver: local, options: { max-size: 10m, max-file: "3" } }
+
+  piper:
+    build:
+      context: ${BABBL_PILOT_DIR}/infra
+      dockerfile: piper.Dockerfile
+    image: taktx-piper:${PIPER_TAG:-local}
+    restart: unless-stopped
+    volumes:
+      - ${VOICE_PIPER_VOICES:?set VOICE_PIPER_VOICES}:/voices:ro
+    networks: [voice]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: 1.0
+    logging: { driver: local, options: { max-size: 10m, max-file: "3" } }
+
+networks:
+  voice:
+    internal: true

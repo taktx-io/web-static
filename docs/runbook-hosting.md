@@ -126,6 +126,27 @@ Configuration in `/opt/taktx/.env` (see `deploy/.env.example`); after a change:
 - **Rotate the key:** create a new key in the Mistral console, update `.env`, recreate the assistant,
   revoke the old key.
 
+## 8a. Voice (optional, ADR 0008)
+
+Off by default: no microphone on the site, and `voice` says voice is not available. Nothing here is
+deployed until Eric decides where the speech services run.
+
+- **Services:** `deploy/compose.voice.yaml` adds TaktX-only instances of the Babbl recogniser and
+  Piper, built from a read-only checkout of babbl-pilot (`BABBL_PILOT_DIR`), on an internal network
+  without published ports. Start: `docker compose -f compose.yaml -f compose.voice.yaml up -d`.
+- **Models** (host paths in `.env`): Parakeet TDT 0.6B v3 int8 (sherpa-onnx export) →
+  `VOICE_PARAKEET_DIR`; faster-whisper tiny → `VOICE_WHISPER_TINY_DIR`; Piper voice
+  `nl_NL-alex-medium` → `VOICE_PIPER_VOICES`. Download them once; never copy them from Babbl servers.
+- **Key:** `VOICE_RECOGNISER_KEY=$(openssl rand -hex 32)`, TaktX only. Rotate by changing `.env` and
+  recreating `recogniser` and `assistant`.
+- **Check:** `curl -s https://taktx.io/api/assistant/voice` → `"stt":true`. Then on the site: mic,
+  say a question, stop, Enter.
+- **Limits:** `VOICE_MAX_SECONDS` (20), `VOICE_RATE_PER_MINUTE` (6), `VOICE_RATE_PER_DAY` (60),
+  `VOICE_GLOBAL_PER_DAY` (600), `VOICE_MAX_CONCURRENT` (2).
+- **Privacy:** the privacy page describes TaktX's own speech service; if the speech runs anywhere
+  else, update `privacy.md` (both languages) first. Parakeet is CC-BY-4.0: add the attribution when live.
+- **Permissions-Policy** in the Caddyfile allows the microphone for this site only (`microphone=(self)`).
+
 ## 9. Backups
 
 - `caddy_data` volume: certificates and the ACME account. Losing it only means Caddy requests new
