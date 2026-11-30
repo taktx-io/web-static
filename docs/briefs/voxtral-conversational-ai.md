@@ -198,7 +198,7 @@ hands-free (level 4 without the WebSocket relay):
   conversation; Esc, stop or `voice off` ends it; typing a line takes over. Nothing is recorded while
   the assistant thinks or speaks (no barge-in yet). The microphone stays open during the conversation.
 - **Spoken answers are short:** one to three sentences, at most 45 words, 160 tokens; the first
-  spoken piece may end at a comma so the voice starts sooner. "TaktX" is pronounced "tektiks"
+  spoken piece may end at a comma so the voice starts sooner. "TaktX" is pronounced "taktiks"
   (`phoneme_hints`).
 
 **Measured end to end without stubs** (a spoken question as Chromium's microphone, the real

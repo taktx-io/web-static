@@ -153,7 +153,7 @@ test('ask with speak: no audio without a voice for the answer language, or with 
   } finally { await nlOnly.close(); }
 });
 
-test('mistral speech: pronunciation hints only for words in the text ("TaktX" is said "tektiks")', async () => {
+test('mistral speech: pronunciation hints only for words in the text ("TaktX" is said "taktiks")', async () => {
   const bodies = [];
   const tts = createMistralTts({ baseUrl: 'x', apiKey: 'k', model: 'm', voices: { nl: 'v' }, phonemeHints: { TaktX: ['t', 'ɛ', 'k', 't', 'ɪ', 'k', 's'] },
     fetchImpl: async (url, init) => { bodies.push(JSON.parse(init.body)); return new Response('', { headers: { 'content-type': 'text/event-stream' } }); } });
@@ -163,7 +163,8 @@ test('mistral speech: pronunciation hints only for words in the text ("TaktX" is
   assert.equal('phoneme_hints' in bodies[1], false);
   const { loadConfig } = await import('../../../assistant/src/config.mjs');
   const hints = loadConfig({}).voice.mistral.phonemeHints;
-  assert.equal(hints['*'].TaktX.join(''), 'tɛktɪks');
+  assert.equal(hints['*'].TaktX.join(''), 'tɑktɪks');
+  assert.equal(hints.en.TaktX.join(''), 'tæktɪks');
   // per language: in Dutch "Eric" is "Eerik"; the English voice keeps its own "Eric"
   const sent = [];
   const per = createMistralTts({ baseUrl: 'x', apiKey: 'k', model: 'm', voices: { nl: 'lotte', en: 'oliver' }, phonemeHints: hints,
