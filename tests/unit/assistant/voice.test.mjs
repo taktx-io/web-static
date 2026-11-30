@@ -161,3 +161,14 @@ test('mistral voice counts towards the monthly ceiling and stops when it is reac
     assert.equal((await post()).status, 429);
   } finally { await s.close(); }
 });
+
+test('voice endpoints: live partials have their own limits and do not use up the turns', async () => {
+  const s = await serve({ VOICE_RATE_PER_MINUTE: '1' }, { recogniser: { transcribe: async () => 'Wat is' }, tts: null });
+  const post = (q) => fetch(`${s.base}/transcribe${q}`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: pcm(1) });
+  try {
+    for (let i = 0; i < 5; i++) assert.equal((await post('?lang=nl&partial=1')).status, 200, `partial ${i}`);
+    assert.equal((await post('?lang=nl')).status, 200, 'the turn itself is still allowed');
+    assert.equal((await post('?lang=nl')).status, 429);
+    assert.ok(s.logs.some((l) => l.route === 'voice-partial'));
+  } finally { await s.close(); }
+});

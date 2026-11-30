@@ -81,6 +81,8 @@ Brief: `docs/briefs/phosphor-workstation-followup.md`.
 
 **Update — hands-free (2026-11-30):** voice is now a conversation with no Enter and no confirm step. A 0.8 s pause ends a turn, the answer is spoken and then the terminal listens again. Measured end to end without stubs: first sound 3.2–4.9 s after you stop talking. "TaktX" is pronounced "taktiks". Details: `docs/briefs/voxtral-conversational-ai.md` §9.
 
+**Update — live transcription (2026-11-30):** your words appear in the prompt while you speak. The final transcription starts at the first pause and has a backup request for slow cases. Measured: the question is asked 0.75–1.0 s after you stop talking, and the answer starts after 2.9–3.5 s. Details: `docs/briefs/voxtral-conversational-ai.md` §10.
+
 **Eric to decide (voice):**
 1. Where the speech services run. The CX23's capacity for Parakeet is unmeasured. Options: measure it there, use a larger server, or use a separate speech server.
 2. Whether spoken answers are wanted, and at which pace.

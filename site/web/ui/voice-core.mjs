@@ -116,10 +116,10 @@ export const meterBlock = (rms) => (rms < 0.01 ? ' ' : '▁▂▃▄▅▆▇█
  * End-of-turn detection on the microphone level, in the browser (no audio leaves for this).
  * Feed it the RMS level of each block with its duration; it tracks the background noise and says
  * when the visitor starts talking, when a pause ends the turn, or when nobody said anything.
- * @returns {{feed: (rms: number, ms: number) => null|'start'|'end'|'timeout', speaking: boolean, startedAt: number|null}}
+ * @returns {{feed: (rms: number, ms: number) => null|'start'|'pause'|'resume'|'end'|'timeout', speaking: boolean, startedAt: number|null}}
  */
-export function createEndpointer({ silenceMs = 800, minSpeechMs = 160, noSpeechMs = 8000, maxMs = 20000, minLevel = 0.012 } = {}) {
-  let t = 0; let floor = null; let loud = 0; let quiet = 0; let started = null;
+export function createEndpointer({ silenceMs = 800, pauseMs = 300, minSpeechMs = 160, noSpeechMs = 8000, maxMs = 20000, minLevel = 0.012 } = {}) {
+  let t = 0; let floor = null; let loud = 0; let quiet = 0; let started = null; let paused = false;
   return {
     get speaking() { return started !== null && quiet === 0; },
     get startedAt() { return started; },
@@ -137,6 +137,9 @@ export function createEndpointer({ silenceMs = 800, minSpeechMs = 160, noSpeechM
       }
       quiet = isLoud ? 0 : quiet + ms;
       if (quiet >= silenceMs || t >= maxMs) return 'end';
+      // 'pause': probably done (the final transcription may start early); 'resume': not done after all
+      if (!paused && quiet >= pauseMs) { paused = true; return 'pause'; }
+      if (paused && isLoud) { paused = false; return 'resume'; }
       return null;
     },
   };

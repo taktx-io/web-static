@@ -14,6 +14,21 @@ import { msg } from '../engine/messages.mjs';
 const ENDPOINT = '/api/assistant/voice';
 const MUTE_KEY = 'taktx.voice.muted';
 const CAPS_KEY = 'taktx.voice.caps';
+const HEDGE_MS = 1200;
+
+/** The first successful result of `first` or, if it takes longer than `after` ms, of a backup. */
+function firstGood(first, backup, after) {
+  return new Promise((resolve) => {
+    let pending = 1; let last = null; let done = false;
+    const take = (r) => {
+      if (done) return;
+      if (r.ok) { done = true; resolve(r); return; }
+      last = r; if (--pending === 0) { done = true; resolve(last); }
+    };
+    first.then(take);
+    setTimeout(() => { if (!done) { pending++; backup().then(take); } }, after);
+  });
+}
 
 export function createVoice({ lang, input, say, resetStatus, onQuestion = () => {}, onChange = () => {}, timing = {} }) {
   const mic = document.querySelector('.mic');
@@ -25,7 +40,6 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
   let capsReady = null;
   let rec = null;        // the open microphone during a conversation: { stream, ctx, proc, src }
   let turn = null;       // the turn being heard: { chunks, endpointer, preroll, levels }
-  let upload = null;     // AbortController for the transcription request
   let playing = null;    // the speech session that is playing
   let enabled = false;   // voice mode: the visitor started it (mic or voice on)
   const channel = 'BroadcastChannel' in window ? new BroadcastChannel('taktx.voice') : null;
@@ -104,7 +118,8 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
   }
 
   function beginTurn() {
-    turn = { chunks: [], endpointer: createEndpointer({ maxMs: caps.maxSeconds * 1000, ...timing }), levels: [] };
+    turn = { chunks: [], endpointer: createEndpointer({ maxMs: caps.maxSeconds * 1000, ...timing }), levels: [],
+      lastPartial: 0, partialBusy: false, shownSeq: 0, seq: 0, eager: null, ctl: new AbortController() };
     say(msg(lang, 'voiceListening', { meter: '' }), 'listening');
   }
 
@@ -121,9 +136,52 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
     if (turn.endpointer.startedAt === null && turn.chunks.length > Math.ceil((0.3 * rate) / copy.length)) turn.chunks.shift();
     turn.levels.push(meterBlock(rms)); if (turn.levels.length > 8) turn.levels.shift();
     say(msg(lang, 'voiceListening', { meter: turn.levels.join('') }), 'listening');
-    if (ev === 'end') endTurn();
-    else if (ev === 'timeout') { m.send('pause'); say(msg(lang, 'voicePaused')); }
+    if (ev === 'end') { endTurn(); return; }
+    if (ev === 'timeout') { m.send('pause'); say(msg(lang, 'voicePaused')); return; }
+    // Probably done: transcribe the turn now, so the answer can start the moment the pause is long enough.
+    if (ev === 'pause') turn.eager = { n: turn.chunks.length, result: transcribe(turn, { partial: false }) };
+    if (ev === 'resume') turn.eager = null; // still talking: that early transcription is not the turn
+    // Live text while speaking: the turn so far, about once a second.
+    const now = performance.now();
+    if (turn.endpointer.startedAt !== null && !turn.eager && !turn.partialBusy && now - turn.lastPartial > 1000) {
+      turn.lastPartial = now; turn.partialBusy = true;
+      const t = turn; const seq = ++t.seq;
+      transcribe(t, { partial: true }).then((r) => {
+        t.partialBusy = false;
+        if (r.ok && r.text && turn === t && m.state === 'listening' && seq > t.shownSeq) { t.shownSeq = seq; showLive(r.text); }
+      });
+    }
   }
+
+  /** The turn so far → text. Never throws: { ok, status, code, text }. */
+  async function transcribe(t, { partial }) {
+    const pcm = toPcm16(t.chunks, t.rate);
+    if (pcm.length < 16000 * 0.3) return { ok: true, text: '' };
+    const language = recogniseLanguage(lang, caps.sttLanguages);
+    try {
+      const res = await fetch(`${ENDPOINT}/transcribe?lang=${encodeURIComponent(language)}${partial ? '&partial=1' : ''}`, {
+        method: 'POST', signal: t.ctl.signal, headers: { 'content-type': 'application/octet-stream' }, body: pcm.buffer,
+      });
+      const body = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, code: body.code, text: String(body.text ?? '').trim() };
+    } catch (e) {
+      return { ok: false, status: 0, code: e?.name === 'AbortError' ? 'aborted' : 'network', text: '' };
+    }
+  }
+
+  // The live transcript types itself into the prompt (the terminal's own line), dimmed until asked.
+  function showLive(text) {
+    input.value = text;
+    input.classList.add('voice-live');
+    input.setSelectionRange(text.length, text.length);
+    input.dispatchEvent(new Event('caretmove'));
+  }
+  function clearLive() {
+    if (!input.classList.contains('voice-live')) return;
+    input.classList.remove('voice-live');
+    input.value = '';
+  }
+  input.addEventListener('input', () => input.classList.remove('voice-live')); // the visitor typed: it is theirs now
 
   function closeMic() {
     if (!rec) return;
@@ -133,36 +191,35 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
     r.ctx.close().catch(() => {});
   }
 
-  /** The turn is over (a pause, Enter or the stop button): transcribe it and ask. */
+  /** The turn is over (a pause, Enter or the stop button): transcribe it (or use the early result) and ask. */
   async function endTurn() {
     if (m.state !== 'listening' || !turn) return;
     const t = turn;
     m.send('stop');
     say(msg(lang, 'voiceTranscribing'));
-    if (t.endpointer.startedAt === null || !t.rate) { m.send('nothing'); return; }
-    const pcm = toPcm16(t.chunks, t.rate);
-    if (pcm.length < 16000 * 0.3) { m.send('nothing'); return; }
-    upload = new AbortController();
-    const language = recogniseLanguage(lang, caps.sttLanguages);
-    try {
-      const res = await fetch(`${ENDPOINT}/transcribe?lang=${encodeURIComponent(language)}`, {
-        method: 'POST', signal: upload.signal, headers: { 'content-type': 'application/octet-stream' }, body: pcm.buffer,
-      });
-      const body = await res.json().catch(() => ({}));
-      if (m.state !== 'transcribing') return;
-      if (!res.ok) { m.send('fail'); say(msg(lang, res.status === 429 || body.code === 'busy' ? 'voiceBusy' : 'voiceFailed'), 'error'); if (res.status === 503 && body.code === 'unavailable') m.send('caps-off'); return; }
-      const text = String(body.text ?? '').trim();
-      if (!text) { m.send('nothing'); return; }
-      m.send('send');
-      onQuestion(text);
-    } catch (e) {
-      if (e?.name !== 'AbortError' && m.state === 'transcribing') { m.send('fail'); say(msg(lang, 'voiceFailed'), 'error'); }
-    } finally { upload = null; }
+    if (t.endpointer.startedAt === null || !t.rate) { clearLive(); m.send('nothing'); return; }
+    // The early transcription counts if nothing loud came after it (the endpointer would have said 'resume').
+    // Transcription time varies (measured 0.3–4.4 s for the same length): if it is slow, a second
+    // request is sent as a backup and the first good answer wins.
+    const first = t.eager ? t.eager.result : transcribe(t, { partial: false });
+    const r = await firstGood(first, () => transcribe(t, { partial: true }), HEDGE_MS);
+    if (m.state !== 'transcribing') return;
+    clearLive();
+    if (!r.ok) {
+      if (r.code === 'aborted') return;
+      m.send('fail'); say(msg(lang, r.status === 429 || r.code === 'busy' ? 'voiceBusy' : 'voiceFailed'), 'error');
+      if (r.status === 503 && r.code === 'unavailable') m.send('caps-off');
+      return;
+    }
+    if (!r.text) { m.send('nothing'); return; }
+    m.send('send');
+    onQuestion(r.text);
   }
 
   function cancel({ quiet = false } = {}) {
     const was = m.conversing;
-    upload?.abort(); upload = null;
+    turn?.ctl.abort();
+    clearLive();
     stopAudio();
     if (m.send('cancel') && !quiet && was) say(msg(lang, 'voiceCancelled'));
     closeMic();
@@ -289,7 +346,7 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
     },
     /** Keys on the prompt while voice is busy. Returns true when handled. */
     key(e) {
-      if (m.state === 'listening' && e.key === 'Enter' && !input.value.trim()) { e.preventDefault(); endTurn(); return true; }
+      if (m.state === 'listening' && e.key === 'Enter' && (!input.value.trim() || input.classList.contains('voice-live'))) { e.preventDefault(); endTurn(); return true; }
       if (e.key === 'Escape' && m.conversing) {
         // While an answer streams, the terminal's own Esc stops it; voice ends the conversation as well.
         cancel(); return m.state !== 'generating' && !document.querySelector('.ai-stop');

@@ -215,3 +215,29 @@ hold-back (a short answer is released only at its end), and the first TTS chunk 
 Further options, in order of gain: realtime transcription during speech (level 3, saves the
 ~0.5–1 s transcription; needs the WebSocket relay); a faster model for spoken answers
 (`ministral-8b`); barge-in (talk over the answer to interrupt it; needs echo testing on real devices).
+
+## 10. Live transcription while speaking (2026-11-30)
+
+Mistral's realtime transcription is a WebSocket API, which cannot be tested from the build
+environment (its proxy passes no WebSocket upgrades). Built instead on the verified HTTP endpoint:
+
+- **Live text:** while the visitor speaks, the turn so far is transcribed about once a second
+  (`/transcribe?partial=1`, own limits: ten times a turn's, never counted as turns) and types itself
+  into the prompt, dimmed (`input.voice-live`). Enter or the stop button ends the turn early.
+- **Early final:** at 0.3 s of quiet (`pause` from the endpointer) the final transcription already
+  starts; if the visitor stays quiet until 0.8 s, that result is the turn; if they go on (`resume`),
+  it is dropped.
+- **Backup request:** Mistral's transcription time varied 0.3–4.4 s for the same audio; when the final
+  takes longer than 1.2 s a second request goes out and the first good answer wins.
+
+Measured end to end without stubs (spoken questions of 4.6–4.9 s, US build environment → Mistral EU):
+
+| after the visitor stops talking | before (§9) | now |
+|---|---|---|
+| question asked | 1.3–1.8 s (once 4.7 s) | **0.75–1.0 s** |
+| first sound of the answer | 3.2–4.9 s | **2.9–3.5 s** |
+
+Live text appears from about a second after the visitor starts talking. Cost: partials roughly
+double the transcription minutes (~$0.004 per minute, so still well under a cent per question).
+The real WebSocket API (level 3 proper) would remove the per-second requests; it needs testing from
+a laptop or the server first.

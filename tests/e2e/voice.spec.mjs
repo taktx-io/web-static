@@ -55,10 +55,12 @@ test.describe('with a speech service (stubbed)', () => {
   test.use({ permissions: ['microphone'] });
 
   async function stub(page, { transcript = 'What is TaktX Flow?' } = {}) {
-    const seen = { audio: null, asks: [] };
+    const seen = { audio: null, asks: [], partials: [] };
     await page.route('**/api/assistant/voice', (r) => r.fulfill({ json: { stt: true, tts: true, sttLanguages: ['nl'], ttsLanguages: ['en', 'nl'], maxSeconds: 20 } }));
     await page.route('**/api/assistant/voice/transcribe?*', (r) => {
-      seen.audio = { type: r.request().headers()['content-type'], bytes: r.request().postDataBuffer()?.length ?? 0, url: r.request().url() };
+      const info = { type: r.request().headers()['content-type'], bytes: r.request().postDataBuffer()?.length ?? 0, url: r.request().url() };
+      if (info.url.includes('partial=1')) { seen.partials.push(info); return r.fulfill({ json: { text: 'What is' } }); }
+      seen.audio = info;
       return r.fulfill({ json: { text: transcript } });
     });
     // Spoken questions ask for speech; the stub answers with text and audio events like the server.
@@ -83,6 +85,8 @@ test.describe('with a speech service (stubbed)', () => {
     await expect(mic).toHaveAttribute('aria-label', 'Ask a question with your voice');
     await mic.click();
     await expect(page.locator('#status')).toContainText('Listening');
+    // live text while speaking: the turn so far types itself into the prompt
+    await expect(page.locator('#cmd.voice-live')).toHaveValue('What is', { timeout: 5000 });
     // no Enter, no button: the pause after the speech ends the turn and the question is asked
     await expect.poll(() => seen.asks.length, { timeout: 8000 }).toBeGreaterThan(0);
     expect(seen.asks.at(-1)).toMatchObject({ question: 'What is TaktX Flow?', speak: true });
@@ -90,6 +94,8 @@ test.describe('with a speech service (stubbed)', () => {
     expect(seen.audio.bytes).toBeGreaterThan(16000 * 2 * 1.2);
     expect(seen.audio.bytes).toBeLessThan(16000 * 2 * 3.5); // only the turn, not the silence around it
     expect(seen.audio.url).toContain('lang=nl');
+    expect(seen.partials.length).toBeGreaterThan(0);
+    await expect(page.locator('#cmd')).toHaveValue(''); // the live text became the asked question
     const block = page.locator('.term-block').last();
     await expect(block.locator('.executed')).toContainText('ask What is TaktX Flow?');
     await expect(page.locator('#status')).toContainText('speaking', { timeout: 5000 });

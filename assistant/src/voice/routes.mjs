@@ -5,6 +5,7 @@
 //
 //   GET  /api/assistant/voice              → { stt, tts, sttLanguages, ttsLanguages, maxSeconds }
 //   POST /api/assistant/voice/transcribe?lang=nl   body: PCM s16le mono 16 kHz → { text }
+//        …&partial=1  the turn so far, while the visitor is still speaking (live text; own limits)
 //
 // Answers are read aloud inside /api/assistant/ask (`speak: true`, voice/pipeline.mjs), so only the
 // server's own answer text is ever spoken; there is no endpoint that speaks arbitrary text.
@@ -48,6 +49,9 @@ export function createVoice({ config, signer, log = () => {}, assistantOn = () =
   const charge = (amount) => { if ((paid ?? services.paid) && budget) budget.addCost(amount); };
   const overBudget = () => (paid ?? services.paid) && !!budget?.exhausted();
   rate ??= createRateLimiter({ perMinute: V.perMinute, perDay: V.perDay, globalPerMinute: V.globalPerMinute, globalPerDay: V.globalPerDay });
+  // Live transcription while the visitor speaks: about one partial per second of speech, so its own,
+  // larger limits (ten times a turn's); they never count as turns. Partials are best-effort.
+  const partialRate = createRateLimiter({ perMinute: V.perMinute * 10, perDay: V.perDay * 10, globalPerMinute: V.globalPerMinute * 10, globalPerDay: V.globalPerDay * 10 });
   let active = 0;
   const maxBytes = Math.round(Math.min(V.maxSeconds, 30) * RATE * 2);
 
@@ -67,7 +71,7 @@ export function createVoice({ config, signer, log = () => {}, assistantOn = () =
     if (overBudget()) return refuse(429, 'budget');
     if (req.method !== 'POST') { res.writeHead(405, { allow: 'POST' }); res.end(); done({ status: 405 }); return true; }
     if (!sameSite(req)) return refuse(403, 'origin');
-    const limited = rate.take(clientAddress(req));
+    const limited = (kind === 'partial' ? partialRate : rate).take(clientAddress(req));
     if (limited) return refuse(429, 'rate');
     if (active >= V.concurrent) return refuse(503, 'busy');
     return false;
@@ -81,8 +85,9 @@ export function createVoice({ config, signer, log = () => {}, assistantOn = () =
 
   async function transcribe(req, res, url) {
     const started = Date.now();
-    const done = (entry) => log({ route: 'voice-transcribe', ms: Date.now() - started, ...entry });
-    if (gate(req, res, done, 'transcribe')) return;
+    const partial = url.searchParams.get('partial') === '1';
+    const done = (entry) => log({ route: partial ? 'voice-partial' : 'voice-transcribe', ms: Date.now() - started, ...entry });
+    if (gate(req, res, done, partial ? 'partial' : 'transcribe')) return;
     if (!/^application\/octet-stream\b/i.test(req.headers['content-type'] ?? '')) { done({ status: 415, code: 'content-type' }); return json(res, 415, { code: 'content-type' }); }
     const language = V.sttLocales[url.searchParams.get('lang') ?? ''];
     if (!language || !Object.hasOwn(V.sttLocales, url.searchParams.get('lang'))) { done({ status: 400, code: 'language' }); return json(res, 400, { code: 'language' }); }

@@ -413,3 +413,5 @@ dialog.viewer figure { margin: 0; padding: 16px; text-align: center; }
 dialog.viewer img { display: block; max-width: 100%; max-height: calc(100dvh - 160px); width: auto; height: auto; margin: 0 auto; }
 dialog.viewer figcaption { margin-top: 10px; color: var(--meta); font-size: 13px; }
 @media print { dialog.viewer { display: none !important; } }
+/* voice: the live transcript in the prompt, before it is asked */
+.shellprompt input.voice-live { color: var(--meta); font-style: italic; }

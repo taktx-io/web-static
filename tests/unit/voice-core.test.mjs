@@ -48,9 +48,9 @@ test('end of turn: speech after background noise, then a pause ends it; silence 
   assert.deepEqual(run(0.2, 85, 3), ['start']);
   assert.equal(e.speaking, true);
   assert.deepEqual(run(0.2, 85, 10), []);
-  assert.deepEqual(run(0.005, 85, 6), [], 'a short breath does not end the turn');
-  assert.deepEqual(run(0.2, 85, 2), []);
-  assert.deepEqual(run(0.005, 85, 10).slice(0, 1), ['end'], 'a pause of 0.8 s ends it');
+  assert.deepEqual(run(0.005, 85, 6), ['pause'], 'a short breath does not end the turn, but may be its end');
+  assert.deepEqual(run(0.2, 85, 2), ['resume']);
+  assert.deepEqual(run(0.005, 85, 10).slice(0, 2), ['pause', 'end'], 'a pause of 0.8 s ends it');
   const quiet = createEndpointer({ noSpeechMs: 1000 });
   let r = null; for (let i = 0; i < 20 && !r; i++) r = quiet.feed(0.003, 85);
   assert.equal(r, 'timeout');

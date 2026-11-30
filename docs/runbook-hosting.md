@@ -148,9 +148,9 @@ Off by default: no microphone on the site, and `voice` says voice is not availab
 - **Key:** `VOICE_RECOGNISER_KEY=$(openssl rand -hex 32)`, TaktX only. Rotate by changing `.env` and
   recreating `recogniser` and `assistant`.
 - **Check:** `curl -s https://taktx.io/api/assistant/voice` → `"stt":true`. Then on the site: mic,
-  say a question, stop, Enter.
-- **Limits:** `VOICE_MAX_SECONDS` (20), `VOICE_RATE_PER_MINUTE` (6), `VOICE_RATE_PER_DAY` (60),
-  `VOICE_GLOBAL_PER_DAY` (600), `VOICE_MAX_CONCURRENT` (2).
+  click mic and ask a question out loud.
+- **Limits:** `VOICE_MAX_SECONDS` (20), `VOICE_RATE_PER_MINUTE` (10), `VOICE_RATE_PER_DAY` (60),
+  `VOICE_GLOBAL_PER_DAY` (600), `VOICE_MAX_CONCURRENT` (6). Live transcription while speaking uses ten times these limits, counted separately.
 - **Privacy:** for this option, update `privacy.md` first (see above). Parakeet is CC-BY-4.0: add the
   attribution when live.
 - **Permissions-Policy** in the Caddyfile allows the microphone for this site only (`microphone=(self)`).
