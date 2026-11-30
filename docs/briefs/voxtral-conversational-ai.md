@@ -1,0 +1,109 @@
+# Investigation — conversational AI with Voxtral on the Phosphor Workstation
+
+Date: 2026-11-30 · Status: investigation, nothing decided · Related: ADR 0007 (assistant), ADR 0008 (voice)
+
+Question (Eric): what do Voxtral speech-to-text and text-to-speech make possible for conversational AI
+on the retro-but-modern site?
+
+Sources are Mistral's announcement and docs pages as quoted by search results, plus third-party
+reviews. Mistral's docs and API are not reachable from the build environment, so **nothing below has
+been measured**; items marked *verify* need one session with a real key.
+
+## 1. What Voxtral offers (as published)
+
+| Capability | What is reported | Matters for |
+|---|---|---|
+| Batch transcription (Voxtral Mini Transcribe) | ~$0.003–0.004 per audio minute; word timestamps, diarization, context biasing (batch only) | Push-to-talk (built). Context biasing could teach it "TaktX", "BPMN", "Kafka" (*verify* on the hosted API). |
+| Realtime transcription (Voxtral Mini Transcribe Realtime) | 13 languages incl. Dutch and English; configurable delay 80–1200 ms (480 ms recommended); ~$0.006–0.008/min; no diarization in realtime | Live partials while speaking; hands-free mode. |
+| Turn detection (Voxtral 3 realtime) | `min_silence_ms` (default 500), `end_timeout_ms` (3000), events like `turn.eager_end` / `turn.resume` | Knowing when the visitor has finished, without a button. |
+| TTS (Voxtral TTS 3) | 9 languages incl. Dutch; ~$13–16 per million characters; streaming; a realtime WebSocket variant (text in, audio deltas out); model latency ~70 ms reported by Mistral | Answers spoken while the text is still streaming. |
+| Voice cloning | Reference sample of 5–25 s | A distinct TaktX voice. Cloning a real person is a consent/brand decision (§5). |
+| Voice Agents API / SDK | Built on LiveKit (WebRTC/SIP); STT + LLM + TTS + turn detection + barge-in in one session; ~$0.04–0.08 per minute; tools; default LLM mistral-small | A complete hosted voice agent — but see §3 for why it fits poorly here. |
+| Status | Voxtral 3 models in public preview (Oct 2026) | Expect changes in names, prices and formats. |
+
+## 2. What it could feel like on this site — four levels
+
+The constraint that makes this interesting: everything must remain **text in a terminal**. Voice is a
+second channel onto the same transcript, never a widget, avatar or orb (follow-up brief §5.1).
+
+**Level 1 — push-to-talk (built, off).** Mic → stop → transcript at the prompt as `ask …` → Enter →
+answer streams → read aloud. Honest, cheap, but a speech round trip of a few seconds.
+
+**Level 2 — "speech synthesizer" output.** The answer is spoken *while it streams*: the server cuts the
+text into sentences and sends each to TTS (realtime WebSocket) as soon as it is complete, so speech
+starts after the first sentence instead of after the whole answer. The terminal reveals the text in
+step with the audio, like an 80s speech synthesizer printing what it says. A small text-mode level
+meter in the status line (`♪ ▁▃▅▇▅▃▁`) instead of any graphic. Works in `mode 80x25` unchanged.
+
+**Level 3 — live dictation.** Realtime transcription: partials appear at the prompt as the visitor
+speaks, character by character like a teletype; Enter (or a pause) ends the turn. Correcting stays
+possible because the text is in the prompt. Barge-in: speaking or typing stops the voice.
+
+**Level 4 — `dial`: a hands-free conversation.** An explicit command (`dial taktx` / `voice call`)
+opens a session with a modem-style handshake as the retro cue (`ATDT TAKTX … CONNECT 9600`, short,
+skippable, silent under reduced motion). Turn detection decides when the visitor has finished; the
+answer is spoken and printed; the visitor can interrupt at any moment; `ATH` / Esc / `hangup` ends it
+(`NO CARRIER`). A visible `● ON AIR mm:ss` indicator while the mic is open, a hard limit (e.g. 3
+minutes) and auto-hangup after silence. Each turn still goes through the grounded assistant, so
+sources and suggested next steps appear in the transcript as clickable lines.
+
+The fun is in the framing, not in new features: the classic interface is the joke, and the modern
+part is that it actually talks back, in Dutch or English, with sources.
+
+## 3. Architecture options
+
+**A. Own relay through the assistant service (recommended).**
+Browser ⇄ (WebSocket, same origin) ⇄ Node assistant ⇄ Mistral realtime STT and TTS; the answer still
+comes from our own grounded pipeline (BM25 + guard + signed history + validated actions, ADR 0007).
+- Keeps every guardrail, the CSP (`connect-src 'self'`), no third-party script, no key in the browser.
+- Needs a WebSocket server in the dependency-free Node service (small; a minimal one already exists
+  as the test fake recogniser), Caddy proxies WebSockets as is.
+- Levels 2 and 3 fit in the current endpoints plus one WebSocket route; level 4 adds the turn loop.
+
+**B. Mistral Voice Agents (LiveKit) in the browser.**
+Fastest route to a polished hands-free agent with barge-in, but: a LiveKit client SDK and a WebRTC
+connection to a third party from the page (against "no third-party scripts"), the agent's own LLM and
+tools beside our grounded assistant instead of through it (the guardrails of ADR 0007 would have to be
+rebuilt as tools/prompts), and per-minute pricing for anonymous visitors. Not recommended for the
+public site; possibly interesting as a separate demo.
+
+**C. Self-hosted open weights.** Voxtral Realtime 4B and Voxtral TTS have open weights, but TTS is
+CC BY-NC (non-commercial), and both need a GPU. Not for the CX23.
+
+## 4. Cost per conversation (estimate, list prices from aggregators)
+
+| | Push-to-talk (L1) | Hands-free 3 min (L4) |
+|---|---|---|
+| Speech-to-text | ~$0.001 per question | ~$0.024 (open mic is billed, silence included) |
+| TTS (~600 characters per answer) | ~$0.008 per answer | ~$0.03 for 4 answers |
+| Text model (Mistral Small) | ~$0.0007 per answer | ~$0.003 |
+| **Total** | **~1 cent per spoken question** | **~6 cents per call** |
+
+With the existing ceiling (`MONTHLY_BUDGET`, voice counts towards it) and per-visitor limits, a
+monthly budget of €20 allows roughly 300 hands-free calls or 2,000 spoken questions.
+
+## 5. Risks and decisions
+
+- **Privacy:** an open microphone is more sensitive than push-to-talk. Explicit start only, visible
+  ON AIR state, hard time limit, stop on tab hide; privacy text per level. Mistral processes the audio
+  (EU endpoint *verify*); TaktX keeps nothing.
+- **Voice identity (Eric):** a preset voice, or a cloned "TaktX" voice. Cloning Eric's own voice is
+  possible technically, but the site speaks as TaktX, not as Eric (CLAUDE.md), and a cloned voice of
+  a real person is a brand and consent decision.
+- **Preview status:** model names, formats and prices may change; keep it behind the provider
+  interface (already so) and off by default.
+- **Quality in Dutch:** recognition of names and jargon ("TaktX", "Kafka", "BPMN") and how natural the
+  Dutch voices sound are unknown — *verify* first.
+- **Abuse:** realtime sessions cost per minute; one session per visitor, global concurrency cap,
+  budget ceiling, same-origin, and the existing rate limits.
+
+## 6. Proposed next steps
+
+1. **Verify (≈ 1 hour, < €0.50):** with a key, run `assistant/src/voice/smoke.mjs`, then a small
+   measurement script: Dutch/English recognition of 10 site questions, the Dutch preset voices, time
+   to first audio from the server, the realtime WebSocket formats. Decide voices.
+2. **Level 2** (streaming speech with synced text) — the biggest perceived improvement for little risk.
+3. **Level 3** (live partials) — needs the WebSocket relay.
+4. **Level 4** (`dial`) — only after 1–3 work well; its own privacy text and limits.
+
+Each step stays off by default and is switched on by configuration.
