@@ -1,0 +1,155 @@
+// The assistant endpoint (same origin as the site, behind the proxy):
+//   GET  /api/assistant/health  → { available, provider, mock }
+//   POST /api/assistant/ask     → text/event-stream of: meta, delta, action, done | error
+// The request carries the question, the page language and path, and a short history; the answer is
+// grounded in retrieved public passages. Nothing of the conversation is stored or logged.
+
+import { detectLang, LANGS } from './knowledge.mjs';
+import { validateAction } from './actions.mjs';
+import { buildMessages, trimHistory } from './prompt.mjs';
+import { normalizeQuestion, screen, refusal, createOutputGuard, createSigner } from './guard.mjs';
+
+const MAX_BODY = 16 * 1024;
+
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const parts = [];
+    req.on('data', (c) => { size += c.length; if (size > MAX_BODY) { reject(Object.assign(new Error('too large'), { code: 'too-large' })); req.destroy(); } else parts.push(c); });
+    req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(parts).toString('utf8') || '{}')); } catch { reject(Object.assign(new Error('bad json'), { code: 'bad-request' })); } });
+    req.on('error', reject);
+  });
+}
+
+const json = (res, status, body) => {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(JSON.stringify(body));
+};
+
+/**
+ * @param {object} o
+ * @param {ReturnType<import('./config.mjs').loadConfig>} o.config
+ * @param {Record<string, {index, docs, dirs}>} o.knowledge
+ * @param {{name, mock, stream}|null} o.provider     null when the assistant is off
+ * @param {{take}} o.rate
+ * @param {{exhausted, add}} o.budget
+ * @param {(entry: object) => void} [o.log]          gets only outcome, timing and token counts
+ */
+export function createApp({ config, knowledge, provider, rate, budget, log = () => {}, signer = createSigner() }) {
+  let active = 0;
+  let warnedMonth = '';
+  const L = config.limits;
+
+  async function ask(req, res) {
+    const started = Date.now();
+    const done = (entry) => log({ route: 'ask', ms: Date.now() - started, ...entry });
+    if (!provider) { done({ status: 503, code: 'unavailable' }); return json(res, 503, { code: 'unavailable' }); }
+    // Only this site's own pages may call the assistant from a browser: a cross-site request (another
+    // website using it as a free AI) is refused. Scripts without an Origin still meet the limits.
+    const origin = req.headers.origin;
+    const host = req.headers['x-forwarded-host'] ?? req.headers.host;
+    let sameSite = true;
+    try { if (origin && new URL(origin).host !== host) sameSite = false; } catch { sameSite = false; }
+    if (!sameSite || req.headers['sec-fetch-site'] === 'cross-site') { done({ status: 403, code: 'origin' }); return json(res, 403, { code: 'origin' }); }
+    if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) { done({ status: 415, code: 'content-type' }); return json(res, 415, { code: 'content-type' }); }
+    let body;
+    try { body = await readJson(req); } catch (e) { done({ status: 400, code: e.code }); return json(res, e.code === 'too-large' ? 413 : 400, { code: e.code }); }
+    const question = typeof body.question === 'string' ? normalizeQuestion(body.question) : '';
+    if (!question) { done({ status: 400, code: 'empty' }); return json(res, 400, { code: 'empty' }); }
+    if (question.length > L.questionChars) { done({ status: 400, code: 'too-long' }); return json(res, 400, { code: 'too-long', max: L.questionChars }); }
+    if (budget.exhausted()) { done({ status: 429, code: 'budget' }); return json(res, 429, { code: 'budget' }); }
+    const address = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || req.socket.remoteAddress || '';
+    const limited = rate.take(address);
+    if (limited) { done({ status: 429, code: 'rate', limit: limited }); return json(res, 429, { code: 'rate', limit: limited }); }
+    if (active >= L.concurrent) { done({ status: 503, code: 'busy' }); return json(res, 503, { code: 'busy' }); }
+
+    const pageLang = LANGS.includes(body.lang) ? body.lang : 'nl';
+    const lang = detectLang(question, pageLang);
+    const k = knowledge[lang];
+    const path = typeof body.path === 'string' && k.docs.has(body.path) ? body.path : 'README.md';
+    const history = trimHistory(signer.verified(body.history), { turns: L.historyTurns, chars: L.historyChars });
+
+    // Obvious attempts at instructions, secrets, jailbreaks or system access: a rule-based refusal,
+    // clearly labelled as such, without calling the model.
+    const screened = screen(question);
+    if (screened) {
+      res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store' });
+      const text = refusal(lang);
+      res.write(`event: meta\ndata: ${JSON.stringify({ lang, provider: 'rules', mock: false, guard: screened, sources: [] })}\n\n`);
+      res.write(`event: delta\ndata: ${JSON.stringify({ t: text })}\n\n`);
+      res.write(`event: done\ndata: ${JSON.stringify({ sig: signer.sign(question, text) })}\n\n`);
+      res.end();
+      done({ status: 200, code: 'screened', reason: screened });
+      return;
+    }
+    // Retrieval uses the question plus the previous question, so follow-ups ("and Rabobank?") work.
+    const lastUser = [...history].reverse().find((m) => m.role === 'user')?.content ?? '';
+    // The help page is about the terminal itself: only a strong match there should outrank content.
+    const aboutTerminal = /\b(command|commando|terminal|help|ls|cat|grep|mode|play|games?|spel)\b/i.test(question);
+    const hits = k.index.search(`${question} ${lastUser}`, { limit: L.sources, boostPath: path, weights: aboutTerminal ? {} : { 'help.md': 0.25 } });
+    const sources = hits.map((h) => h.item);
+    const seen = new Set();
+    const sourceList = sources.map((s, i) => ({ n: i + 1, path: s.path, title: s.title, url: k.docs.get(s.path)?.url ?? s.url }))
+      .filter((s) => (seen.has(s.path) ? false : seen.add(s.path)));
+
+    active++;
+    res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no', connection: 'keep-alive' });
+    const send = (event, data) => { if (!res.writableEnded) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
+    send('meta', { lang, provider: provider.name, mock: provider.mock, sources: sourceList });
+
+    const ctl = new AbortController();
+    let finished = false; let timedOut = false;
+    const onClose = () => { if (!finished) ctl.abort(); };
+    res.on('close', onClose);
+    const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, L.timeoutMs);
+    const catalogue = k;
+    const actions = [];
+    let outChars = 0;
+    const guard = createOutputGuard((t) => { outChars += t.length; send('delta', { t }); });
+    try {
+      const usage = await provider.stream({
+        messages: buildMessages({ lang, path, sources, history, question }),
+        maxTokens: L.answerTokens, signal: ctl.signal, sources, lang,
+        onText: (t) => { if (!guard.feed(t)) ctl.abort(); },
+        onTool: (name, args) => {
+          const a = validateAction(name, args, catalogue);
+          if (a && !actions.some((x) => x.name === a.name && x.path === a.path) && actions.length < 3) { actions.push(a); send('action', a); }
+        },
+      });
+      const spent = budget.add(usage ?? {});
+      if (spent >= config.monthlyBudget * 0.8 && warnedMonth !== new Date().toISOString().slice(0, 7)) {
+        warnedMonth = new Date().toISOString().slice(0, 7);
+        log({ warn: 'assistant spending passed 80% of MONTHLY_BUDGET', spent: Number(spent.toFixed(4)), budget: config.monthlyBudget });
+      }
+      finished = true;
+      guard.end();
+      send('done', { sig: signer.sign(question, guard.text) });
+      done({ status: 200, code: 'ok', in: usage?.promptTokens ?? 0, out: usage?.completionTokens ?? 0, chars: outChars });
+    } catch (e) {
+      finished = true;
+      if (guard.leaked) { send('error', { code: 'filtered' }); done({ status: 200, code: 'filtered' }); }
+      else if (e?.name === 'AbortError' && !timedOut) { done({ status: 499, code: 'cancelled' }); }
+      else {
+        const code = timedOut ? 'timeout' : 'provider';
+        send('error', { code });
+        done({ status: 502, code, upstream: e?.status });
+      }
+    } finally {
+      clearTimeout(timer);
+      active--;
+      res.off('close', onClose);
+      res.end();
+    }
+  }
+
+  return async function handle(req, res) {
+    const url = new URL(req.url, 'http://local');
+    if (url.pathname === '/api/assistant/health' && req.method === 'GET') {
+      return json(res, 200, { available: !!provider && !budget.exhausted(), provider: provider?.name ?? 'off', mock: !!provider?.mock });
+    }
+    if (url.pathname === '/api/assistant/ask') {
+      if (req.method !== 'POST') { res.writeHead(405, { allow: 'POST' }); return res.end(); }
+      return ask(req, res);
+    }
+    json(res, 404, { code: 'not-found' });
+  };
+}

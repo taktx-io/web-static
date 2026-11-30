@@ -1,0 +1,10 @@
+# Local verification only (tools/local-stack.sh): plain HTTP on localhost:8080, no certificates,
+# the labelled MOCK assistant provider.
+services:
+  caddy:
+    ports: !override
+      - "8080:80"
+    environment:
+      SITE_ADDRESS: ":80"
+      WWW_ADDRESS: "http://www.localhost"
+      ACME_EMAIL: dev@example.invalid

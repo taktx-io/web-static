@@ -1,0 +1,58 @@
+// Retrieval over the public corpus: the site's own build output (assets/corpus.<lang>.json), split
+// into passages and ranked with BM25. Small, explainable and testable; no vector store needed for a
+// corpus of a few hundred passages (brief §7.3).
+
+const STOP = new Set(`de het een en of in op aan van voor met naar bij uit als dat die dit is zijn was wordt worden ook
+niet wel te om er hij zij ze je jij u we wij ik mijn zijn haar hun wat wie waar welke welk hoe kan kun heeft hebben
+the a an and or of in on at to for with from by as that this these those is are was were be been it its he she they
+you your we our i my what who where which how can could does do did has have will would should`.split(/\s+/));
+
+export const tokenize = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
+  .split(/[^a-z0-9+#]+/).filter((w) => w.length > 1 && !STOP.has(w));
+
+/** Split documents into passages of roughly `size` characters, keeping lines whole. */
+export function passages(docs, size = 700) {
+  const out = [];
+  for (const d of docs) {
+    const lines = d.text.split('\n').filter((l) => l.trim());
+    let buf = []; let len = 0; let n = 0;
+    const flush = () => { if (buf.length) out.push({ id: `${d.path}#${n++}`, path: d.path, url: d.url, title: d.title, text: buf.join('\n') }); buf = []; len = 0; };
+    for (const l of lines) {
+      if (len + l.length > size && len > 0) flush();
+      buf.push(l); len += l.length + 1;
+    }
+    flush();
+  }
+  return out;
+}
+
+export function createIndex(items, { k1 = 1.2, b = 0.75 } = {}) {
+  const docs = items.map((it) => {
+    const terms = tokenize(`${it.title} ${it.path.replace(/[/._-]/g, ' ')} ${it.text}`);
+    const tf = new Map(); for (const t of terms) tf.set(t, (tf.get(t) ?? 0) + 1);
+    return { it, tf, len: terms.length };
+  });
+  const df = new Map();
+  for (const d of docs) for (const t of d.tf.keys()) df.set(t, (df.get(t) ?? 0) + 1);
+  const N = docs.length; const avg = docs.reduce((a, d) => a + d.len, 0) / Math.max(1, N);
+  const idf = (t) => Math.log(1 + (N - (df.get(t) ?? 0) + 0.5) / ((df.get(t) ?? 0) + 0.5));
+  return {
+    size: N,
+    /** @returns {Array<{item, score}>} best first */
+    search(query, { limit = 6, boostPath = null, weights = {} } = {}) {
+      const q = [...new Set(tokenize(query))];
+      const scored = docs.map((d) => {
+        let s = 0;
+        for (const t of q) {
+          const f = d.tf.get(t); if (!f) continue;
+          s += idf(t) * ((f * (k1 + 1)) / (f + k1 * (1 - b + (b * d.len) / avg)));
+        }
+        if (boostPath && d.it.path === boostPath && s > 0) s *= 1.3;
+        s *= weights[d.it.path] ?? 1;
+        return { item: d.it, score: s };
+      }).filter((r) => r.score > 0);
+      scored.sort((a, b2) => b2.score - a.score);
+      return scored.slice(0, limit);
+    },
+  };
+}

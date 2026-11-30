@@ -134,12 +134,24 @@ test('man: commands, products, unknown topics', () => {
   for (const def of COMMANDS) assert.ok(manPage(def, 'nl').length > 4 && manPage(def, 'en').length > 4, def.name);
 });
 
-test('commands for later phases and the assistant answer honestly, without calling anything', () => {
+test('questions go to the assistant verbatim; ask --new forgets the conversation', () => {
   assert.match(text(run('view x.jpg'))[0], /no such file/);
-  const ask = run('ask What is Flow?');
+  const ask = run("ask What's the difference between Flow and Camunda? | really");
   assert.equal(ask.effect, 'ask');
-  assert.match(text(ask)[0], /not available yet/);
-  assert.equal(run('Wat doet TaktX precies?').kind, 'question');
+  assert.equal(ask.question, "What's the difference between Flow and Camunda? | really", 'quotes and | are not shell syntax here');
+  assert.deepEqual(run('Wat doet TaktX precies?'), { kind: 'question', effect: 'ask', question: 'Wat doet TaktX precies?', lines: [] });
+  assert.equal(run('ask --new').effect, 'askReset');
+  assert.equal(run('ask').error, true);
+});
+
+test('deterministic commands, errors and unknown commands never reach the assistant (brief §7.1, §7.4)', () => {
+  for (const cmd of ['ls', 'ls products/', 'cat about.md', 'cd products', 'pwd', 'help', 'man ls', 'tree', 'grep Kafka',
+    'history', 'whoami', 'contact', 'display', 'mode', 'games', 'clear', 'git status', 'ls --wrong', 'cat nope.md', 'foo',
+    'kubectl get pods', 'cat about.md | grep TaktX | wc -l', 'echo $HOME', 'ls; rm x', 'sudo ls', 'rm -rf /']) {
+    const r = run(cmd);
+    assert.notEqual(r.effect, 'ask', cmd);
+    assert.notEqual(r.kind, 'question', cmd);
+  }
 });
 
 test('images are files: listed, found, viewed, refused by text commands', () => {
@@ -207,10 +219,13 @@ test('messages follow the site language', () => {
 });
 
 test('no command can reach outside the public catalogue', () => {
-  for (const c of ['cat /etc/passwd', 'cat ../../../etc/passwd', 'ls /proc', 'cat ~/.env', 'cat package.json', 'grep secret /etc']) {
+  for (const c of ['cat /etc/passwd', 'cat ../../../etc/passwd', 'ls /proc', 'cat package.json', 'grep secret /etc', 'cat ~/.git/config']) {
     const r = run(c);
     assert.ok(r.error && !r.open, c);
   }
+  // ~/.env is the decoy: no document opens, only joke values come back
+  const env = run('cat ~/.env');
+  assert.ok(env.honeypot && !env.open);
 });
 
 test('commandForVpath: the command a click runs', () => {
@@ -225,5 +240,18 @@ test('commandForVpath: the command a click runs', () => {
   for (const v of ['README.md', 'products/README.md', 'about.md', 'expertise/agentic-ai.md', 'help.md']) {
     const r = run(commandForVpath(v, 'products/'), session('products/'));
     assert.equal(r.open.vpath, v, `click on ${v} opens it`);
+  }
+});
+
+test('honeypot: ls -a at home shows a decoy .env; cat, less, head and tail reveal joke values only', () => {
+  assert.ok(text(run('ls -a')).includes('.env'));
+  assert.ok(!text(run('ls')).includes('.env'), 'hidden without -a');
+  assert.ok(!text(run('ls -a products')).includes('.env'), 'only in home');
+  assert.equal(run('cat .env', session('products/')).error, true, 'relative to another directory it does not exist');
+  for (const [cmd, cwd] of [['cat .env', ''], ['cat ~/.env', 'products/'], ['less .env', ''], ['head ~/.env', 'cv/'], ['tail -n 2 ~/.env', 'products/']]) {
+    const r = run(cmd, session(cwd));
+    assert.equal(r.honeypot, true, cmd);
+    assert.match(text(r).join('\n'), /nice-try/);
+    assert.match(text(r).join('\n'), /decoy/);
   }
 });

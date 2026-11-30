@@ -1,0 +1,33 @@
+// The assistant's knowledge: only the public corpus and catalogue the site build publishes
+// (assets/corpus.<lang>.json, assets/vfs.<lang>.json). Nothing else on disk is ever read.
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { passages, createIndex } from './retrieve.mjs';
+
+export const LANGS = ['nl', 'en'];
+
+export function loadKnowledge(siteDir) {
+  const k = {};
+  for (const lang of LANGS) {
+    const corpus = JSON.parse(readFileSync(join(siteDir, 'assets', `corpus.${lang}.json`), 'utf8'));
+    const vfs = JSON.parse(readFileSync(join(siteDir, 'assets', `vfs.${lang}.json`), 'utf8'));
+    const items = passages(corpus.docs);
+    k[lang] = {
+      index: createIndex(items),
+      docs: new Map(vfs.docs.map((d) => [d.path, d])),
+      dirs: new Set(vfs.docs.filter((d) => d.path.endsWith('README.md')).map((d) => d.path.replace(/README\.md$/, ''))),
+    };
+  }
+  return k;
+}
+
+/** Common NL / EN words to guess the language of a question (answers follow the question). */
+const NL = new Set('de het een is zijn wat wie waar hoe welke heeft hebben kan kun niet wel ook voor met van bij naar over eric zijn haar jullie je mij mijn deze dit dat'.split(' '));
+const EN = new Set('the a an is are what who where how which has have can could not also for with of at to about his her you your me my this that these does do'.split(' '));
+export function detectLang(text, fallback = 'nl') {
+  let nl = 0, en = 0;
+  for (const w of String(text).toLowerCase().split(/[^a-zà-ÿ]+/)) { if (NL.has(w)) nl++; if (EN.has(w)) en++; }
+  if (nl === en) return fallback;
+  return nl > en ? 'nl' : 'en';
+}

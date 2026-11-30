@@ -122,7 +122,7 @@ export function toPlainText(html) {
     .replace(/<li[^>]*>/g, '\n- ')
     .replace(/<h([1-6])[^>]*>/g, (_, n) => '\n' + '#'.repeat(Number(n)) + ' ')
     .replace(/<(td|th)(\s[^>]*)?>/g, ' | ')
-    .replace(/<\/(p|h[1-6]|li|tr|pre|blockquote|div|ul|ol|table|figure)>|<br\s*\/?>/g, '\n')
+    .replace(/<\/(p|h[1-6]|li|tr|pre|blockquote|div|ul|ol|table|figure|dt|dd|dl)>|<br\s*\/?>/g, '\n')
     .replace(/<a class="(command-tile|route|file)"/g, '\n$&')
     .replace(/<[^>]+>/g, '')
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")

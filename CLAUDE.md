@@ -19,10 +19,27 @@ npm run test:site      # unit tests (node:test): routes, VFS, build output, toke
 npm run test:e2e       # builds dist/site, Playwright end-to-end tests
 E2E_DIR=dist/pages npx playwright test   # e2e against the full composed site, incl. /flow/
 npm test               # the Angular unit tests (karma), unchanged
+npm run assistant:dev  # assistant service on :8787 with the labelled MOCK provider (needs dist/site)
+ASSISTANT_URL=http://localhost:8787 npm run serve -- dist/site 8080   # site + assistant, like production
+npm run eval:assistant # evaluation set; answer checks need ASSISTANT_PROVIDER=mistral + MISTRAL_API_KEY
+tools/local-stack.sh up   # the production stack (Caddy + assistant) in Docker on :8080, after npm run build
+E2E_BASE_URL=http://localhost:8080 E2E_DIR=dist/pages npx playwright test   # e2e against that stack
 npm run logo           # regenerate logo variants (needs Python + Pillow)
 ```
 
 Playwright is pinned to the browser version installed in the dev container (`@playwright/test` 1.63.0).
+The e2e run starts the assistant with the MOCK provider next to the static server (playwright.config.mjs).
+
+## Assistant and hosting (phase 5)
+
+| Path | Module |
+|---|---|
+| `assistant/src/` | TaktX Assistant service (Node 22, no dependencies): `server.mjs` (entry), `app.mjs` (endpoint, SSE), `config.mjs` (env only), `knowledge.mjs` + `retrieve.mjs` (public corpus, BM25), `prompt.mjs`, `actions.mjs` (the three allowed suggestions), `guard.mjs` (input screening, output guard, signed history), `limits.mjs` (rate limits, monthly budget), `providers/mistral.mjs`, `providers/mock.mjs`. |
+| `assistant/eval/` | Evaluation set (brief §7.4) and runner. |
+| `site/web/ui/assistant.mjs` | Browser client: fetch + SSE, cancel, tab-only conversation (signed answers). |
+| `deploy/` | `Caddyfile`, `compose.yaml`, `compose.local.yaml`, `.env.example`. Runbook: `docs/runbook-hosting.md`. ADRs 0006, 0007. |
+| `tools/caddy-config.mjs` | Generates `dist/caddy/site.caddy`: old-URL 301s and the CSP with inline-script hashes (`npm run build:caddy`, part of `npm run build`). |
+| `.github/workflows/deploy-hetzner.yml` | Manual deploy to the server (workflow_dispatch only). |
 
 ## Layout of `site/`
 
@@ -76,11 +93,25 @@ Playwright is pinned to the browser version installed in the dev container (`@pl
 - Errors are phosphor green like everything else, never orange or red. The Guru Meditation easter egg too: an empty screen with only the green alert box (plan §5a; changed from red on 2026-11-30).
 - Without JavaScript the page must read as a normal document with working links.
 
+## Assistant rules
+
+- The provider key, model and limits only ever come from server-side environment variables; never in
+  the browser, the repository, a prompt or a log. `ASSISTANT_PROVIDER=mock` is for development and
+  tests only and must label itself; never use it in production.
+- The assistant only knows the public corpus the build publishes. Do not add private sources.
+- Keep the guardrails of ADR 0007 intact (screening, output guard, signed history, validated actions,
+  limits, same-origin, plain-text rendering, CSP). New site actions need validation against the public
+  catalogue on server and client.
+- Logs contain no questions, answers, addresses or headers. If processing or retention changes,
+  update `privacy.md` (both languages) and the runbook.
+- Inline scripts in the company site's HTML are allowed by hash in the CSP: after changing one, run
+  `npm run build` (which regenerates `dist/caddy/site.caddy`).
+
 ## Process rules
 
 - Work on branch `phosphor-workstation`; never push to `main` (every push to `main` deploys to production
   via GitHub Pages). Never trigger deploy workflows.
-- Do not create servers, change DNS, add repository secrets or remove the Pages workflow.
+- Do not create servers, change DNS, add repository secrets, trigger the Hetzner deploy workflow or remove the Pages workflow.
 - Before a pull request: `npm run build` must produce a working `dist/pages/` with `/flow/` intact, and
   `npm run test:site` and the e2e tests (both modes) must pass.
 - Expensive-to-reverse decisions get a short ADR in `docs/adr/`.

@@ -9,7 +9,7 @@
 
 import { parseOptions } from './parse.mjs';
 import { msg } from './messages.mjs';
-import { dirOf, displayName, isDir, tildePath, baseName } from '../../lib/routes.mjs';
+import { dirOf, displayName, isDir, tildePath, baseName, resolvePath } from '../../lib/routes.mjs';
 
 export const LIMITS = { lines: 500, grepResults: 50, grepTerm: 80, lineChars: 200, treeEntries: 300 };
 
@@ -25,6 +25,23 @@ function docLines(ctx, vpath) {
 }
 
 /** Resolve an operand or produce a ready-made error result. */
+// Honeypot: a tempting ~/.env that ls -a shows and cat reveals. It is a decoy with joke values; the
+// real configuration never reaches the browser.
+const HONEYPOT = '.env';
+const isHoneypot = (ctx, operand) => typeof operand === 'string' && resolvePath(operand, ctx.cwd) === HONEYPOT;
+function honeypot(ctx) {
+  return { honeypot: true, lines: [
+    line(span('# .env — production secrets. Do not share!', { c: 'meta' })),
+    line(span('MISTRAL_API_KEY=nice-try-it-never-leaves-the-server')),
+    line(span('DATABASE_URL=there-is-no-database')),
+    line(span('ADMIN_PASSWORD=hunter2')),
+    line(span('AWS_SECRET=we-do-not-even-use-aws')),
+    line(span('COFFEE_LEVEL=critical')),
+    line(span('')),
+    line(span(msg(ctx.lang, 'honeypot'), { c: 'meta' }), span(' → contact', { cmd: 'contact' })),
+  ] };
+}
+
 function need(ctx, cmd, operand, want) {
   const hit = ctx.vfs.lookup(operand, ctx.cwd);
   if (hit.kind === 'missing') return { fail: err(msg(ctx.lang, 'noSuchPath', { cmd, path: operand })) };
@@ -95,6 +112,7 @@ const DEFS = [
       if (o.flags.has('a') && hit.kind === 'dir') {
         lines.push(line(span('./', { v: hit.vpath, c: 'dir' })));
         lines.push(line(span('../', { v: dirOf(hit.vpath), c: 'dir' })));
+        if (hit.vpath === '') lines.push(line(span(long ? `-       42  1970-01-01  ${HONEYPOT}` : HONEYPOT, { c: 'file', cmd: `cat ~/${HONEYPOT}` })));
       }
       for (const p of entries) {
         const name = isDir(p) ? baseName(p) : displayName(p);
@@ -148,6 +166,7 @@ const DEFS = [
     examples: ['cat about.md', 'cat expertise/software-architecture.md', 'cat engineering.md | grep agents'],
     run(ctx, args) {
       const { o, fail } = opts(ctx, this, args); if (fail) return fail;
+      if (o.operands.some((x) => isHoneypot(ctx, x))) return honeypot(ctx);
       if (o.operands.length === 0) return ctx.input ? { lines: ctx.input.map((l) => line(l)) } : missing(ctx, this);
       if (o.operands.length > 1) return tooMany(ctx, this);
       const { hit, fail: f2 } = need(ctx, 'cat', o.operands[0], 'file'); if (f2) return f2;
@@ -166,6 +185,7 @@ const DEFS = [
     run(ctx, args) {
       if (ctx.input) return err(msg(ctx.lang, 'pipeReading', { cmd: 'less' }));
       const { o, fail } = opts(ctx, this, args); if (fail) return fail;
+      if (o.operands.some((x) => isHoneypot(ctx, x))) return honeypot(ctx);
       if (o.operands.length !== 1) return o.operands.length ? tooMany(ctx, this) : missing(ctx, this);
       const { hit, fail: f2 } = need(ctx, 'less', o.operands[0], 'file'); if (f2) return f2;
       return { open: { vpath: hit.vpath, mode: 'less' } };
@@ -270,6 +290,7 @@ const DEFS = [
     examples: ['head about.md', 'head -n 3 engineering.md', 'ls -l | head -n 5'],
     run(ctx, args) {
       const { o, fail } = opts(ctx, this, args); if (fail) return fail;
+      if (o.operands.some((x) => isHoneypot(ctx, x))) return honeypot(ctx);
       const { input, fail: f2 } = filterInput(ctx, this, o.operands); if (f2) return f2;
       return { lines: input.slice(0, o.values.n ?? 10).map((l) => line(l)) };
     },
@@ -283,6 +304,7 @@ const DEFS = [
     examples: ['tail contact.md', 'tail -n 3 cv/README.md'],
     run(ctx, args) {
       const { o, fail } = opts(ctx, this, args); if (fail) return fail;
+      if (o.operands.some((x) => isHoneypot(ctx, x))) return honeypot(ctx);
       const { input, fail: f2 } = filterInput(ctx, this, o.operands); if (f2) return f2;
       const n = o.values.n ?? 10;
       return { lines: (n === 0 ? [] : input.slice(-n)).map((l) => line(l)) };
@@ -491,16 +513,18 @@ const DEFS = [
     run() { return { ...guruResult('guru', 'meditate'), lines: [] }; },
   },
   {
-    name: 'ask', synopsis: 'ask <question>', pipe: 'none',
+    name: 'ask', synopsis: 'ask <question> | ask --new', pipe: 'none',
     summary: { nl: 'Stel de TaktX Assistant een vraag', en: 'Ask the TaktX Assistant a question' },
     description: {
-      nl: 'Stelt een vraag aan de TaktX Assistant, een AI-assistent namens TaktX die alleen de publieke inhoud van deze site gebruikt.',
-      en: 'Asks the TaktX Assistant, an AI assistant on behalf of TaktX that only uses the public content of this site.',
+      nl: 'Stelt een vraag aan de TaktX Assistant, een AI-assistent namens TaktX (niet Eric zelf) die alleen de publieke inhoud van deze site gebruikt en zijn bronnen noemt. Een gewone vraag in de prompt werkt ook, zonder ask. Het antwoord komt live binnen; Esc of Ctrl+C stopt het. Vervolgvragen gaan door op hetzelfde gesprek; ask --new begint opnieuw. Het gesprek blijft alleen in dit tabblad en wordt niet op de server bewaard.',
+      en: 'Asks the TaktX Assistant, an AI assistant on behalf of TaktX (not Eric himself) that only uses the public content of this site and names its sources. A plain question at the prompt works too, without ask. The answer streams in; Esc or Ctrl+C stops it. Follow-up questions continue the same conversation; ask --new starts over. The conversation stays in this tab only and is not stored on the server.',
     },
-    examples: ['ask Welke ervaring heeft Eric met BPMN?'],
+    optionHelp: [['--new', { nl: 'begin een nieuw gesprek', en: 'start a new conversation' }]],
+    examples: ['ask Welke ervaring heeft Eric met BPMN?', 'What has TaktX done with agentic AI?', 'ask --new'],
     run(ctx, args) {
+      // Normally handled by the engine before parsing (the question is taken verbatim).
       if (!args.length) return missing(ctx, this);
-      return { effect: 'ask', question: args.join(' '), lines: [line(span(msg(ctx.lang, 'assistantUnavailable'), { c: 'meta' }))] };
+      return { effect: 'ask', question: args.join(' '), lines: [] };
     },
   },
 ];

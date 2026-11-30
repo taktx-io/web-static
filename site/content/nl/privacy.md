@@ -1,0 +1,36 @@
+---
+title: Privacy — TaktX
+label: Privacy
+description: Wat taktx.io en de TaktX Assistant verwerken, waarom, waar en hoe lang.
+order: 90
+updated: 2026-11-30
+---
+
+# Privacy
+
+Deze verklaring gaat over de bedrijfssite van TaktX op taktx.io en over de TaktX Assistant. De productsite van TaktX Flow heeft een eigen [privacyverklaring](https://taktx.io/flow/privacy).
+
+## Wat de site niet doet
+
+Geen analytics, geen trackingcookies, geen advertenties, geen lettertypes of scripts van derden. De commando's van de terminal draaien volledig in je browser; wat je als commando typt, gaat nergens heen.
+
+## Alleen in je browser
+
+De site bewaart een paar voorkeuren in je eigen browser: weergave-instellingen (effecten, tekstmodus), geluid aan of uit en de records van de spelletjes (local storage), en de commandogeschiedenis en het gesprek met de assistent van het huidige tabblad (session storage, weg zodra je het tabblad sluit). Niets daarvan gaat naar de server.
+
+## Serverlogboek
+
+De webserver houdt een kort toegangslogboek bij om de site werkend en veilig te houden: tijdstip, opgevraagde pagina, status en grootte. Het IP-adres wordt ingekort (de laatste twee delen van een IPv4-adres vallen weg), en zoekparameters, browsergegevens en cookies worden niet gelogd. Het logboek wordt na hoogstens 7 dagen gewist.
+
+## De TaktX Assistant
+
+De assistent is een AI die vragen beantwoordt met alleen de openbare inhoud van deze site. Hij krijgt pas iets als je een vraag verstuurt (een gewone vraag, of `ask`), nooit tijdens typen of bladeren.
+
+- **Wat er wordt verstuurd:** je vraag, de pagina waarop je bent, en de eerdere vragen en antwoorden van dit gesprek in dit tabblad (hoogstens de laatste paar). Zet er geen persoonlijke gegevens in die je niet wilt delen.
+- **Wie het verwerkt:** de vraag gaat naar Mistral AI, dat het taalmodel draait. Standaard verwerkt Mistral API-verzoeken in de Europese Economische Ruimte. Volgens de voorwaarden van Mistral worden API-invoer en -uitvoer tot 30 dagen bewaard om misbruik te kunnen opsporen en daarna verwijderd.
+- **Wat TaktX bewaart:** niets van het gesprek. De assistentdienst slaat vragen en antwoorden niet op en logt ze niet. Voor de limiet per bezoeker telt hij verzoeken met een code die van je IP-adres is afgeleid, alleen in het geheugen bestaat en dagelijks verandert, en hij houdt een lopend totaal bij van de geschatte kosten van de maand.
+- **Geen acties namens jou:** de assistent kan een pagina of de contactgegevens voorstellen; hij kan geen e-mail, formulieren of iets anders versturen.
+
+## Vragen
+
+Vragen over deze verklaring of je gegevens: zie [contact](/contact.md).

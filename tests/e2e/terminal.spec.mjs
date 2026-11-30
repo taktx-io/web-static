@@ -155,15 +155,11 @@ test('clear empties the screen; help and man work', async ({ page }) => {
   await expect(lastBlock(page)).toContainText('NAME');
 });
 
-test('commands never call a server; questions get an honest answer', async ({ page }) => {
+test('commands never call a server (questions are covered in assistant.spec.mjs)', async ({ page }) => {
   const requests = [];
   page.on('request', (r) => requests.push(new URL(r.url()).pathname));
-  await type(page, 'ls');
-  await type(page, 'grep -i bpmn');
-  await type(page, 'What does TaktX do with agentic AI?');
-  await expect(lastBlock(page)).toContainText('not available yet');
-  await type(page, 'ask Who is Eric?');
-  await expect(lastBlock(page)).toContainText('not available yet');
+  for (const cmd of ['ls', 'grep -i bpmn', 'cat about.md | wc -l', 'git status', 'man ls', 'history']) await type(page, cmd);
+  await expect(lastBlock(page)).toContainText('history');
   expect(requests.filter((p) => p.startsWith('/api'))).toEqual([]);
 });
 

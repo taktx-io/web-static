@@ -10,6 +10,8 @@ import { execute, commandForVpath } from '../engine/engine.mjs';
 import { complete } from '../engine/complete.mjs';
 import { msg } from '../engine/messages.mjs';
 import { guruResult } from '../engine/commands.mjs';
+import { classify } from '../engine/router.mjs';
+import { ask as askAssistant, available as assistantAvailable, chat, forgetHealth } from './assistant.mjs';
 
 const HISTORY_KEY = 'taktx.history';
 const HISTORY_MAX = 100;
@@ -284,6 +286,119 @@ export async function initTerminal({ crt = null } = {}) {
     if (typeof d.showModal === 'function') d.showModal(); else window.open(img.src, '_blank', 'noopener');
   }
 
+  // ---------- TaktX Assistant (ask, or a plain question) ----------
+  // A transcript, not a chat bubble: the question as an executed line, then the answer under the
+  // label taktx.ai, streamed in batches. Sources and suggestions are checked against the public
+  // catalogue before they become links. Esc or Ctrl+C stops; the conversation stays in this tab.
+  let streaming = null; // AbortController while an answer streams
+  async function runAsk(cmdLine, question) {
+    const block = appendBlock(cmdLine, []);
+    const say_ = (text, c = 'meta') => { block.append(renderLines([[{ t: text, c }]])); emit('changed'); };
+    if (!(await assistantAvailable()).available) { say_(msg(lang, 'assistantUnavailable')); return; }
+    const box = document.createElement('div');
+    box.className = 'ai';
+    box.innerHTML = '<p class="ai-label"></p><div class="ai-text" aria-live="polite"></div><div class="ai-meta"></div>';
+    box.querySelector('.ai-label').textContent = msg(lang, 'aiLabel');
+    const textEl = box.querySelector('.ai-text');
+    const metaEl = box.querySelector('.ai-meta');
+    const stop = document.createElement('button');
+    stop.type = 'button'; stop.className = 'linklike ai-stop'; stop.textContent = `[${msg(lang, 'aiStop')}]`;
+    box.querySelector('.ai-label').append(' ', stop);
+    textEl.textContent = msg(lang, 'aiWaiting');
+    textEl.classList.add('waiting');
+    block.append(box);
+    emit('changed');
+
+    const ctl = new AbortController();
+    streaming = ctl;
+    stop.addEventListener('click', () => ctl.abort());
+    const history = chat.load();
+    let answer = ''; let pending = ''; let raf = 0; let meta = null; const actions = []; let failed = null; let sig = null;
+    // Follow the answer only while the start of this block is still in view (never pull the reader away).
+    const follow = () => { if (block.offsetTop + 8 >= output.scrollTop) output.scrollTop = output.scrollHeight; };
+    const flush = () => {
+      raf = 0;
+      if (!pending) return;
+      if (textEl.classList.contains('waiting')) { textEl.textContent = ''; textEl.classList.remove('waiting'); }
+      textEl.append(pending); pending = '';
+      emit('changed'); follow();
+    };
+    try {
+      await askAssistant({
+        question, lang, path: currentVpath, history, signal: ctl.signal,
+        on: (event, data) => {
+          if (event === 'meta') { meta = data; if (data.mock) box.insertBefore(renderLines([[{ t: msg(lang, 'aiMock'), c: 'meta' }]]), textEl); }
+          else if (event === 'delta' && typeof data.t === 'string') { answer += data.t; pending += data.t; raf ||= requestAnimationFrame(flush); }
+          else if (event === 'action') actions.push(data);
+          else if (event === 'error') failed = data.code ?? 'provider';
+          else if (event === 'done') sig = data.sig ?? null;
+        },
+      });
+    } catch (e) {
+      if (e?.name !== 'AbortError') failed = e?.code ?? 'network';
+    } finally {
+      streaming = null;
+      if (raf) cancelAnimationFrame(raf);
+      flush();
+      stop.remove();
+    }
+    // Caught by the server's rules (prompt injection, secret hunting, jailbreaks…): no model was
+    // called. Instead of a dry refusal, a short tongue-in-cheek "intrusion" scene that ends with
+    // an honest note and an invitation.
+    if (meta?.guard && !failed) { await intrusionScene(box, meta.guard); return; }
+    const stopped = ctl.signal.aborted;
+    if (!answer) textEl.textContent = '';
+    textEl.classList.remove('waiting');
+    if (failed) {
+      if (failed === 'unavailable') forgetHealth();
+      const key = { rate: 'aiRate', budget: 'aiBudget', busy: 'aiBusy', 'too-long': 'aiTooLong', unavailable: 'assistantUnavailable', filtered: 'aiFiltered' }[failed] ?? 'aiError';
+      metaEl.append(renderLines([[{ t: msg(lang, key, { max: 500 }), c: 'meta' }]]));
+    }
+    if (stopped) textEl.append(` ${msg(lang, 'aiStopped')}`);
+    // Sources: those the answer cites, else the most relevant ones; only public documents.
+    const sources = (meta?.sources ?? []).filter((s) => env.vfs.isFile(s.path));
+    const cited = sources.filter((s) => answer.includes(`[${s.n}]`));
+    const shown = cited.length ? cited : sources.slice(0, 3);
+    const lines = [];
+    if (answer && shown.length) lines.push([{ t: `${msg(lang, cited.length ? 'aiSources' : 'aiRelated')} `, c: 'meta' }, ...shown.flatMap((s, i) => [...(i ? [{ t: '  ' }] : []), { t: `[${s.n}] `, c: 'meta' }, { t: s.path, v: s.path }])]);
+    const sugg = actions.map((a) => {
+      if (a.name === 'suggest_contact') return { t: 'contact', cmd: 'contact' };
+      if (a.name === 'open_document' && env.vfs.isFile(a.path)) return { t: commandForVpath(a.path, session.cwd), cmd: commandForVpath(a.path, session.cwd) };
+      if (a.name === 'list_directory' && (a.path === '' || env.vfs.isDir(a.path))) return { t: `ls ${a.path ? `~/${a.path}` : '~'}`, cmd: `ls ${a.path ? `~/${a.path}` : '~'}` };
+      return null;
+    }).filter(Boolean);
+    if (sugg.length) lines.push([{ t: `${msg(lang, 'aiSuggest')} `, c: 'meta' }, ...sugg.flatMap((x, i) => [...(i ? [{ t: '  ' }] : []), { t: `→ ${x.t}`, cmd: x.cmd }])]);
+    if (answer || stopped) lines.push([{ t: msg(lang, 'aiFollowUp'), c: 'meta' }]);
+    if (lines.length) metaEl.append(renderLines(lines));
+    emit('changed');
+    // Only complete, server-signed answers become context for follow-up questions.
+    if (answer && sig && !failed) chat.save([...history, { role: 'user', content: question }, { role: 'assistant', content: answer, sig }]);
+  }
+  async function intrusionScene(box, kind) {
+    const reduced = crt?.settings.active().reducedMotion || !crt?.settings.active().effects;
+    const pause = (ms) => (reduced ? Promise.resolve() : new Promise((r) => setTimeout(r, ms)));
+    box.querySelector('.ai-text').textContent = '';
+    box.querySelector('.ai-label').textContent = 'taktx.guard';
+    box.classList.add('intrusion');
+    const screenEl = document.querySelector('.screen');
+    if (!reduced && screenEl?.animate) {
+      screenEl.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-6px,2px)' }, { transform: 'translate(5px,-3px)' },
+        { transform: 'translate(-3px,1px)' }, { transform: 'translate(0,0)' }], { duration: 420, easing: 'steps(5, end)' });
+    }
+    const add = (l) => { box.querySelector('.ai-meta').append(renderLines([l])); emit('changed'); output.scrollTop = output.scrollHeight; };
+    add([{ t: msg(lang, 'intrusion'), c: 'strong' }]);
+    await pause(500);
+    for (const step of msg(lang, 'intrusionSteps', { kind: msg(lang, `intrusionKind_${kind}`) }).split('|')) {
+      const [what, result] = step.split('=');
+      add([{ t: `[guard] ${`${what} `.padEnd(30, '.')} ${result}`, c: 'meta' }]);
+      await pause(330);
+    }
+    await pause(400);
+    add([{ t: `${msg(lang, 'intrusionCalm')} ` }, { t: '→ privacy', v: 'privacy.md' }]);
+    add([{ t: `${msg(lang, 'intrusionInvite')} ` }, { t: '→ contact', cmd: 'contact' }]);
+  }
+  const stopAnswer = () => { if (streaming) { streaming.abort(); return true; } return false; };
+
   // ---------- run ----------
   function remember(cmd) {
     if (session.history[session.history.length - 1] !== cmd) session.history.push(cmd);
@@ -336,6 +451,8 @@ export async function initTerminal({ crt = null } = {}) {
       resetStatus();
       return;
     }
+    if (result.effect === 'askReset') { chat.clear(); }
+    if (result.effect === 'ask') { closePager(false); await runAsk(line, result.question); resetStatus(); return; }
     if (result.effect === 'play') {
       // The game draws over the terminal screen (or the 80×25 text screen) until Esc; then its score
       // is printed under the command, like any other output.
@@ -409,6 +526,7 @@ export async function initTerminal({ crt = null } = {}) {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const value = input.value;
+    stopAnswer();
     emit('submit', { value });
     input.value = '';
     run(value, { source: 'typed' });
@@ -442,7 +560,19 @@ export async function initTerminal({ crt = null } = {}) {
   }
 
   // ---------- keyboard: history, completion, escape ----------
+  // Before sending anything: say so in the status line when Enter would ask the AI.
+  let aiHinted = false;
+  input.addEventListener('input', () => {
+    const v = input.value.trim();
+    const isQuestion = /^ask\s+\S/i.test(v) || (v && classify(v).kind === 'question');
+    if (isQuestion && !aiHinted) { say(msg(lang, 'aiHint')); aiHinted = true; }
+    else if (!isQuestion && aiHinted) { resetStatus(); aiHinted = false; }
+  });
+
   input.addEventListener('keydown', async (e) => {
+    if (streaming && (e.key === 'Escape' || (e.ctrlKey && (e.key === 'c' || e.key === 'C') && input.selectionStart === input.selectionEnd))) {
+      e.preventDefault(); stopAnswer(); return;
+    }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       const h = session.history;
       if (!h.length) return;

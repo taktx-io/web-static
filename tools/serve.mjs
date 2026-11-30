@@ -2,8 +2,10 @@
 // Local static preview that behaves like GitHub Pages: /dir → /dir/ redirect, /dir/ → index.html,
 // unknown paths → 404.html with status 404. No dependencies.
 //   node tools/serve.mjs [dir=dist/pages] [port=8080]
+// With ASSISTANT_URL set (e.g. http://localhost:8787), /api/assistant/* is passed through to the
+// assistant service, as the production proxy does; without it, /api/ is a 404 like on GitHub Pages.
 
-import { createServer } from 'node:http';
+import { createServer, request } from 'node:http';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 
@@ -19,6 +21,16 @@ const TYPES = {
 export function startServer(dir = root, p = port) {
   const server = createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
+    if (process.env.ASSISTANT_URL && url.pathname.startsWith('/api/assistant/')) {
+      const target = new URL(url.pathname + url.search, process.env.ASSISTANT_URL);
+      const up = request(target, { method: req.method, headers: { ...req.headers, 'x-forwarded-for': req.socket.remoteAddress } }, (r) => {
+        res.writeHead(r.statusCode, r.headers); r.pipe(res);
+      });
+      up.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
+      res.on('close', () => up.destroy());
+      req.pipe(up);
+      return;
+    }
     let path;
     try { path = decodeURIComponent(url.pathname); } catch { res.writeHead(400).end(); return; }
     const file = normalize(join(dir, path));

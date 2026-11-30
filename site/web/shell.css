@@ -163,7 +163,8 @@ code, kbd, pre { font-family: var(--mono); }
 .footer { display: flex; justify-content: space-between; gap: 10px; padding: 7px 24px; color: var(--meta); font-size: 12px; }
 .footer strong { color: var(--reading); font-weight: 500; }
 /* A small nudge towards the games, outside the frame; only where JavaScript can run them. */
-.games-hint { color: var(--meta); }
+.games-hint, .footer-link { color: var(--meta); }
+.footer-link:hover { color: var(--phosphor); }
 .games-hint:hover { color: var(--phosphor); }
 html:not(.js) .games-hint { display: none; }
 @media (max-width: 700px) { .games-hint { display: none; } }
@@ -185,6 +186,19 @@ html.js .screen { display: flex; flex-direction: column; }
 html.js .output { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #3B6047 transparent; }
 html.js .output::-webkit-scrollbar { width: 7px; }
 html.js .output::-webkit-scrollbar-thumb { background: #3B6047; border-radius: 3px; }
+
+/* ---------- TaktX Assistant transcript ---------- */
+.ai { margin: 4px 0 0; }
+.ai-label { margin: 0 0 6px; color: var(--phosphor); font-weight: 600; font-size: 14px; }
+.ai-label .ai-stop { margin-left: 1ch; font-weight: 400; color: var(--meta); }
+.ai-text { max-width: var(--measure); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font-size: 15px; line-height: 1.65; }
+.ai-text.waiting { color: var(--meta); }
+html.crt-cursor .ai-text.waiting { animation: ai-wait 1.2s steps(2, end) infinite; }
+@keyframes ai-wait { 50% { opacity: .45; } }
+.ai-meta { margin-top: 8px; }
+.ai-meta .term-out { font-size: 13px; }
+.ai.intrusion .ai-label { letter-spacing: .08em; }
+.ai.intrusion .t-strong { color: var(--phosphor); font-weight: 700; letter-spacing: .06em; }
 
 /* ---------- games (play) ---------- */
 .game { position: absolute; inset: 0; z-index: 25; display: flex; flex-direction: column; background: var(--screen); }

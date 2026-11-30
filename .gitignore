@@ -25,3 +25,7 @@ npm-debug.log*
 # Test output
 /test-results
 /playwright-report
+
+# Local production-stack test (tools/local-stack.sh)
+/.stack
+/.assistant-state

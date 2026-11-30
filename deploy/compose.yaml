@@ -1,0 +1,57 @@
+# taktx.io on one Hetzner Cloud server: Caddy (TLS, static files, redirects, proxy) and the
+# TaktX Assistant. Run from /opt/taktx on the server (see docs/runbook-hosting.md):
+#   docker compose up -d
+# The site is served from releases/current (a symlink to the active release), so a rollback is
+# switching that link and restarting. The site keeps working when the assistant is stopped.
+
+name: taktx
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-taktx.io}
+      WWW_ADDRESS: ${WWW_ADDRESS:-www.taktx.io}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./releases/current/site:/srv/site:ro
+      - ./releases/current/caddy:/srv/site-caddy:ro
+      - caddy_data:/data          # certificates and ACME account: back this up
+      - caddy_config:/config
+      - caddy_logs:/var/log/caddy
+    mem_limit: 256m
+    logging: { driver: local, options: { max-size: 10m, max-file: "3" } }
+
+  assistant:
+    image: taktx-assistant:${RELEASE:-latest}
+    build: ./assistant
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SITE_DIR: /srv/site
+      STATE_DIR: /state
+      PORT: "8787"
+    volumes:
+      - ./releases/current/site:/srv/site:ro
+      - assistant_state:/state    # only the month's estimated spending
+    expose:
+      - "8787"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 1.0
+    logging: { driver: local, options: { max-size: 10m, max-file: "3" } }
+
+volumes:
+  caddy_data:
+  caddy_config:
+  caddy_logs:
+  assistant_state:

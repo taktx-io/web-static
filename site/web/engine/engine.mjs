@@ -16,12 +16,21 @@ export function execute(input, session, env) {
   const { lang } = env;
   const route = classify(input);
   if (route.kind === 'empty') return { kind: 'empty' };
+  // ask takes the rest of the line verbatim: questions may contain quotes, ? or | without being
+  // shell syntax. ask --new forgets the conversation of this tab.
+  const asked = /^ask(?:\s+([\s\S]*))?$/i.exec(String(input).trim());
+  if (asked) {
+    const rest = (asked[1] ?? '').trim();
+    if (rest === '--new' || rest === '--clear') return { kind: 'command', effect: 'askReset', lines: [line({ t: msg(lang, 'aiCleared'), c: 'meta' })] };
+    if (!rest) return { kind: 'command', error: true, lines: [line({ t: msg(lang, 'missingOperand', { cmd: 'ask', usage: 'ask <question>' }), c: 'err' })] };
+    return { kind: 'question', effect: 'ask', question: rest, lines: [] };
+  }
   if (route.kind === 'destructive') {
     const g = guruResult(route.text, 'destructive');
     return { kind: 'destructive', ...g, lines: [line({ t: msg(lang, 'readOnly'), c: 'meta' })] };
   }
   if (route.kind === 'question') {
-    return { kind: 'question', effect: 'ask', question: route.text, lines: [line({ t: msg(lang, 'assistantUnavailable'), c: 'meta' })] };
+    return { kind: 'question', effect: 'ask', question: route.text, lines: [] };
   }
   if (route.kind === 'notFound') {
     const lines = [line({ t: msg(lang, 'notFound', { cmd: route.name }), c: 'err' })];

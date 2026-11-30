@@ -1,0 +1,36 @@
+---
+title: Privacy — TaktX
+label: Privacy
+description: What taktx.io and the TaktX Assistant process, why, where and for how long.
+order: 90
+updated: 2026-11-30
+---
+
+# Privacy
+
+This statement covers the TaktX company site at taktx.io and the TaktX Assistant. The TaktX Flow product site has its own [privacy statement](https://taktx.io/flow/privacy).
+
+## What the site does not do
+
+No analytics, no tracking cookies, no advertising, no third-party fonts or scripts. The terminal's commands run entirely in your browser; nothing you type as a command is sent anywhere.
+
+## In your browser only
+
+The site stores a few preferences in your own browser: display settings (effects, text mode), sound on or off and best scores of the games (local storage), and the command history and assistant conversation of the current tab (session storage, gone when you close the tab). None of this is sent to the server.
+
+## Server logs
+
+The web server keeps a short access log to keep the site working and secure: time, requested page, status and size. The IP address is shortened (the last two parts of an IPv4 address removed), and query strings, browser details and cookies are not logged. The log is deleted after 7 days at most.
+
+## The TaktX Assistant
+
+The assistant is an AI that answers questions using only the public content of this site. It only receives something when you send a question (a plain question, or `ask`), never while you type or browse.
+
+- **What is sent:** your question, the page you are on, and the earlier questions and answers of this conversation in this tab (at most the last few). Do not include personal details you do not want to share.
+- **Who processes it:** the question goes to Mistral AI, which runs the language model. By default Mistral processes API requests in the European Economic Area. According to Mistral's terms, API inputs and outputs are kept for up to 30 days to detect abuse and are then deleted.
+- **What TaktX keeps:** nothing of the conversation. The assistant service does not store or log questions or answers. It counts requests per visitor for rate limiting using a code derived from your IP address that only exists in memory and changes daily, and it keeps a running total of the month's estimated costs.
+- **No actions on your behalf:** the assistant can suggest a page or the contact details; it cannot send e-mail, forms or anything else.
+
+## Questions
+
+Questions about this statement or your data: see [contact](/contact.md).

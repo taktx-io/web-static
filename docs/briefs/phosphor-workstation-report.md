@@ -102,6 +102,67 @@ Removed: `site/template.html`, `site/i18n/*.json`, `site/site.css`, `site/public
 - Headline letter-spacing is less tight (−0.045 em instead of −0.075 em) because IBM Plex Mono is wider
   than the system fonts the prototype was tuned on.
 
+## Phase 5 — assistant and hosting (2026-11-30)
+
+### What was built
+
+- **TaktX Assistant service** (`assistant/`, Node 22, no dependencies): `POST /api/assistant/ask`
+  streams server-sent events (sources, text, suggestions, done/error); `GET /api/assistant/health`.
+  Retrieval is BM25 over the build's public corpus. Provider adapter with **Mistral**
+  (`mistral-small-latest`, streaming, function calling, `safe_prompt`) and a clearly labelled **mock**
+  (development and tests only; says so in its first line and in the transcript). Without a key the
+  terminal says honestly that the assistant is not available. ADR 0007.
+- **In the terminal:** a plain question or `ask <question>` (taken verbatim, so quotes and `?` work)
+  goes to the assistant only after Enter; the status line says so beforehand. The answer streams under
+  the label `taktx.ai` in batches without pulling the reader away; `[stop]`, Esc or Ctrl+C cancel;
+  cited sources become links; suggestions (open a document, list a directory, contact) are checked
+  against the public catalogue and run as ordinary commands. Follow-ups continue the conversation (this
+  tab only, signed answers); `ask --new` starts over. Deterministic commands never call the server.
+- **Guardrails** (Eric's request): rule-based refusal of obvious attacks without a model call, with a
+  tongue-in-cheek "intrusion" scene that ends honestly and invites contact; output guard that stops
+  leaks; HMAC-signed history; same-origin check; JSON only; Unicode normalisation; per-visitor,
+  site-wide per-minute and per-day limits; concurrency, size, token and time limits; monthly spending
+  ceiling with a warning at 80%; read-only non-root container. Details in ADR 0007.
+- **Honeypots:** `ls -a` at home shows a decoy `.env`; `cat .env` reveals joke values and an
+  invitation. On the server, scanner paths (`/.env`, `/wp-admin`, `/.git/…`, `/phpmyadmin`, …) get a
+  static "Nice try" text. Nothing is collected.
+- **Evaluation set** (`assistant/eval/questions.json`, 9 routing + 23 questions): expertise, Flow,
+  Babbl, GOESB, vroemmm, CV assignments, The Future Group, language switch, source references, missing
+  facts (rate, availability), private data, refused actions, prompt injection. With the mock it checks
+  routing, retrieval and allowed actions (all pass, also in the unit tests); answer content needs a key.
+- **Hosting** (ADR 0006, `docs/runbook-hosting.md`): Caddy + assistant in Docker Compose on one Hetzner
+  server; static site; `/flow/` SPA fallback; old-URL 301s and a strict CSP (hashes of the inline
+  scripts) generated from the build; www → apex; cache headers; HSTS and other security headers;
+  minimal access log (masked address, no query strings or headers, 7 days); releases with a `current`
+  link and rollback; manual deploy workflow `deploy-hetzner.yml` (needs secrets Eric adds); cutover
+  checklist. The Pages workflow is untouched.
+- **Privacy statement** (`/privacy/`, both languages; was a redirect to Flow's privacy page) and a
+  footer link. The `/flow/privacy` page is unchanged and linked.
+- **Shell:** `play` and `games` are listed in `help` with a man page; a small games hint sits in the
+  footer outside the frame (desktop). The Guru Meditation is phosphor green on an empty screen.
+
+### How it was tested
+
+- Unit tests: 138 (`npm run test:site`), including the assistant (retrieval, actions, limits, budget,
+  stream parser with tool calls in pieces, endpoint codes, cancel), the guardrails (attacks refused,
+  ordinary questions allowed, leaks stopped before they are sent, forged history ignored, cross-site
+  refused), the honeypot, and the evaluation set with the mock.
+- Browser tests: 104 site-only (with the mock assistant); **116 against the Docker stack** (Caddy with
+  the real Caddyfile and CSP, the assistant container, `/flow/` included). Assistant tests cover
+  streaming, sources, no AI call for commands, stop, follow-up and `ask --new`, suggestions, the
+  "not available" state and the intrusion scene.
+- Stack checks with curl: all routes, `/flow/` deep links, 301s, 404 page, honeypot, headers, gzip.
+- `caddy validate` on the Caddyfile.
+
+### Not done / not verified
+
+- The real Mistral API was not called: no key yet, and Mistral's hosts are blocked from this
+  environment. Model facts come from Mistral's pages as seen through web search; Eric should confirm
+  price and model on mistral.ai. Answer quality is untested until then (`npm run eval:assistant`).
+- The deploy workflow has not run (no server, no secrets: by design). TLS issuance was not tested
+  locally (the local stack uses plain HTTP).
+- Game high scores are local to each browser; a global leaderboard is not built (open point).
+
 ## Additions after phase 4 (2026-11-30)
 
 - **Errors in phosphor green.** The error colour token was a pale orange-red; it is now the bright
@@ -344,6 +405,17 @@ Status: **done, waiting for review.**
 | LinkedIn posts | Eric sends an archive export. |
 
 ## Open points for Eric
+
+**Added in phase 5:**
+- Confirm the Mistral model (`mistral-small-latest`) and price on mistral.ai, create a separate API key,
+  set a spending limit in the Mistral console, and confirm the defaults: monthly ceiling 5, 4 questions
+  per minute / 40 per day per visitor, 1,000 per day site-wide. Optionally request zero data retention.
+- Order the server (CX23, or CX33/CPX22 if unavailable; Falkenstein or Nuremberg), follow the runbook,
+  add the four deploy secrets and the protected `production` environment in GitHub.
+- DNS: a temporary hostname for verification, then the cutover date; afterwards retire GitHub Pages.
+- Review the privacy statement (`/privacy/`), especially the Mistral retention wording.
+- Global game high scores: wanted? (see the summary in the conversation).
+
 
 1. LinkedIn archive export for the Insights import.
 2. Mistral model and spending limits (proposal comes with phase 5).

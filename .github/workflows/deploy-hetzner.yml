@@ -1,0 +1,102 @@
+# Deploy taktx.io to the Hetzner server. Manual only: Actions → "Deploy to Hetzner" → Run workflow.
+# The existing GitHub Pages workflow (deploy.yml) is untouched; both can exist until the DNS cutover.
+#
+# Needs these repository secrets (set by Eric; never in the repository):
+#   HETZNER_HOST         the server's address
+#   HETZNER_USER         the deploy user (member of the docker group)
+#   HETZNER_SSH_KEY      private key of a deploy-only SSH key
+#   HETZNER_KNOWN_HOSTS  the server's host key line(s), from `ssh-keyscan <host>`
+# Server layout and first-time setup: docs/runbook-hosting.md.
+
+name: Deploy to Hetzner
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref to deploy (branch, tag or commit)
+        required: true
+        default: main
+
+concurrency:
+  group: deploy-hetzner
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Check configuration
+        env:
+          HOST: ${{ secrets.HETZNER_HOST }}
+          USER: ${{ secrets.HETZNER_USER }}
+          KEY: ${{ secrets.HETZNER_SSH_KEY }}
+          KNOWN: ${{ secrets.HETZNER_KNOWN_HOSTS }}
+        run: |
+          missing=""
+          for v in HOST USER KEY KNOWN; do [ -n "${!v}" ] || missing="$missing $v"; done
+          if [ -n "$missing" ]; then echo "::error::Missing deploy secrets:$missing (see docs/runbook-hosting.md)"; exit 1; fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build (site, /flow/, Caddy snippet)
+        run: npm run build
+
+      - name: Test
+        run: npm run test:site
+
+      - name: Package release
+        id: pkg
+        run: |
+          RELEASE="$(date -u +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)"
+          mkdir -p "release/$RELEASE"
+          cp -r dist/pages "release/$RELEASE/site"
+          cp -r dist/caddy "release/$RELEASE/caddy"
+          mkdir -p release/app
+          cp deploy/Caddyfile deploy/compose.yaml release/app/
+          cp -r assistant release/app/assistant
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Upload and switch
+        env:
+          HOST: ${{ secrets.HETZNER_HOST }}
+          USER: ${{ secrets.HETZNER_USER }}
+          RELEASE: ${{ steps.pkg.outputs.release }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.HETZNER_SSH_KEY }}" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "${{ secrets.HETZNER_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          SSH="ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes"
+          rsync -az --delete -e "$SSH" "release/$RELEASE/" "$USER@$HOST:/opt/taktx/releases/$RELEASE/"
+          rsync -az -e "$SSH" release/app/ "$USER@$HOST:/opt/taktx/"
+          $SSH "$USER@$HOST" "set -e
+            cd /opt/taktx
+            ln -sfn $RELEASE releases/current.new && mv -T releases/current.new releases/current
+            RELEASE=$RELEASE docker compose build assistant
+            RELEASE=$RELEASE docker compose up -d --force-recreate
+            ls -1dt releases/2* | tail -n +6 | xargs -r rm -rf"
+
+      - name: Smoke test
+        env:
+          HOST: ${{ secrets.HETZNER_HOST }}
+          USER: ${{ secrets.HETZNER_USER }}
+        run: |
+          SSH="ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes"
+          $SSH "$USER@$HOST" 'for u in / /en/ /flow/ /api/assistant/health; do
+              code=$(curl -s -o /dev/null -w "%{http_code}" --resolve "$(grep ^SITE_ADDRESS /opt/taktx/.env | cut -d= -f2):443:127.0.0.1" "https://$(grep ^SITE_ADDRESS /opt/taktx/.env | cut -d= -f2)$u")
+              echo "$u $code"; [ "$code" = 200 ] || exit 1
+            done'

@@ -1,0 +1,33 @@
+// MOCK PROVIDER: for development and tests only. It calls no model. Its answer says so in its first
+// line and is built from the retrieved public sources, so retrieval, streaming, cancel, sources and
+// actions can be exercised end to end. The site marks it as a mock in the transcript too.
+
+const wait = (ms, signal) => new Promise((resolve, reject) => {
+  const t = setTimeout(resolve, ms);
+  signal?.addEventListener('abort', () => { clearTimeout(t); reject(Object.assign(new Error('aborted'), { name: 'AbortError' })); }, { once: true });
+});
+
+export function createMock({ delayMs = 25 } = {}) {
+  return {
+    name: 'mock', mock: true, model: 'mock',
+    async stream({ messages, signal, onText, onTool, sources = [], lang = 'en' }) {
+      const q = messages[messages.length - 1].content;
+      const head = lang === 'nl'
+        ? 'MOCK-PROVIDER (alleen voor ontwikkeling en tests): er is geen AI-model aangeroepen. De meest relevante openbare bronnen voor deze vraag:'
+        : 'MOCK PROVIDER (development and tests only): no AI model was called. The most relevant public sources for this question:';
+      const lines = sources.length
+        ? sources.slice(0, 3).map((s, i) => `[${i + 1}] ${s.title}: ${s.text.split('\n').find((l) => l.length > 40 && !l.startsWith('#'))?.slice(0, 160) ?? ''}`)
+        : [lang === 'nl' ? 'Geen bron gevonden; dit staat niet in de openbare inhoud.' : 'No source found; this is not in the public content.'];
+      const text = `${head}\n${lines.join('\n')}`;
+      // stream in small word batches, as a real provider would
+      const words = text.split(/(\s+)/);
+      for (let i = 0; i < words.length; i += 6) {
+        await wait(delayMs, signal);
+        onText(words.slice(i, i + 6).join(''));
+      }
+      if (/\b(show|open|laat|toon|zien)\b/i.test(q) && sources[0]) onTool('open_document', JSON.stringify({ path: sources[0].path }));
+      if (/\b(contact|hire|inhuren|beschikbaar|available|price|prijs|tarief|rate)\b/i.test(q)) onTool('suggest_contact', '{}');
+      return { promptTokens: 0, completionTokens: 0 };
+    },
+  };
+}
