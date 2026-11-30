@@ -131,6 +131,18 @@ Removed: `site/template.html`, `site/i18n/*.json`, `site/site.css`, `site/public
   then an indented description and one example per line); long command output such as `ls -l` wraps
   under its last column instead of mid-word; ASCII art has no empty rows above or below. Checked by
   printing every page in both languages: no line longer than 80 characters.
+- **Shatter** (`site/web/games/`, hidden commands `play` and `games`): an original vector shooter in the
+  terminal screen. A ship with rotation, thrust and inertia breaks drifting monoliths into services and
+  services into functions (λ); a legacy mainframe crawls across now and then and fires back (three hits);
+  the hyperspace jump is a "rollout restart" that ends in CrashLoopBackOff one time in eight. Score,
+  "decoupled" count, waves, an extra life every 10 000 points, best score in localStorage. Phosphor
+  vector lines with glow and afterglow following the display settings; works in `mode 80x25` too.
+  Keyboard (arrows/WASD, space, H, P, Esc) and touch buttons on phones, including ✕ to quit. Pauses
+  when the tab or window loses focus; with reduced motion `play` explains why it does not start. The
+  game is a separate chunk (15 KB, 6 KB gzipped), downloaded only on `play` (esbuild code splitting).
+  Logic is pure and covered by unit tests (`tests/unit/shatter.test.mjs`), the integration by
+  `tests/e2e/game.spec.mjs`.
+- **Type anywhere:** printable keys and Backspace go to the prompt wherever focus is.
 - **Tests:** e2e fixture `tests/e2e/fixtures.mjs` starts ordinary tests as already booted; new tests for
   the boot screen (once per session, skip by key, none with reduced motion), the slower reboot, and
   `mode` (80×25 grid, lines ≤ 80 characters, prompt and cursor, clicks, ASCII art, focus after a click,

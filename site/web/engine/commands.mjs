@@ -459,6 +459,23 @@ const DEFS = [
     run(ctx, args) { return args.length ? tooMany(ctx, this) : { effect: 'reboot', cwd: '', open: { vpath: 'README.md', mode: 'cat' } }; },
   },
   {
+    // Easter egg: the vector game Shatter (site/web/games/), loaded only when it is started.
+    name: 'play', synopsis: 'play [shatter]', pipe: 'none', hidden: true,
+    summary: { nl: '', en: '' }, description: { nl: '', en: '' }, examples: [],
+    run(ctx, args) {
+      if (args.length > 1 || (args[0] && args[0].toLowerCase() !== 'shatter')) return err(msg(ctx.lang, 'noSuchGame', { game: args[0] ?? '' }));
+      if (ctx.display?.reducedMotion) return { lines: [line(span(msg(ctx.lang, 'gameNeedsMotion'), { c: 'meta' }))] };
+      return { effect: 'play', game: 'shatter', lines: [] };
+    },
+  },
+  {
+    name: 'games', synopsis: 'games', pipe: 'source', hidden: true,
+    summary: { nl: '', en: '' }, description: { nl: '', en: '' }, examples: [],
+    run(ctx) {
+      return { lines: [line(span('shatter', { c: 'strong', cmd: 'play shatter' }), span(`  ${msg(ctx.lang, 'gameShatter')}`, { c: 'meta' })), line(span(msg(ctx.lang, 'gamesHint'), { c: 'meta' }))] };
+    },
+  },
+  {
     name: 'guru', synopsis: 'guru', pipe: 'none', hidden: true,
     summary: { nl: '', en: '' }, description: { nl: '', en: '' }, examples: [],
     run() { return { ...guruResult('guru', 'meditate'), lines: [] }; },

@@ -336,6 +336,22 @@ export async function initTerminal({ crt = null } = {}) {
       resetStatus();
       return;
     }
+    if (result.effect === 'play') {
+      // The game draws over the terminal screen (or the 80×25 text screen) until Esc; then its score
+      // is printed under the command, like any other output.
+      closePager(false);
+      const block = appendBlock(line, []);
+      const container = crt?.textMode?.screen() ?? document.querySelector('.screen');
+      const { runShatter } = await import('../games/shatter.mjs');
+      const res = await runShatter({ container, lang, settings: crt?.settings.active() ?? {} });
+      input.focus({ preventScroll: true });
+      const lines = [[{ t: msg(lang, 'gameResult', res), c: 'meta' }]];
+      if (res.newBest && res.score > 0) lines.push([{ t: msg(lang, 'gameNewBest'), c: 'strong' }]);
+      block.append(renderLines(lines));
+      emit('changed');
+      resetStatus();
+      return;
+    }
     if (result.effect === 'display' && crt) crt.settings.set(result.set);
     if (result.effect === 'mode' && crt) crt.textMode.set(result.mode);
     if (result.effect === 'view') {
@@ -373,7 +389,7 @@ export async function initTerminal({ crt = null } = {}) {
     if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target;
     if (t === input || t.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"], dialog, .guru')) return;
-    if (pager || document.querySelector('dialog[open], .guru, .crt-boot')) return;
+    if (pager || document.querySelector('dialog[open], .guru, .crt-boot, .game')) return;
     const printable = e.key.length === 1;
     if (!printable && e.key !== 'Backspace') return;
     if (e.key === ' ' && t.closest?.('a, button, summary, [role="button"]')) return;

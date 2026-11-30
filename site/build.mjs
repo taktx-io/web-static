@@ -37,10 +37,12 @@ export async function buildSite({ outDir = out, log = console.log } = {}) {
   writeFileSync(join(outDir, 'assets', 'site.css'), css);
 
   // Terminal script.
+  // Terminal script, with code splitting: rarely used parts (the Shatter game) are separate chunks
+  // that are only downloaded when needed. Chunk names carry a content hash.
   await esbuild({
-    entryPoints: [join(here, 'web', 'main.mjs')],
-    bundle: true, minify: true, format: 'esm', target: ['es2022'],
-    outfile: join(outDir, 'assets', 'terminal.js'), legalComments: 'none', logLevel: 'warning',
+    entryPoints: { terminal: join(here, 'web', 'main.mjs') },
+    bundle: true, minify: true, format: 'esm', target: ['es2022'], splitting: true,
+    outdir: join(outDir, 'assets'), chunkNames: 'chunks/[name]-[hash]', legalComments: 'none', logLevel: 'warning',
   });
   const js = readFileSync(join(outDir, 'assets', 'terminal.js'));
   const version = createHash('sha256').update(css).update(js).digest('hex').slice(0, 10);
