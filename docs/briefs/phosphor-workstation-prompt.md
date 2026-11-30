@@ -38,7 +38,7 @@ Do not take from it:
 - **The logo technique.** It embeds the 1503×630 PNG as base64 and recolours it at runtime with an SVG colour filter. That PNG is the same image as `src/assets/images/taktx-logo-transparent.png`. Ship static recoloured files instead, with the chevrons at exactly `#79FFAA`.
 - **The product colour strips.** Each product page has a coloured banner in the product's own colours. The brief replaces these with real product images in the monochrome renderer, with a colour view on request.
 - **The afterglow implementation.** It clones the whole visible page node for every trace. Keep the effect and its timings, but bound the cost as the brief's section 3.4 asks.
-- **The location line on the contact page** ("Huissen, Nederland"). Leave the town out unless Eric confirms it; the current live site only says the Netherlands.
+- **The location line on the contact page** (a town plus "Nederland"; town removed from this copy). Leave the town out unless Eric confirms it; the current live site only says the Netherlands.
 
 It is Dutch only and has no English version, no mobile keyboard handling and no per-document metadata. Those come from the brief.
 
