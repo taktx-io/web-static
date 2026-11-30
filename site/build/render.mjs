@@ -34,12 +34,8 @@ function sidebar(site, current) {
     return `<a class="side-link" href="${d.url}" data-vpath="${d.path}"${cur}><span class="glyph" aria-hidden="true">${dir ? '▸' : '≡'}</span>`
       + `<span class="side-text"><span class="side-label">${e(d.label)}</span><small>${e(name)}</small></span></a>`;
   };
-  const shortcut = (cmd, vpath, glyph) => `<a class="side-link shortcut" href="${vpathToUrl(vpath, lang)}" data-cmd="${cmd}" data-vpath="${vpath}">`
-    + `<span class="glyph" aria-hidden="true">${glyph}</span><span class="side-text"><code>${cmd}</code></span></a>`;
   return `<aside class="sidebar" aria-label="${e(strings.navAria)}">
-<div class="side-head">taktx:~</div>
 <nav class="side-main" aria-label="${e(strings.dirAria)}">${navDocs.map(link).join('')}</nav>
-<div class="side-section"><div class="side-head">${e(strings.shortcuts)}</div><a class="side-link shortcut ask-shortcut" href="${vpathToUrl('help.md', lang)}#cmd-ask" data-fill="ask "><span class="glyph" aria-hidden="true">›</span><span class="side-text">${e(strings.askShortcut)} <code>ask</code></span></a>${shortcut('help', 'help.md', '?')}${shortcut('ls products', 'products/README.md', '▸')}${shortcut('whoami', 'about.md', '›')}</div>
 <div class="side-foot"><strong>${e(strings.founder)}</strong><span>${e(strings.founderRole)}</span><span>${e(strings.consultancyVia)} <a href="https://the-future-group.com" rel="noopener">The Future Group</a></span></div>
 </aside>`;
 }
@@ -182,7 +178,7 @@ ${head({ title, description: doc.meta.description, lang, canonical: url, alterna
 <div class="shell">
 ${sidebar(site, doc.path)}
 <main class="terminal" id="content" tabindex="-1">
-<div class="terminal-bar"><span class="panel-title">${e(strings.terminal)} <span class="cwd">${e(tildePath(cwd))}</span></span><span class="panel-title podium-title" aria-hidden="true">TaktX / Podium</span><span class="hint">${e(strings.hint)}</span></div>
+<div class="terminal-bar"><span class="panel-title">${e(strings.terminal)} <span class="cwd">${e(tildePath(cwd))}</span></span><span class="panel-title podium-title" aria-hidden="true">TaktX / Podium</span></div>
 <div class="screen">
 <div class="stage-nav" hidden><button class="stage-back" type="button" hidden>← ${e(strings.back)}</button><button class="talk-toggle" type="button" aria-expanded="false" aria-controls="talk" hidden>${e(strings.talk)}</button></div>
 <div class="output" id="output" tabindex="0" role="region" aria-label="${e(strings.outputAria)}">
@@ -200,7 +196,7 @@ ${article}${dirListing}${externalLinks(doc, strings)}${nextSteps(site, doc)}
 <button class="mic" type="button" hidden aria-pressed="false" data-label="${e(strings.micAria)}" data-stop="${e(strings.micStop)}" aria-label="${e(strings.micAria)}" title="${e(strings.micAria)}">mic</button><button class="voice-audio" type="button" hidden aria-pressed="true" data-on="${e(strings.audioOn)}" data-off="${e(strings.audioOff)}" title="${e(strings.audioTitle)}">${e(strings.audioOn)}</button>
 <button class="run" type="submit" aria-label="${e(strings.enterAria)}">${e(strings.enter)}</button>
 </form>
-<div class="prompt-hint"><span id="status" role="status">${e(strings.status)}</span><span class="keyhint" aria-hidden="true"><kbd>↑</kbd> <kbd>↓</kbd> ${e(strings.history)}</span></div>
+<div class="prompt-hint"><span id="status" role="status">${e(strings.status)}</span><span class="keyhint" aria-hidden="true" hidden><kbd>↑</kbd> <kbd>↓</kbd> ${e(strings.history)}</span></div>
 </div>
 </main>
 <aside class="talk" id="talk" aria-label="${e(strings.talk)}" hidden><div class="talk-head"><strong>${e(strings.talk)}</strong><button class="talk-close" type="button">${e(strings.close)} ×</button></div><ol class="talk-items"></ol><p class="talk-empty">${e(strings.talkEmpty)}</p></aside>

@@ -74,6 +74,7 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
     }
     if (audioBtn) {
       audioBtn.hidden = !(enabled && caps.tts);
+      audioBtn.classList.toggle('show', s === 'speaking' || m.muted); // only while it speaks, or to unmute
       audioBtn.setAttribute('aria-pressed', String(!m.muted));
       audioBtn.textContent = m.muted ? audioBtn.dataset.off : audioBtn.dataset.on;
     }

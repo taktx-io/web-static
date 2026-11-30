@@ -514,8 +514,13 @@ export async function initTerminal({ crt = null } = {}) {
   const stopAnswer = () => { if (streaming) { streaming.abort(); return true; } return false; };
 
   // ---------- run ----------
+  // The ↑↓ history hint only shows while typing and when there is history to go through.
+  const inputArea = document.querySelector('.input-area');
+  const markHistory = () => inputArea?.classList.toggle('has-history', session.history.length > 0);
+  markHistory();
   function remember(cmd) {
     if (session.history[session.history.length - 1] !== cmd) session.history.push(cmd);
+    markHistory();
     if (session.history.length > HISTORY_MAX) session.history.splice(0, session.history.length - HISTORY_MAX);
     store.set(HISTORY_KEY, session.history);
     histIndex = null;
@@ -557,7 +562,7 @@ export async function initTerminal({ crt = null } = {}) {
     if (result.effect === 'reboot') {
       closePager(false);
       const reset = async () => {
-        session.history = []; store.set(HISTORY_KEY, []); histIndex = null;
+        session.history = []; store.set(HISTORY_KEY, []); histIndex = null; markHistory();
         setCwd('');
         await openDocument('README.md', { cmd: 'cat README.md', push: location.pathname !== vpathToUrl('README.md', lang) });
         if (location.pathname === vpathToUrl('README.md', lang)) history.replaceState({ vpath: 'README.md', cmd: 'cat README.md' }, '', location.href);

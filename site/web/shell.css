@@ -472,3 +472,12 @@ html.js.stage-mode:not(.textmode) .ai-question.long { max-width: 44ch; font-size
   .stage-nav { top: 8px; right: 10px; }
 }
 @media print { .modes, .talk-toggle, .talk, .stage-nav { display: none !important; } html.js.stage-mode #output > :not(.term-block) { display: block !important; } }
+
+/* ---------- decluttering (2026-11-30): one prompt row, one-line menu ---------- */
+.input-area::before { content: none; }
+.side-link small { display: none; }
+.side-link[aria-current="page"] small { display: block; }
+@media (pointer: fine) { html.js .shellprompt .run { display: none; } }
+.voice-audio:not(.show) { display: none; }
+html.js .prompt-hint .keyhint { display: none; }
+html.js .input-area.has-history:focus-within .prompt-hint .keyhint { display: inline; }

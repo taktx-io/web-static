@@ -58,7 +58,7 @@ next:
   cvHome: [{ label: "Get in touch", cmd: contact, primary: true }, { label: "See what TaktX builds", cmd: "ls ~/products" }]
   about: [{ label: "Let's talk", cmd: contact, primary: true }, { label: "See what TaktX builds", cmd: "ls ~/products" }]
 askShortcut: Ask TaktX
-promptPlaceholder: "Command or question…"
+promptPlaceholder: "Command or question… (help)"
 fxOn: "CRT: on"
 fxOff: "CRT: off"
 askLead: "Or just ask a question:"

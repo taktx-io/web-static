@@ -58,7 +58,7 @@ next:
   cvHome: [{ label: "Neem contact op", cmd: contact, primary: true }, { label: "Bekijk wat TaktX bouwt", cmd: "ls ~/products" }]
   about: [{ label: "Laten we praten", cmd: contact, primary: true }, { label: "Bekijk wat TaktX bouwt", cmd: "ls ~/products" }]
 askShortcut: Vraag TaktX
-promptPlaceholder: "Commando of vraag…"
+promptPlaceholder: "Commando of vraag… (help)"
 fxOn: "CRT: aan"
 fxOff: "CRT: uit"
 askLead: "Of stel gewoon een vraag:"

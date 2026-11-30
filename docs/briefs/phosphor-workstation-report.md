@@ -93,7 +93,14 @@ Brief: `docs/briefs/phosphor-workstation-followup.md`.
 - **Verkennen:** the full transcript and the menu, as before.
 - The home page opens in Assistent. A deep link opens in Verkennen. The choice is kept in the tab.
 - Never in `mode 80x25`, and without JavaScript there are no modes.
-- Decisions: Eric agreed that answer rows come from the cited documents and on the start mode per entry. Not yet answered (defaults taken): the scrollback stays in Verkennen, and the buttons keep the terminal style rather than the concept's filled buttons. Still open: the advisor's decluttering of the prompt row and the "Command" label.
+- Decisions: Eric agreed that answer rows come from the cited documents and on the start mode per entry. Not yet answered (defaults taken): the scrollback stays in Verkennen, and the buttons keep the terminal style rather than the concept's filled buttons. Decluttering, on Eric's go (also 2026-11-30):
+- the prompt row has no "Command" label;
+- the Enter button appears only on touch screens;
+- the ↑↓ history hint appears only while typing and when there is history;
+- ♪ appears only while an answer is spoken, or while muted;
+- the menu has one line per item, with the file name only on the current item;
+- the Shortcuts box is gone; the placeholder now reads "Commando of vraag… (help)";
+- the frame has no "taktx:~" label and no hint.
 
 **Eric to decide (voice):**
 1. Where the speech services run. The CX23's capacity for Parakeet is unmeasured. Options: measure it there, use a larger server, or use a separate speech server.

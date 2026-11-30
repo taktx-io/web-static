@@ -31,15 +31,27 @@ test('the three home actions are visible in the first screen and run the same co
   await expect(page.locator('.output h1')).toBeVisible();
 });
 
-test('example questions and the Ask TaktX shortcut prefill the prompt', async ({ page }, info) => {
+test('the prompt invites questions and help; example questions are one click', async ({ page }) => {
   await page.goto('/en/');
-  await expect(page.locator('#cmd')).toHaveAttribute('placeholder', /question/);
+  await expect(page.locator('#cmd')).toHaveAttribute('placeholder', 'Command or question… (help)');
   await expect(page.locator('.ask-example')).toHaveCount(4);
-  if (isMobile(info)) return; // the shortcuts column is hidden on phones; the placeholder and examples remain
-  await page.locator('.mode[data-mode="explore"]').click(); // shortcuts are in the Explore menu
-  await page.locator('.ask-shortcut').click();
-  await expect(page.locator('#cmd')).toHaveValue('ask ');
-  await expect(page.locator('#cmd')).toBeFocused();
+});
+
+test('decluttered: one prompt row, one-line menu, no shortcuts box or frame hint', async ({ page }, info) => {
+  await page.goto('/en/products/');
+  await expect(page.locator('.side-section, .terminal-bar .hint, .sidebar > .side-head')).toHaveCount(0);
+  if (!isMobile(info)) {
+    await expect(page.locator('.side-link[aria-current="page"] small')).toBeVisible();
+    await expect(page.locator('.side-link:not([aria-current]) small').first()).toBeHidden();
+    await expect(page.locator('.shellprompt .run')).toBeHidden(); // Enter only on touch screens
+  } else {
+    await expect(page.locator('.shellprompt .run')).toBeVisible();
+  }
+  const hint = page.locator('.prompt-hint .keyhint');
+  await expect(hint).toBeHidden();
+  await page.locator('#cmd').fill('pwd'); await page.locator('#cmd').press('Enter');
+  await page.locator('#cmd').focus();
+  if (!isMobile(info)) await expect(hint).toBeVisible(); // history to go through, and typing
 });
 
 test('content pages end with contextual next steps', async ({ page }) => {
