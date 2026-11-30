@@ -128,8 +128,16 @@ Configuration in `/opt/taktx/.env` (see `deploy/.env.example`); after a change:
 
 ## 8a. Voice (optional, ADR 0008)
 
-Off by default: no microphone on the site, and `voice` says voice is not available. Nothing here is
-deployed until Eric decides where the speech services run.
+Off by default: no microphone on the site, and `voice` says voice is not available. Two options:
+
+- **Mistral (simplest):** `VOICE_PROVIDER=mistral` in `.env`, with `MISTRAL_API_KEY` (or a separate
+  `VOICE_MISTRAL_API_KEY`). Optionally `VOICE_MISTRAL_TTS_VOICES=nl=<voice>,en=<voice>` for spoken
+  answers. First run the smoke test once on the server (a fraction of a cent):
+  `docker compose exec assistant node src/voice/smoke.mjs`; it must print `tts ok` and `stt ok`.
+  Then `docker compose up -d --force-recreate assistant`. Voice spend counts towards `MONTHLY_BUDGET`.
+  The privacy page already describes this option.
+- **TaktX's own Babbl recogniser + Piper:** below. Change the voice section of `privacy.md` (both
+  languages) first: it describes Mistral.
 
 - **Services:** `deploy/compose.voice.yaml` adds TaktX-only instances of the Babbl recogniser and
   Piper, built from a read-only checkout of babbl-pilot (`BABBL_PILOT_DIR`), on an internal network
@@ -143,8 +151,8 @@ deployed until Eric decides where the speech services run.
   say a question, stop, Enter.
 - **Limits:** `VOICE_MAX_SECONDS` (20), `VOICE_RATE_PER_MINUTE` (6), `VOICE_RATE_PER_DAY` (60),
   `VOICE_GLOBAL_PER_DAY` (600), `VOICE_MAX_CONCURRENT` (2).
-- **Privacy:** the privacy page describes TaktX's own speech service; if the speech runs anywhere
-  else, update `privacy.md` (both languages) first. Parakeet is CC-BY-4.0: add the attribution when live.
+- **Privacy:** for this option, update `privacy.md` first (see above). Parakeet is CC-BY-4.0: add the
+  attribution when live.
 - **Permissions-Policy** in the Caddyfile allows the microphone for this site only (`microphone=(self)`).
 
 ## 9. Backups

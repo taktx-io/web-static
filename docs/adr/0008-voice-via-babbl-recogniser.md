@@ -66,3 +66,29 @@ Read-only inspection of `babbl-pilot` (commit 41b26b3) found:
 The TaktX side can be switched on with configuration only once the services run. Babbl's code is a
 build input, not a runtime dependency on Babbl's infrastructure; a change to wire v1 in babbl-pilot
 needs the client and the fake recogniser updated (both are small).
+
+## Update 2026-11-30 — Mistral Voxtral as a second provider
+
+Eric asked to compare cloud options (ElevenLabs Agents, Mistral) and to add Mistral.
+
+- `VOICE_PROVIDER=mistral` uses Voxtral through Mistral's API with the text assistant's key
+  (`assistant/src/voice/mistral.mjs`): transcription `POST /v1/audio/transcriptions`
+  (multipart `model`, `language`, `file`: WAV), the request babbl-pilot's `TranscriptionSTT` already
+  sends to Mistral; speech `POST /v1/audio/speech` (`model`, `input`, `voice`, `response_format: wav`).
+  Same endpoints, state machine, limits and fallback as the recogniser option; no extra services.
+- Dutch and English (`nl=nl,en=en`). Reading aloud only for languages with a voice set in
+  `VOICE_MISTRAL_TTS_VOICES`; none is assumed.
+- Voice spend counts towards `MONTHLY_BUDGET` (`VOICE_PRICE_STT_PER_MIN`, `VOICE_PRICE_TTS_PER_M_CHARS`);
+  at the ceiling voice stops with the text assistant. Reported prices (aggregators, not Mistral's page):
+  transcription about $0.0035–0.004 per audio minute, speech $13–16 per million characters — about
+  one cent per spoken question with a read-aloud answer.
+- **Not verified:** Mistral's API reference could not be read from the build environment. The speech
+  request shape and response (audio bytes or JSON with base64; both are accepted) and the voice ids
+  must be checked once with `assistant/src/voice/smoke.mjs` and a real key before go-live.
+- The privacy page now describes the Mistral option (audio to Mistral AI via the TaktX server). If the
+  recogniser option is chosen instead, `privacy.md` (both languages) changes first.
+- ElevenLabs Agents is not used: the browser would stream audio straight to a third party, its own
+  model and knowledge base would bypass the grounded assistant and its guardrails (ADR 0007), and per-minute
+  pricing is hard to cap for anonymous visitors. ElevenLabs as a TTS voice only remains a later option.
+- Babbl itself uses its own recogniser (Mistral Voxtral as fallback STT) and Piper, with ElevenLabs
+  as a second voice on staging; it uses no Mistral TTS.

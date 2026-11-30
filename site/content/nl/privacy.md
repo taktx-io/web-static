@@ -35,9 +35,10 @@ De assistent is een AI die vragen beantwoordt met alleen de openbare inhoud van 
 
 Een vraag inspreken is optioneel en gebeurt alleen als je op mic klikt of `voice on` typt; pas dan vraagt je browser om de microfoon. De opname stopt als je op stop klikt, Enter of Esc drukt, de pagina verlaat of van tabblad wisselt, en na hoogstens 20 seconden.
 
-- **Wat er wordt verstuurd:** de opname, als gewone audio, naar de eigen spraakdienst van TaktX op de server van TaktX, die er tekst van maakt. De tekst verschijnt in de prompt zodat je hem kunt verbeteren; pas als je op Enter drukt gaat hij als vraag naar de assistent (zie hierboven).
-- **Voorlezen:** een antwoord op een gesproken vraag wordt door dezelfde TaktX-dienst omgezet in spraak, tenzij je `mute` hebt getypt. Getypte vragen worden nooit voorgelezen.
-- **Wat TaktX bewaart:** niets. Audio, tekst en spraak bestaan alleen in het geheugen zolang ze worden verwerkt; ze worden niet opgeslagen of gelogd. De spraakdienst wordt niet gedeeld met andere producten of hun gebruikers.
+- **Wat er wordt verstuurd:** de opname, als gewone audio, naar de server van TaktX, die hem doorgeeft aan de spraakherkenning van Mistral AI (Voxtral) om er tekst van te maken. De tekst verschijnt in de prompt zodat je hem kunt verbeteren; pas als je op Enter drukt gaat hij als vraag naar de assistent (zie hierboven).
+- **Voorlezen:** een antwoord op een gesproken vraag wordt ook door Mistral AI omgezet in spraak, tenzij je `mute` hebt getypt. Getypte vragen worden nooit voorgelezen.
+- **Wie het verwerkt:** Mistral AI, onder dezelfde API-voorwaarden als de vragen (zie hierboven).
+- **Wat TaktX bewaart:** niets. Audio, tekst en spraak gaan alleen via het geheugen van de TaktX-server; ze worden daar niet opgeslagen of gelogd.
 - Is spraak op de server niet beschikbaar, dan is er geen microfoonknop en wordt er niets opgenomen.
 
 ## Vragen

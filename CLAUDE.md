@@ -35,7 +35,7 @@ The e2e run starts the assistant with the MOCK provider next to the static serve
 | Path | Module |
 |---|---|
 | `assistant/src/` | TaktX Assistant service (Node 22, no dependencies): `server.mjs` (entry), `app.mjs` (endpoint, SSE), `config.mjs` (env only), `knowledge.mjs` + `retrieve.mjs` (public corpus, BM25), `prompt.mjs`, `actions.mjs` (the three allowed suggestions), `guard.mjs` (input screening, output guard, signed history), `limits.mjs` (rate limits, monthly budget), `providers/mistral.mjs`, `providers/mock.mjs`. |
-| `assistant/src/voice/` | Optional voice (ADR 0008): `recogniser.mjs` (wire v1 client for the Babbl recogniser), `tts.mjs` (Piper), `routes.mjs` (`/api/assistant/voice`, `/transcribe`, `/speak`; off by default). |
+| `assistant/src/voice/` | Optional voice (ADR 0008): `recogniser.mjs` (wire v1 client for the Babbl recogniser), `tts.mjs` (Piper), `mistral.mjs` (Voxtral STT/TTS), `smoke.mjs` (one real round trip), `routes.mjs` (`/api/assistant/voice`, `/transcribe`, `/speak`; off by default). |
 | `assistant/eval/` | Evaluation set (brief §7.4) and runner. |
 | `site/web/ui/voice.mjs`, `voice-core.mjs` | Push-to-talk and spoken answers; one state machine (`voice-core.mjs`, unit-tested). `voice`, `voice on/off`, `mute`, `unmute`. |
 | `site/web/ui/assistant.mjs` | Browser client: fetch + SSE, cancel, tab-only conversation (signed answers). |

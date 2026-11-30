@@ -70,6 +70,13 @@ Brief: `docs/briefs/phosphor-workstation-followup.md`.
 - Eval: 40/40 with the mock.
 - No real speech service was run in this environment: the models are not here and no server was created.
 
+**Update — Mistral voice (2026-11-30):**
+- `VOICE_PROVIDER=mistral` uses Voxtral speech-to-text and text-to-speech with the text assistant's key. It needs no extra services, supports Dutch and English, and counts towards `MONTHLY_BUDGET`.
+- The privacy page now describes this option.
+- Not verified here, because Mistral's docs and API are not reachable from this environment: the speech request format and the voice ids. Check them once with `assistant/src/voice/smoke.mjs` and a real key.
+- Tests: 156 unit tests and 134 site-only browser tests pass; the composed site passes 144 of 144.
+- Babbl itself uses its own recogniser (with Mistral Voxtral as fallback STT) and Piper; ElevenLabs is a second voice on staging. Babbl uses no Mistral TTS.
+
 **Eric to decide (voice):**
 1. Where the speech services run. The CX23's capacity for Parakeet is unmeasured. Options: measure it there, use a larger server, or use a separate speech server.
 2. Whether spoken answers are wanted, and at which pace.

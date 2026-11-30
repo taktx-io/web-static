@@ -12,6 +12,7 @@ import { createRateLimiter, createBudget } from './limits.mjs';
 import { createMistral } from './providers/mistral.mjs';
 import { createMock } from './providers/mock.mjs';
 import { createApp } from './app.mjs';
+import { voiceServices } from './voice/routes.mjs';
 
 const config = loadConfig();
 const log = (entry) => process.stdout.write(`${JSON.stringify({ t: new Date().toISOString(), ...entry })}\n`);
@@ -36,5 +37,5 @@ const server = createServer((req, res) => { app(req, res).catch(() => { if (!res
 server.requestTimeout = 60_000;
 server.headersTimeout = 10_000;
 server.maxHeadersCount = 50;
-server.listen(config.port, () => log({ start: true, port: config.port, provider: config.provider, model: config.provider === 'mistral' ? config.mistral.model : undefined, passages: Object.values(knowledge).reduce((a, k) => a + k.index.size, 0) }));
+server.listen(config.port, () => log({ start: true, port: config.port, provider: config.provider, model: config.provider === 'mistral' ? config.mistral.model : undefined, passages: Object.values(knowledge).reduce((a, k) => a + k.index.size, 0), voice: voiceServices(config).kind }));
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => server.close(() => process.exit(0)));

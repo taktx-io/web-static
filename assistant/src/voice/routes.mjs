@@ -1,5 +1,5 @@
-// Voice endpoints (follow-up brief §5, ADR 0008). Off unless VOICE_PROVIDER=recogniser and the
-// service addresses and key are configured; the site then shows no microphone and the `voice`
+// Voice endpoints (follow-up brief §5, ADR 0008). Off unless VOICE_PROVIDER is `recogniser` (TaktX's
+// own instances of Babbl's recogniser and Piper) or `mistral` (Voxtral) and its key is configured; the site then shows no microphone and the `voice`
 // command says so honestly. Nothing is a stand-in: without a real recogniser there is no voice.
 //
 //   GET  /api/assistant/voice              → { stt, tts, sttLanguages, ttsLanguages, maxSeconds }
@@ -15,14 +15,38 @@ import { createRateLimiter } from '../limits.mjs';
 import { normalizeQuestion } from '../guard.mjs';
 import { createRecogniser, VoiceError, RATE } from './recogniser.mjs';
 import { createPiper, speakable } from './tts.mjs';
+import { createMistralStt, createMistralTts } from './mistral.mjs';
 
 const MIN_BYTES = RATE * 2 * 0.3; // 0.3 s
 
-export function createVoice({ config, signer, log = () => {}, assistantOn = () => true, recogniser, tts, rate }) {
+/** The configured speech services: Babbl's recogniser + Piper, or Mistral Voxtral; null when off. */
+export function voiceServices(config) {
   const V = config.voice;
-  const on = V.provider === 'recogniser' && !!V.recogniserUrl && !!V.recogniserKey;
-  recogniser ??= on ? createRecogniser({ url: V.recogniserUrl, key: V.recogniserKey, timeoutMs: V.timeoutMs }) : null;
-  tts ??= on && V.ttsUrl && Object.keys(V.ttsVoices).length ? createPiper({ url: V.ttsUrl, voices: V.ttsVoices, lengthScale: V.ttsLengthScale, timeoutMs: V.timeoutMs }) : null;
+  if (V.provider === 'recogniser' && V.recogniserUrl && V.recogniserKey) {
+    return {
+      kind: 'recogniser', paid: false,
+      recogniser: createRecogniser({ url: V.recogniserUrl, key: V.recogniserKey, timeoutMs: V.timeoutMs }),
+      tts: V.ttsUrl && Object.keys(V.ttsVoices).length ? createPiper({ url: V.ttsUrl, voices: V.ttsVoices, lengthScale: V.ttsLengthScale, timeoutMs: V.timeoutMs }) : null,
+    };
+  }
+  const M = V.mistral;
+  if (V.provider === 'mistral' && M.apiKey) {
+    return {
+      kind: 'mistral', paid: true,
+      recogniser: createMistralStt({ baseUrl: M.baseUrl, apiKey: M.apiKey, model: M.sttModel, timeoutMs: V.timeoutMs }),
+      tts: Object.keys(M.ttsVoices).length ? createMistralTts({ baseUrl: M.baseUrl, apiKey: M.apiKey, model: M.ttsModel, voices: M.ttsVoices, timeoutMs: V.timeoutMs }) : null,
+    };
+  }
+  return { kind: 'off', paid: false, recogniser: null, tts: null };
+}
+
+export function createVoice({ config, signer, log = () => {}, assistantOn = () => true, budget = null, recogniser, tts, rate, paid }) {
+  const V = config.voice;
+  const services = recogniser || tts ? { paid: !!paid } : voiceServices(config);
+  recogniser ??= services.recogniser ?? null;
+  tts ??= services.tts ?? null;
+  const charge = (amount) => { if ((paid ?? services.paid) && budget) budget.addCost(amount); };
+  const overBudget = () => (paid ?? services.paid) && !!budget?.exhausted();
   rate ??= createRateLimiter({ perMinute: V.perMinute, perDay: V.perDay, globalPerMinute: V.globalPerMinute, globalPerDay: V.globalPerDay });
   let active = 0;
   const maxBytes = Math.round(Math.min(V.maxSeconds, 30) * RATE * 2);
@@ -40,6 +64,7 @@ export function createVoice({ config, signer, log = () => {}, assistantOn = () =
   function gate(req, res, done, kind) {
     const refuse = (status, code) => { done({ status, code }); json(res, status, { code }); return true; };
     if (!caps().stt || (kind === 'speak' && !tts)) return refuse(503, 'unavailable');
+    if (overBudget()) return refuse(429, 'budget');
     if (req.method !== 'POST') { res.writeHead(405, { allow: 'POST' }); res.end(); done({ status: 405 }); return true; }
     if (!sameSite(req)) return refuse(403, 'origin');
     const limited = rate.take(clientAddress(req));
@@ -74,6 +99,7 @@ export function createVoice({ config, signer, log = () => {}, assistantOn = () =
       try {
         const text = (await recogniser.transcribe(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.length), { language, signal: ctl.signal }))
           .slice(0, config.limits.questionChars);
+        charge((Math.max(seconds, 1) / 60) * V.priceSttPerMin);
         done({ status: 200, code: text ? 'ok' : 'empty', seconds });
         return json(res, 200, { text });
       } catch (e) {
@@ -106,6 +132,7 @@ export function createVoice({ config, signer, log = () => {}, assistantOn = () =
     res.on('close', onClose);
     try {
       const wav = await tts.speak(text, { language, signal: ctl.signal });
+      charge((text.length / 1e6) * V.priceTtsPerMChars);
       done({ status: 200, code: 'ok', chars: text.length });
       res.writeHead(200, { 'content-type': 'audio/wav', 'content-length': wav.length, 'cache-control': 'no-store' });
       res.end(wav);

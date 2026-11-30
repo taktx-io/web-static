@@ -113,3 +113,67 @@ test('voice endpoints: speak reads aloud only answers this server signed', async
     assert.equal((await post({ question, answer, sig: s.signer.sign(question, answer), lang: 'en' })).status, 400);
   } finally { await s.close(); }
 });
+
+// ---- Mistral Voxtral (VOICE_PROVIDER=mistral) ----
+import { createMistralStt, createMistralTts, pcmToWav } from '../../../assistant/src/voice/mistral.mjs';
+import { voiceServices } from '../../../assistant/src/voice/routes.mjs';
+import { createBudget } from '../../../assistant/src/limits.mjs';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+test('mistral transcription: multipart {model, language, file: WAV} with the key, text back', async () => {
+  let seen = null;
+  const fetchImpl = async (url, init) => {
+    const f = init.body;
+    const file = f.get('file');
+    seen = { url, auth: init.headers.authorization, model: f.get('model'), language: f.get('language'), name: file.name, type: file.type, head: Buffer.from(await file.arrayBuffer()).subarray(0, 4).toString() };
+    return Response.json({ text: ' Wat is TaktX Flow? ' });
+  };
+  const stt = createMistralStt({ baseUrl: 'https://api.mistral.ai/v1/', apiKey: 'sk-test', model: 'voxtral-mini-latest', fetchImpl });
+  assert.equal(await stt.transcribe(pcm(1), { language: 'nl' }), 'Wat is TaktX Flow?');
+  assert.deepEqual(seen, { url: 'https://api.mistral.ai/v1/audio/transcriptions', auth: 'Bearer sk-test', model: 'voxtral-mini-latest', language: 'nl', name: 'utterance.wav', type: 'audio/wav', head: 'RIFF' });
+  const wavHead = pcmToWav(pcm(1));
+  assert.equal(wavHead.readUInt32LE(24), 16000); assert.equal(wavHead.length, 44 + 32000);
+  for (const [status, code] of [[401, 'auth'], [429, 'upstream-rate'], [500, 'upstream']]) {
+    const s = createMistralStt({ baseUrl: 'x', apiKey: 'k', model: 'm', fetchImpl: async () => new Response('{}', { status }) });
+    await assert.rejects(s.transcribe(pcm(1), { language: 'nl' }), { code });
+  }
+  const bad = createMistralStt({ baseUrl: 'x', apiKey: 'k', model: 'm', fetchImpl: async () => Response.json({ nope: 1 }) });
+  await assert.rejects(bad.transcribe(pcm(1), { language: 'nl' }), { code: 'protocol' });
+});
+
+test('mistral speech: JSON request with model, input and voice; WAV bytes or base64 JSON accepted', async () => {
+  let sent = null;
+  const raw = createMistralTts({ baseUrl: 'https://api.mistral.ai/v1', apiKey: 'k', model: 'voxtral-mini-tts-3-0', voices: { nl: 'voice-nl' },
+    fetchImpl: async (url, init) => { sent = { url, body: JSON.parse(init.body) }; return new Response(WAV, { headers: { 'content-type': 'audio/wav' } }); } });
+  assert.equal((await raw.speak('Hallo.', { language: 'nl' })).length, WAV.length);
+  assert.deepEqual(sent, { url: 'https://api.mistral.ai/v1/audio/speech', body: { model: 'voxtral-mini-tts-3-0', input: 'Hallo.', voice: 'voice-nl', response_format: 'wav' } });
+  const b64 = createMistralTts({ baseUrl: 'x', apiKey: 'k', model: 'm', voices: { nl: 'v' }, fetchImpl: async () => Response.json({ audio_data: Buffer.from(WAV).toString('base64') }) });
+  assert.equal((await b64.speak('Hallo.', { language: 'nl' })).length, WAV.length);
+  await assert.rejects(b64.speak('Hello.', { language: 'en' }), { code: 'language' });
+  const junk = createMistralTts({ baseUrl: 'x', apiKey: 'k', model: 'm', voices: { nl: 'v' }, fetchImpl: async () => new Response('mp3?', { headers: { 'content-type': 'audio/mpeg' } }) });
+  await assert.rejects(junk.speak('x', { language: 'nl' }), { code: 'protocol' });
+});
+
+test('mistral config: off without a key; Dutch and English; no voice assumed for reading aloud', () => {
+  assert.equal(voiceServices(loadConfig({ VOICE_PROVIDER: 'mistral' })).kind, 'off');
+  const c = loadConfig({ VOICE_PROVIDER: 'mistral', MISTRAL_API_KEY: 'k' });
+  const s = voiceServices(c);
+  assert.equal(s.kind, 'mistral'); assert.equal(s.paid, true); assert.equal(s.tts, null);
+  assert.deepEqual(c.voice.sttLocales, { nl: 'nl', en: 'en' });
+  assert.deepEqual(voiceServices(loadConfig({ VOICE_PROVIDER: 'mistral', MISTRAL_API_KEY: 'k', VOICE_MISTRAL_TTS_VOICES: 'nl=a,en=b' })).tts.languages, ['nl', 'en']);
+  assert.equal(loadConfig({ VOICE_PROVIDER: 'mistral', MISTRAL_API_KEY: 'a', VOICE_MISTRAL_API_KEY: 'b' }).voice.mistral.apiKey, 'b');
+});
+
+test('mistral voice counts towards the monthly ceiling and stops when it is reached', async () => {
+  const budget = createBudget({ stateDir: mkdtempSync(join(tmpdir(), 'b-')), monthlyBudget: 0.001, priceInputPerM: 0, priceOutputPerM: 0 });
+  const recogniser = { transcribe: async () => 'Wat is Flow?' };
+  const s = await serve({ VOICE_PROVIDER: 'mistral', MISTRAL_API_KEY: 'k', VOICE_PRICE_STT_PER_MIN: '0.06' }, { recogniser, budget, paid: true });
+  const post = () => fetch(`${s.base}/transcribe?lang=en`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: pcm(1) });
+  try {
+    assert.equal((await post()).status, 200);
+    assert.ok(budget.spent >= 0.001);
+    assert.equal((await post()).status, 429);
+  } finally { await s.close(); }
+});

@@ -128,7 +128,7 @@ export function createApp({ config, knowledge, provider, rate, budget, log = () 
     }
   }
 
-  const voice = createVoice({ config, signer, log, assistantOn: () => !!provider && !budget.exhausted(), ...voiceDeps });
+  const voice = createVoice({ config, signer, log, budget, assistantOn: () => !!provider && !budget.exhausted(), ...voiceDeps });
 
   return async function handle(req, res) {
     const url = new URL(req.url, 'http://local');

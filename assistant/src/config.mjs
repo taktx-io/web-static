@@ -24,11 +24,23 @@ export function loadConfig(env = process.env) {
     // Voice (ADR 0008): off unless VOICE_PROVIDER=recogniser with a TaktX-only recogniser instance
     // (the babbl-pilot recogniser, its own key) and optionally a Piper instance for spoken answers.
     voice: {
-      provider: (env.VOICE_PROVIDER ?? 'off').toLowerCase(), // recogniser | off
+      provider: (env.VOICE_PROVIDER ?? 'off').toLowerCase(), // recogniser | mistral | off
       recogniserUrl: env.VOICE_RECOGNISER_URL ?? '',
       recogniserKey: env.VOICE_RECOGNISER_KEY ?? '',
       // site language = recogniser locale (the recogniser names locales, e.g. BABBL_RECOGNISER_LANGUAGES=nl-NL)
-      sttLocales: pairs(env.VOICE_STT_LANGUAGES ?? 'nl=nl-NL'),
+      sttLocales: pairs(env.VOICE_STT_LANGUAGES ?? ((env.VOICE_PROVIDER ?? '').toLowerCase() === 'mistral' ? 'nl=nl,en=en' : 'nl=nl-NL')),
+      // VOICE_PROVIDER=mistral: Voxtral with the text assistant's key (or a separate one).
+      mistral: {
+        apiKey: env.VOICE_MISTRAL_API_KEY || env.MISTRAL_API_KEY || '',
+        baseUrl: env.VOICE_MISTRAL_BASE_URL ?? 'https://api.mistral.ai/v1',
+        sttModel: env.VOICE_MISTRAL_STT_MODEL ?? 'voxtral-mini-latest',
+        ttsModel: env.VOICE_MISTRAL_TTS_MODEL ?? 'voxtral-mini-tts-3-0',
+        // site language = Voxtral voice; empty = no answers read aloud (no voice is assumed)
+        ttsVoices: pairs(env.VOICE_MISTRAL_TTS_VOICES ?? ''),
+      },
+      // Estimated prices for the monthly ceiling (MONTHLY_BUDGET): per audio minute and per million characters.
+      priceSttPerMin: num(env.VOICE_PRICE_STT_PER_MIN, 0.004),
+      priceTtsPerMChars: num(env.VOICE_PRICE_TTS_PER_M_CHARS, 16),
       ttsUrl: env.VOICE_TTS_URL ?? '',
       ttsVoices: pairs(env.VOICE_TTS_VOICES ?? ''),
       ttsLengthScale: num(env.VOICE_TTS_LENGTH_SCALE, 1.0),

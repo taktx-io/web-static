@@ -48,6 +48,8 @@ export function createBudget({ stateDir, monthlyBudget, priceInputPerM, priceOut
       save();
       return state.spent;
     },
+    /** A cost estimated another way (voice: per audio minute or per character). */
+    addCost(amount) { roll(); state.spent += Math.max(0, Number(amount) || 0); save(); return state.spent; },
     get spent() { roll(); return state.spent; },
   };
 }
