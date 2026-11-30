@@ -62,7 +62,9 @@ export async function initTerminal({ crt = null } = {}) {
   function setCwd(cwd) {
     session.cwd = cwd;
     body.dataset.cwd = cwd;
-    promptLabel.textContent = `visitor@taktx:${tildePath(cwd)}$`;
+    // Two parts, so narrow screens can drop "visitor@taktx:" and keep room to type.
+    promptLabel.innerHTML = '<span class="pl-user">visitor@taktx:</span><span class="pl-path"><span dir="ltr"></span></span>';
+    promptLabel.querySelector('.pl-path span').textContent = `${tildePath(cwd)}$`;
     if (panelCwd) panelCwd.textContent = tildePath(cwd);
   }
 

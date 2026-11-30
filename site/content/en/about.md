@@ -19,6 +19,10 @@ His approach is practical: understand what an organisation really needs, pick th
 
 ## Consultancy
 
+```partner
+the-future-group
+```
+
 Consultancy assignments run through [The Future Group](https://the-future-group.com), a collective of some 350 independent IT professionals who share knowledge, work and experience.
 
 ## Further reading

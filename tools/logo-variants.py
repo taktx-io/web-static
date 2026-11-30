@@ -74,5 +74,20 @@ def main():
             print('site/assets/brand/og-image.png', og.size)
 
 
+def partner_logos():
+    """The Future Group's logo in monochrome (allowed by Eric, 2026-11-29; never as co-branding):
+    every visible pixel in one tone, alpha kept, so the mark keeps its shape but not its colours."""
+    src = Image.open(ROOT / 'site' / 'assets' / 'images' / 'the-future-group.png').convert('RGBA')
+    for name, rgb in {'dark': (0xA2, 0xD5, 0xB0), 'print': (0x3E, 0x55, 0x46)}.items():
+        alpha = src.getchannel('A')
+        mono = Image.new('RGBA', src.size, rgb + (255,))
+        mono.putalpha(alpha)
+        mono = mono.resize((160, round(160 * src.height / src.width)), Image.LANCZOS)
+        path = OUT / f'the-future-group-mono-{name}.png'
+        mono.save(path, optimize=True)
+        print(path.relative_to(ROOT), mono.size)
+
+
 if __name__ == '__main__':
     main()
+    partner_logos()

@@ -12,6 +12,7 @@ fxTitle: CRT effects on or off (also with display effects off)
 terminal: TERMINAL
 hint: Click a file or type a command
 command: Command
+outputAria: Terminal output
 inputAria: Enter a command
 enter: Enter
 enterAria: Run command

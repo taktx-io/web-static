@@ -19,6 +19,10 @@ Zijn aanpak is praktisch: begrijpen wat een organisatie echt nodig heeft, de een
 
 ## Consultancy
 
+```partner
+the-future-group
+```
+
 Consultancyopdrachten lopen via [The Future Group](https://the-future-group.com), een collectief van zo'n 350 onafhankelijke IT-professionals dat kennis, opdrachten en ervaring deelt.
 
 ## Verder lezen

@@ -63,6 +63,15 @@ export function renderMarkdown(body, ctx) {
       });
       return `<ul class="status-list">${items.join('')}</ul>\n`;
     },
+    // Partner logos, monochrome, from a fixed allowlist (The Future Group: allowed by Eric, 2026-11-29).
+    partner(text) {
+      const PARTNERS = { 'the-future-group': { href: 'https://the-future-group.com', alt: 'The Future Group', src: '/assets/brand/the-future-group-mono-dark.png', w: 80, h: 102 } };
+      return text.trim().split('\n').map((id) => {
+        const p = PARTNERS[id.trim()];
+        if (!p) { errors.push(`unknown partner ${id}`); return ''; }
+        return `<a class="partner-logo" href="${p.href}" rel="noopener"><img src="${p.src}" alt="${escapeHtml(p.alt)}" width="${p.w}" height="${p.h}" loading="lazy"></a>\n`;
+      }).join('');
+    },
     'help-commands'() {
       const soon = lang === 'nl' ? 'binnenkort' : 'coming soon';
       const rows = COMMANDS.map((d) => `<tr><td><a href="#cmd-${d.name}" data-cmd="man ${d.name}"><code>${escapeHtml(d.synopsis)}</code></a></td>`

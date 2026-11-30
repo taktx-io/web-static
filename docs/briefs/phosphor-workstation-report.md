@@ -1,7 +1,93 @@
 # Implementation report — TaktX Phosphor Workstation
 
-Living report, one section per phase. The final version (after phase 6) will add the maintenance guide for
-content, CV and the assistant.
+Hand-back report. The first section summarises the result, the verification against brief §8, how to
+maintain the site, and the open points. The phase sections below it (newest first after phase 1) keep
+the detail of what was built and tested in each phase.
+
+## Summary and hand-back (phase 6, 2026-11-30)
+
+### What was built
+
+taktx.io as a working, read-only terminal ("Phosphor Workstation"), on branch `phosphor-workstation`:
+
+- **Content** (`site/content/<lang>/`, NL and EN, identical trees): home, expertise (5), engineering,
+  products (Flow, Babbl, vroemmm, GOESB, Terra Formata), insights, about, CV with education, contact,
+  help, privacy. One source for pages, the terminal's file system, search, and the assistant's corpus.
+- **Pages:** pre-rendered per document and language, real URLs, metadata, canonical/alternate links,
+  sitemap, readable without JavaScript, print styles.
+- **Terminal:** parser, commands, pipes, completion, history, `help`/`man`, `less`, `view`, clicks and
+  typing on one code path, back/forward, type-anywhere.
+- **CRT renderer:** scanlines, glow, block cursor, afterglow, boot screen, power-on, `reboot`,
+  `display` settings, reduced motion; `mode 80x25` as a bare 80×25 terminal with ASCII-art images.
+- **Product images** in phosphor green, rendered at build time, with the colour view.
+- **TaktX Assistant** (Mistral adapter + labelled mock), grounded in the public corpus, streaming,
+  stop, sources, validated suggestions, guardrails, evaluation set.
+- **Hosting** for one Hetzner server (Caddy + assistant), manual deploy workflow, runbook.
+- **Extras on request:** games (`play shatter`, `play touchdown`, with sound), Guru Meditation and
+  intrusion easter eggs, honeypots, The Future Group logo (monochrome) on the About page.
+
+### Verification against brief §8 (items 1–11)
+
+Checked in a real browser (Chromium via Playwright) at desktop 1440×900, laptop 1280×720, narrow mobile
+360×740 and mobile with the keyboard open (simulated: 360×420 with the prompt focused), plus 200% zoom
+(640×400). Screenshots: `docs/briefs/screenshots/phase-6/` (and earlier phase folders).
+
+| # | Item | Result | Evidence |
+|---|---|---|---|
+| 1 | Only the output scrolls; prompt and navigation stay reachable, also with long content and zoom | Pass | Measured at all sizes above: page scroll 0, prompt in view; `a11y.spec` (200% zoom), `shell.spec`; screenshot `long-output-desktop.png` |
+| 2 | Original logo, green chevrons, TUI frames and labels | Pass (visual) | Screenshots of each phase; logo variants from the original PNG (ADR 0003) |
+| 3 | Fine horizontal scanlines, sharp text with subtle bloom, monospace and green everywhere | Pass (visual) | `phase-3/scanlines-2x.png`; one font family (IBM Plex Mono), glyph widths measured in text mode |
+| 4 | Cursor blinks without focus, no fade-in, correct caret position on typing, selecting, history, completion, Enter | Pass | `crt.spec` (cursor tests) |
+| 5 | Afterglow on screen change, scroll and typed/erased text; bounded; reduced motion | Pass | `crt.spec` (afterglow ≤ 3 layers, cleaned up; reduced motion) |
+| 6 | Power-on once per session, `reboot` off/on, no flicker | Pass | `crt.spec` (boot screen + power-on once per session, reboot) |
+| 7 | Commands, paths, completion, pipes, errors, browser navigation, clickable equivalents; no real server commands | Pass | `terminal.spec`, unit tests for parser, router, engine, commands; "no command can reach outside the catalogue" |
+| 8 | Product images in monochrome and original colour; product sites unchanged | Pass | `images.spec`; `/flow/` tests on the composed build |
+| 9 | Grounded AI with public knowledge and CV, streaming, stop, recovery on backend error | Partly | Everything verified with the labelled mock (`assistant.spec`, evaluation set for routing, retrieval, actions). **Not verified with the real model**: no Mistral key yet, and Mistral is blocked from the build environment. The CV knowledge is limited to what is published (see open points). |
+| 10 | WCAG AA, keyboard, screen reader, reduced motion, text zoom, reflow, focus, responsive, print | Pass, except a real screen reader | axe-core WCAG 2.2 A/AA: 0 violations on 10 pages with JS and effects on, 11 without JS, and in dynamic states (output, assistant answer, pager, viewer) (`a11y.spec`); contrast of all tokens incl. scanlines (`tokens.test`); reflow at 320 px; 200% zoom; keyboard path with visible focus; print to PDF. **Not done:** a session with an actual screen reader (NVDA/VoiceOver) and real phones, Firefox and Safari. |
+| 11 | SEO and deep links, no-JS fallback, NL/EN, redirects, privacy/security, tests, build | Pass | `shell.spec`, `nojs.spec`, `flow.spec`; redirects on Pages (404.html) and in Caddy (stack run); CSP, headers, honeypot; unit + e2e suites; `npm run build` with `/flow/` intact |
+
+Fixed during this verification: the CV page's output area was not reachable by keyboard (now a labelled,
+focusable region); product images printed as dark slabs (now inverted to dark lines on white);
+external link addresses are printed; on phones the prompt label now drops `visitor@taktx:` and shortens
+long paths so there is room to type; the axe checks run with CSP bypassed only for the checker, since the
+production CSP correctly blocks injected scripts.
+
+### Test totals
+
+- `npm run test:site`: 139 unit tests.
+- `npm run test:e2e`: 115 browser tests on desktop and mobile (site only, with the mock assistant).
+- `E2E_DIR=dist/pages`: 125 on the composed site with `/flow/`.
+- Against the Docker stack (Caddy with the production config and CSP, assistant container): 123 + the
+  accessibility suite, all passing.
+- Not run: the Angular karma tests (`src/` is unchanged).
+
+### Files and routes that changed
+
+- New: `site/content/`, `site/lib/`, `site/build/`, `site/web/`, `site/brand/`, `assistant/`, `deploy/`,
+  `tools/` (redirects, serve, caddy-config, local-stack, logo-variants), `tests/`, `docs/adr/`,
+  `docs/runbook-hosting.md`, `.github/workflows/deploy-hetzner.yml`, `playwright.config.mjs`, `CLAUDE.md`.
+- Replaced: the old `site/template.html`, `site/i18n/*.json` and `site/site.css` (content migrated).
+- Unchanged: `src/` (the Flow site), `.github/workflows/deploy.yml` (GitHub Pages).
+- Routes: Dutch at `/`, English at `/en/`, one directory URL per document (e.g. `/products/flow/`,
+  `/en/cv/education/`); `/about/`, `/contact/` and `/privacy/` are now company pages; `/flow/**`
+  unchanged; old URLs redirect as before (`tools/redirects.json`).
+
+### How to maintain it
+
+- **Content:** edit `site/content/nl/…` and `site/content/en/…` together (same paths). Internal links
+  are virtual paths (`[Flow](/products/flow/README.md)`); the build fails on broken links, unknown
+  front matter or differing trees. `npm run build:site` takes under a second; check with
+  `npm run serve -- dist/site 8080`. Product images: add `{ src, alt }` to a document's `images`.
+- **CV:** `site/content/<lang>/cv/README.md` (recent assignments) and `cv/education.md`. Only data Eric
+  approved; never birth date, home town, phone or private e-mail; defence work in one general line;
+  client work generic (no internal system names or client figures). The source CVs never go into the
+  repository. The build test fails if known private data appears in the output.
+- **Assistant:** knows exactly what the build publishes (`assets/corpus.<lang>.json`), so content changes
+  reach it on the next deploy. Configuration and limits: `/opt/taktx/.env` on the server
+  (`deploy/.env.example`); model choice and guardrails: ADR 0007; evaluation: `npm run eval:assistant`.
+- **Hosting:** `docs/runbook-hosting.md` (setup, deploy, verify, DNS cutover, rollback, logs, backups,
+  certificates, updates).
+- **Project rules** for future work: `CLAUDE.md`.
 
 ## Phase 1 — content and shell
 
@@ -406,20 +492,27 @@ Status: **done, waiting for review.**
 
 ## Open points for Eric
 
-**Added in phase 5:**
-- Confirm the Mistral model (`mistral-small-latest`) and price on mistral.ai, create a separate API key,
-  set a spending limit in the Mistral console, and confirm the defaults: monthly ceiling 5, 4 questions
-  per minute / 40 per day per visitor, 1,000 per day site-wide. Optionally request zero data retention.
-- Order the server (CX23, or CX33/CPX22 if unavailable; Falkenstein or Nuremberg), follow the runbook,
-  add the four deploy secrets and the protected `production` environment in GitHub.
-- DNS: a temporary hostname for verification, then the cutover date; afterwards retire GitHub Pages.
-- Review the privacy statement (`/privacy/`), especially the Mistral retention wording.
-- Global game high scores: wanted? (see the summary in the conversation).
-
-
-1. LinkedIn archive export for the Insights import.
-2. Mistral model and spending limits (proposal comes with phase 5).
-3. DNS cutover date.
-4. Status and links of the other products (Flow realised, GOESB realised, Babbl prototype with waitlist,
-   Terra Formata by invitation).
-5. Factual review of the new expertise and engineering texts.
+1. **CV source files again.** The two CVs (2026 and 2019) are needed once more to finish the CV pages:
+   the earlier assignments with periods, roles and one general line each (defence work generic), the
+   descriptions of the recent assignments (generic, no internal system names or figures), and the course
+   list (assistant background only). They will not be committed. Published now: recent assignments
+   (client, period, role), education and certifications, and the names of earlier clients.
+2. **Mistral:** confirm model (`mistral-small-latest`) and price on mistral.ai; a separate API key; a
+   spending limit in the Mistral console; confirm the defaults (monthly ceiling 5; 4 questions per
+   minute and 40 per day per visitor; 1,000 per day site-wide); optionally request zero data retention.
+   Then run `npm run eval:assistant` against the real model.
+3. **Server:** order it (CX23, or CX33/CPX22 if unavailable; Falkenstein or Nuremberg), follow the
+   runbook, add the four deploy secrets and a protected `production` environment in GitHub.
+4. **DNS cutover date**; verify on a temporary hostname first; retire GitHub Pages afterwards.
+5. **Insights:** the LinkedIn archive export (and approval of which Medium and LinkedIn articles to
+   publish) for the Insights import. Medium could not be fetched from the build environment.
+6. **Product status and links:** Flow realised, GOESB realised (goesb.com), Babbl prototype with
+   waitlist (babbl.family), vroemmm in App Store review (vroemmm.com), Terra Formata by invitation (no
+   link). The product websites could not be checked from the build environment.
+7. **Factual review** of the new texts: the expertise documents, engineering, the products' "problem"
+   paragraphs, about, privacy (especially Mistral's retention wording).
+8. **Decided, for the record:** no vector logo exists (PNG variants stay); The Future Group logo may
+   be used (shown monochrome on About); the contact page shows "Nederland" only, no town.
+9. **Game high scores:** local per browser now; a global leaderboard only if wanted (needs plausibility
+   checks, name filtering and a privacy line).
+10. **Accessibility:** a check with a real screen reader and on real phones, Firefox and Safari.

@@ -121,7 +121,6 @@ export function renderPage(site, doc) {
     { hreflang: 'x-default', href: vpathToUrl(doc.path, DEFAULT_LANG) },
   ];
   const { cwd, cmd } = commandFor(doc.path);
-  const prompt = `visitor@taktx:${tildePath(cwd)}$`;
   const langSwitch = `<nav class="lang" aria-label="${e(strings.langAria)}">${LANGS.map((l) => l === lang
     ? `<a href="${url}" aria-current="true" lang="${l}">${l.toUpperCase()}</a>`
     : `<a href="${vpathToUrl(doc.path, l)}" lang="${l}" hreflang="${l}" data-lang-switch>${l.toUpperCase()}</a>`).join('<span aria-hidden="true">/</span>')}</nav>`;
@@ -151,7 +150,7 @@ ${sidebar(site, doc.path)}
 <main class="terminal" id="content" tabindex="-1">
 <div class="terminal-bar"><span class="panel-title">${e(strings.terminal)} <span class="cwd">${e(tildePath(cwd))}</span></span><span class="hint">${e(strings.hint)}</span></div>
 <div class="screen">
-<div class="output" id="output">
+<div class="output" id="output" tabindex="0" role="region" aria-label="${e(strings.outputAria)}">
 <p class="executed"><span class="prompt-user">visitor@taktx</span> <span class="prompt">${e(tildePath(cwd))}$</span> <span class="cmd">${e(cmd)}</span></p>
 <article class="page" lang="${lang}">
 <p class="kicker">// ${e(displayName(doc.path) === 'help' ? 'help' : doc.path)}</p>
@@ -161,7 +160,7 @@ ${article}${dirListing}${externalLinks(doc, strings)}
 </div>
 <div class="input-area">
 <form class="shellprompt" id="cmd-form" action="${vpathToUrl('help.md', lang)}" method="get">
-<label for="cmd" id="prompt-label">${e(prompt)}</label>
+<label for="cmd" id="prompt-label"><span class="pl-user">visitor@taktx:</span><span class="pl-path"><span dir="ltr">${e(tildePath(cwd))}$</span></span></label>
 <div class="prompt-field"><input id="cmd" name="q" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="${e(strings.inputAria)}" aria-describedby="status"></div>
 <button class="run" type="submit" aria-label="${e(strings.enterAria)}">${e(strings.enter)}</button>
 </form>

@@ -185,7 +185,14 @@ html.js .screen { overflow: hidden; }
 html.js .screen { display: flex; flex-direction: column; }
 html.js .output { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #3B6047 transparent; }
 html.js .output::-webkit-scrollbar { width: 7px; }
+.output:focus { outline: none; }
+.output:focus-visible { outline: 1px solid var(--frame); outline-offset: -1px; }
 html.js .output::-webkit-scrollbar-thumb { background: #3B6047; border-radius: 3px; }
+
+/* ---------- partner logo (The Future Group, monochrome) ---------- */
+.partner-logo { display: inline-block; margin: 4px 0 14px; opacity: .9; }
+.partner-logo:hover { opacity: 1; text-decoration: none; }
+.partner-logo img { display: block; width: 80px; height: auto; }
 
 /* ---------- TaktX Assistant transcript ---------- */
 .ai { margin: 4px 0 0; }
@@ -254,7 +261,9 @@ body.notfound .page { max-width: 640px; }
   .input-area { margin: 0 5px; padding: 16px 10px 8px; }
   .input-area::before { left: 7px; }
   .shellprompt { gap: 6px; }
-  .shellprompt label { font-size: 13px; }
+  .shellprompt label { font-size: 13px; display: flex; min-width: 0; max-width: 40%; }
+  .shellprompt .pl-user { display: none; }
+  .shellprompt .pl-path { overflow: hidden; white-space: nowrap; direction: rtl; text-overflow: ellipsis; }
   .shellprompt input { font-size: 16px; padding: 8px 2px; }
   .prompt-hint { font-size: 11px; }
   .prompt-hint .keyhint { display: none; }
@@ -297,6 +306,17 @@ body.notfound .page { max-width: 640px; }
   .page h1 .hl, .kicker, .page a, .command-tile code, .file .name, .route strong, .table td:first-child { color: var(--print-green) !important; }
   .page blockquote, .action { background: #fff !important; color: var(--print-green) !important; }
   .table th, .table td, .file, .directory, .routes, .status-list, .page .status-list > li { border-color: #BCCCBF !important; }
+  /* Product images: the phosphor rendering, inverted to dark lines on white (no extra download). */
+  .doc-image img.phosphor { filter: invert(1) hue-rotate(180deg) !important; border-color: #BCCCBF !important; max-height: 60mm !important; }
+  .doc-image, .table-wrap, .command-tile, .file, .route, blockquote { break-inside: avoid; }
+  .doc-image figcaption, .doc-image figcaption code, .file .type, .table th, .status, .page .kicker, .project-meta { color: #3E5546 !important; }
+  .status, .status-realised { border-color: #3E5546 !important; }
+  .page h2, .page h3 { break-after: avoid; }
+  /* External links: print the address after the text. */
+  .page a[href^="http"]::after { content: " (" attr(href) ")"; font-size: .85em; color: #3E5546; word-break: break-all; }
+  .page .phosphor-link::after, .page figcaption a::after, .plain-actions a::after { content: none !important; }
+  .ai-stop, .games-hint, .game, .tty, .crt-boot { display: none !important; }
+  .partner-logo img { content: url(/assets/brand/the-future-group-mono-print.png); }
 }
 
 /* ---------- terminal output (phase 2) ---------- */

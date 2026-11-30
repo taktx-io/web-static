@@ -4,14 +4,14 @@ label: CV
 description: Het professionele CV van Eric Hendriks, oprichter van TaktX.
 order: 60
 nav: true
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # CV
 
 Eric Hendriks, oprichter van TaktX. Softwarearchitect en engineer met een achtergrond in Java- en backendengineering, BPMN en procesorkestratie, event-driven architectuur en DevOps; tegenwoordig met de nadruk op agentic AI, AI-native development en productengineering.
 
-> Het uitgebreide CV, met eerdere opdrachten, opleiding en certificeringen, volgt binnenkort.
+Zie ook [opleiding en certificeringen](/cv/education.md). De eerdere opdrachten, met periodes en rollen, worden nog toegevoegd.
 
 ## Recente opdrachten
 

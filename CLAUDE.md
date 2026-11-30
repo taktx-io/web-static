@@ -16,7 +16,7 @@ npm run build:site     # company site only → dist/site (fast, < 1 s)
 npm run build          # site + Angular /flow + compose → dist/pages (what gets deployed)
 npm run serve -- dist/site 8080   # local preview that behaves like GitHub Pages (404.html, dir index)
 npm run test:site      # unit tests (node:test): routes, VFS, build output, tokens contrast
-npm run test:e2e       # builds dist/site, Playwright end-to-end tests
+npm run test:e2e       # builds dist/site, Playwright end-to-end tests (incl. axe-core accessibility, print)
 E2E_DIR=dist/pages npx playwright test   # e2e against the full composed site, incl. /flow/
 npm test               # the Angular unit tests (karma), unchanged
 npm run assistant:dev  # assistant service on :8787 with the labelled MOCK provider (needs dist/site)
@@ -66,7 +66,8 @@ The e2e run starts the assistant with the MOCK provider next to the static serve
 - Internal links are written as virtual paths: `[Flow](/products/flow/README.md)`. The build turns them
   into URLs per language and fails on broken links, unknown front-matter fields, or trees that differ
   between languages.
-- Fenced blocks `commands`, `routes`, `status` render clickable terminal rows (see `build/markdown.mjs`).
+- Fenced blocks `commands`, `routes`, `status` render clickable terminal rows; `partner` renders an
+  allowlisted partner logo (monochrome). Raw HTML in content is refused by the build (see `build/markdown.mjs`).
 - Never invent facts about Eric, clients, products or dates. Missing facts go on the open-points list in
   `docs/briefs/phosphor-workstation-report.md`.
 - The site speaks as TaktX, not in the first person. No age or years of experience on the home page,
