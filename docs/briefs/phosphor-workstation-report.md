@@ -85,6 +85,8 @@ Brief: `docs/briefs/phosphor-workstation-followup.md`.
 
 **Update — podium, step 1 (2026-11-30, on the advisory agent's recommendation):** a question, typed or spoken, now gets the top of the output pane and its answer the space below. The transcript above stays (scrollback, copy, search). On a small screen a long answer is followed down. Open for Eric: the decluttering steps 2–5 (one prompt row, one-line nav, no Shortcuts box, simpler frame). They partly reverse choices in the original brief.
 
+**Update — barge-in (2026-11-30):** talking over a spoken answer interrupts it, and your words become the next question. This was verified with real voices in a browser; whether it copes with echo through real speakers still needs checking on your devices. `mistral-small` stays the model for spoken answers: the smaller models were barely faster and drop the source references. Details: `docs/briefs/voxtral-conversational-ai.md` §11.
+
 **Eric to decide (voice):**
 1. Where the speech services run. The CX23's capacity for Parakeet is unmeasured. Options: measure it there, use a larger server, or use a separate speech server.
 2. Whether spoken answers are wanted, and at which pace.

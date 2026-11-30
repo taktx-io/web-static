@@ -122,6 +122,7 @@ export function createEndpointer({ silenceMs = 800, pauseMs = 300, minSpeechMs =
   let t = 0; let floor = null; let loud = 0; let quiet = 0; let started = null; let paused = false;
   return {
     get speaking() { return started !== null && quiet === 0; },
+    get floor() { return floor; },
     get startedAt() { return started; },
     feed(rms, ms) {
       t += ms;

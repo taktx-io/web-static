@@ -4,7 +4,7 @@
 // (detected here, on the microphone level); the turn is transcribed and asked as a question
 // (`ask …`, shown in the transcript like a typed one, never run as a command); the answer is spoken
 // while it streams; then the microphone listens again. A long silence pauses the conversation; Esc,
-// stop or `voice off` ends it. Nothing is recorded while the assistant thinks or speaks.
+// stop or `voice off` ends it. Talking over the answer interrupts it (barge-in, below).
 // Audio goes to this site's own endpoint (/api/assistant/voice/), never to a third party from the
 // browser; no keys or service addresses are in this bundle.
 
@@ -125,10 +125,12 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
 
   // Every block of microphone audio: kept only while a turn is being heard.
   function hear(block, rate) {
+    if (m.state === 'speaking') { overhear(block, rate); return; }
     if (m.state !== 'listening' || !turn) return;
     const copy = new Float32Array(block);
     let sum = 0; for (const v of copy) sum += v * v;
     const rms = Math.sqrt(sum / copy.length);
+    lastFloor = turn.endpointer.floor ?? lastFloor;
     turn.chunks.push(copy);
     turn.rate = rate;
     const ev = turn.endpointer.feed(rms, (copy.length / rate) * 1000);
@@ -150,6 +152,40 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
         t.partialBusy = false;
         if (r.ok && r.text && turn === t && m.state === 'listening' && seq > t.shownSeq) { t.shownSeq = seq; showLive(r.text); }
       });
+    }
+  }
+
+  // ----- barge-in: talking over the answer interrupts it -----
+  // While the answer is spoken the microphone still listens (echo cancellation is on). Speech well
+  // above the background first lowers the voice; if it goes on for ~0.45 s the answer stops and the
+  // visitor's turn begins, with what they already said. An echo of the voice fades once it is lowered,
+  // and the voice comes back up. To be checked on real devices (speakers, laptops, phones).
+  let lastFloor = 0.004;
+  let barge = null; // { loudMs, quietMs, chunks, ducked }
+  const BARGE = { level: 0.05, factor: 6, duckMs: 120, interruptMs: 450, prerollS: 0.8, ...(timing.barge ?? {}) };
+  function overhear(block, rate) {
+    if (timing.bargeIn === false || !playing?.audible) { barge = null; return; }
+    const copy = new Float32Array(block);
+    let sum = 0; for (const v of copy) sum += v * v;
+    const rms = Math.sqrt(sum / copy.length);
+    const ms = (copy.length / rate) * 1000;
+    barge ??= { loudMs: 0, quietMs: 0, chunks: [], ducked: false };
+    barge.chunks.push(copy);
+    if (barge.chunks.length > Math.ceil((BARGE.prerollS * rate) / copy.length)) barge.chunks.shift();
+    if (rms > Math.max(BARGE.level, lastFloor * BARGE.factor)) { barge.loudMs += ms; barge.quietMs = 0; }
+    else { barge.quietMs += ms; if (barge.quietMs > 250) barge.loudMs = 0; }
+    if (barge.loudMs >= BARGE.duckMs && !barge.ducked) { barge.ducked = true; playing.duck(true); }
+    if (barge.ducked && barge.loudMs === 0) { barge.ducked = false; playing.duck(false); }
+    if (barge.loudMs >= BARGE.interruptMs) {
+      const heard = barge.chunks; barge = null;
+      stopAudio(); // speaking → listening: a new turn begins
+      if (m.state === 'listening' && turn) {
+        for (const c of heard) {
+          let q = 0; for (const v of c) q += v * v;
+          turn.chunks.push(c); turn.rate = rate;
+          turn.endpointer.feed(Math.sqrt(q / c.length), (c.length / rate) * 1000);
+        }
+      }
     }
   }
 
@@ -239,7 +275,8 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
   function createSpeech() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     const ctx = new Ctx(); // made right after the visitor's Enter: allowed to play
-    const analyser = ctx.createAnalyser(); analyser.fftSize = 512; analyser.connect(ctx.destination);
+    const analyser = ctx.createAnalyser(); analyser.fftSize = 512;
+    const gain = ctx.createGain(); analyser.connect(gain); gain.connect(ctx.destination); // ducked when the visitor talks
     const sources = []; const segments = new Map(); const order = [];
     let cursor = 0; let stopped = false; let serverDone = false; let started = false; let fallback = null;
     let resolveDone; const finished = new Promise((r) => { resolveDone = r; });
@@ -266,6 +303,9 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
     const session = {
       speak: true,
       get active() { return !stopped; },
+      get audible() { return started && !stopped; },
+      /** Lower the voice while the visitor may be talking over it (barge-in), or restore it. */
+      duck(on) { if (!stopped) gain.gain.setTargetAtTime(on ? 0.2 : 1, ctx.currentTime, 0.04); },
       finished,
       stop: end,
       /** Characters of the answer to show now. */

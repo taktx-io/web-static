@@ -106,3 +106,10 @@ detects the end of a turn from the microphone level (0.8 s pause), the transcrip
 the answer is spoken, then it listens again until 8 s of silence, Esc or `voice off`. Nothing is
 recorded while the assistant answers. Privacy text updated in both languages. Measurements:
 `docs/briefs/voxtral-conversational-ai.md` §9.
+
+## Update 2026-11-30 — live text, barge-in
+
+Live transcription while speaking (HTTP partials with their own limits, an early final at the first
+pause, a backup request when slow) and barge-in (talking over the answer lowers and then stops it).
+The microphone now listens during the answer, locally; privacy text updated in both languages.
+`conversation_history` for TTS is not used: it would send the visitor's recorded voice to the TTS.

@@ -241,3 +241,29 @@ Live text appears from about a second after the visitor starts talking. Cost: pa
 double the transcription minutes (~$0.004 per minute, so still well under a cent per question).
 The real WebSocket API (level 3 proper) would remove the per-second requests; it needs testing from
 a laptop or the server first.
+
+## 11. Faster model? Barge-in (2026-11-30)
+
+**Model for spoken answers** (6 questions each, through `/ask` with `speak: true`, real voices):
+
+| model | first text | first audio | text complete |
+|---|---|---|---|
+| mistral-small-latest (current) | 678 ms | 1484 ms | 956 ms |
+| ministral-14b-latest | 556 ms | 1273 ms | 1000 ms |
+| ministral-8b-latest | 457 ms | 1349 ms | 755 ms |
+
+The smaller models gain 0.1–0.2 s of first audio but drop the source references and use Markdown
+bold; kept `mistral-small`. Most of the remaining wait is the first TTS chunk, not the model.
+
+**Conversation history for delivery** (`conversation_history` in the speech request): its user turns
+are the visitor's *recorded audio*, so using it would send their voice to the TTS as well, only to
+shape intonation. Not used.
+
+**Barge-in** (`site/web/ui/voice.mjs`, `overhear`): while the answer is spoken the microphone keeps
+listening in the browser (echo cancellation on). Sound well above the background (RMS > 0.05 and
+6× the noise floor) for 120 ms lowers the voice to 20%; for 450 ms it stops the answer (the whole
+text is shown) and starts the visitor's turn with the last 0.8 s already heard. An echo of the voice
+fades once it is lowered and the voice comes back up. Verified with real voices in Chromium (a second
+spoken question over a real spoken answer interrupts it and is asked); **echo through real speakers
+needs a check on real devices** (laptop speakers, phone, headphones). Privacy text updated: that
+sound stays in the browser and is only sent when the visitor does interrupt.
