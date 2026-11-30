@@ -366,6 +366,27 @@ export async function initTerminal({ crt = null } = {}) {
     if (result.error) say((result.lines?.[0] ?? []).map((s) => s.t).join(''), 'error'); else resetStatus();
   }
 
+  // Type anywhere: printable keys (and Backspace) go to the prompt wherever focus is, so nobody has
+  // to click the input first. Left alone: other text fields, Tab and keyboard shortcuts, Enter/Space
+  // on a focused link or button, and the keys of the pager, the image viewer and the Guru screen.
+  document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (t === input || t.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"], dialog, .guru')) return;
+    if (pager || document.querySelector('dialog[open], .guru, .crt-boot')) return;
+    const printable = e.key.length === 1;
+    if (!printable && e.key !== 'Backspace') return;
+    if (e.key === ' ' && t.closest?.('a, button, summary, [role="button"]')) return;
+    e.preventDefault();
+    input.focus({ preventScroll: true });
+    const end = input.selectionEnd ?? input.value.length;
+    const start = input.selectionStart ?? end;
+    if (printable) input.setRangeText(e.key, start, end, 'end');
+    else if (start !== end) input.setRangeText('', start, end, 'end');
+    else if (start > 0) input.setRangeText('', start - 1, start, 'end');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
   // Typed commands
   form.addEventListener('submit', (e) => {
     e.preventDefault();

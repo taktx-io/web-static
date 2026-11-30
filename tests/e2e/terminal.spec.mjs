@@ -172,3 +172,20 @@ test('Dutch site answers in Dutch', async ({ page }) => {
   await type(page, 'git status');
   await expect(lastBlock(page)).toContainText('opdracht niet gevonden');
 });
+
+test('typing works without clicking the prompt first', async ({ page }) => {
+  await page.goto('/en/about/');
+  await page.locator('h1').first().click();            // focus somewhere in the document
+  await page.keyboard.type('ls products');
+  await expect(page.locator('#cmd')).toBeFocused();
+  await expect(page.locator('#cmd')).toHaveValue('ls products');
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('#cmd')).toHaveValue('ls product');
+  await page.keyboard.type('s');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.term-block').last()).toContainText('flow/');
+  // Enter on a focused link still follows the link.
+  await page.locator('.side-main a[data-vpath="contact.md"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/en/contact/');
+});
