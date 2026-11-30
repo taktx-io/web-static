@@ -34,6 +34,30 @@ export function createTty({ input, output, promptLabel, lang }) {
   const row = () => parseFloat(getComputedStyle(root).lineHeight) || 20;
   const paging = () => output.classList.contains('paging');
 
+  // Every character must be exactly one cell. IBM Plex Mono covers what the site prints, but a
+  // character it lacks comes from a fallback font whose width differs per system (or is an emoji);
+  // such characters are put in a fixed one-cell box. Widths are measured once per character.
+  const measure = document.createElement('canvas').getContext('2d');
+  const widths = new Map();
+  const fits = (ch) => {
+    if (ch < '\u0100') return true;
+    if (!widths.has(ch)) {
+      measure.font = `400 100px ${getComputedStyle(root).fontFamily}`;
+      widths.set(ch, Math.abs(measure.measureText(ch).width - measure.measureText('0').width) < 0.5);
+    }
+    return widths.get(ch);
+  };
+  function fill(span, text) {
+    let run = '';
+    for (const ch of text) {
+      if (fits(ch)) { run += ch; continue; }
+      if (run) { span.append(run); run = ''; }
+      const cell = document.createElement('span'); cell.className = 'tty-cell'; cell.textContent = ch;
+      span.append(cell);
+    }
+    if (run) span.append(run);
+  }
+
   function draw(target, lines) {
     const frag = document.createDocumentFragment();
     for (const l of lines) {
@@ -41,7 +65,7 @@ export function createTty({ input, output, promptLabel, lang }) {
       div.className = 'tty-line';
       for (const s of l) {
         const span = document.createElement('span');
-        span.textContent = s.t;
+        fill(span, s.t);
         if (s.c) span.className = `tc-${s.c}`;
         if (s.ref) { span.dataset.ref = String(refs.length); refs.push(s.ref); span.classList.add('tty-ref'); }
         div.append(span);

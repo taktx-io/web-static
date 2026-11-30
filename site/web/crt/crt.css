@@ -113,6 +113,7 @@ html.js.textmode .skip { display: none; }
 .tty-line { white-space: pre; height: 1.25em; overflow: hidden; }
 .tty-bar { flex: none; height: 1.25em; white-space: pre; overflow: hidden; background: var(--reading); color: var(--void); }
 .tty-ref { cursor: pointer; }
+.tty-cell { display: inline-block; width: 1ch; overflow: hidden; text-align: center; vertical-align: top; }
 .tty-ref:hover { text-decoration: underline; text-underline-offset: .2em; }
 .tc-link, .tc-dir, .tc-prompt, .tc-hit { color: var(--phosphor); }
 .tc-dir, .tc-prompt, .tc-h1 { font-weight: 600; }
