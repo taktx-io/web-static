@@ -1,5 +1,5 @@
 // Boot screen + power-on (once per session) and the virtual reboot cycle, all purely visual.
-// Content is in the page from the start. The boot screen covers it for about 4 s and any key, click
+// Content is in the page from the start. The boot screen covers it for about 20 s and any key, click
 // or tap skips it; the power-on never blocks anything.
 
 import { bootScreen } from './boot.mjs';
@@ -40,13 +40,13 @@ function thunk() {
 /**
  * The tube comes on (the dot is the power-off): a degauss thunk, a bright line in the middle that
  * opens up into the picture — too bright and soft at first — a brief degauss wobble, then the
- * warm-up: dim, brightening over about 1.5 s. Applied to the BIOS screen (`el`), on black.
+ * warm-up: dim, brightening over about 4 s. Applied to the BIOS screen (`el`), on black.
  * Resolves when the picture is open, so the BIOS text can start; the warm-up goes on.
  */
 export function tubeOn(el) {
   if (typeof el.animate !== 'function') return Promise.resolve();
   thunk();
-  // Times as fractions of 1.1 s; each step has its own easing (an effect-wide easing would warp them).
+  // Times as fractions of 2.4 s; each step has its own easing (an effect-wide easing would warp them).
   const open = el.animate([
     { transform: 'scale(.86, .003)', filter: 'brightness(4) blur(1px)', opacity: 0, easing: 'ease-out' },
     { transform: 'scale(1, .004)', filter: 'brightness(4) blur(1px)', opacity: 1, offset: .08, easing: 'linear' },
@@ -54,7 +54,7 @@ export function tubeOn(el) {
     { transform: 'scale(1, 1.02)', filter: 'brightness(1.6) blur(.7px)', opacity: 1, offset: .6, easing: 'ease-in-out' },
     { transform: 'scale(1, .994)', filter: 'brightness(.9) blur(.5px)', opacity: 1, offset: .76, easing: 'ease-out' },
     { transform: 'scale(1, 1)', filter: 'brightness(.55) blur(.5px)', opacity: 1 },
-  ], { duration: 1100, easing: 'linear' });
+  ], { duration: 2400, easing: 'linear' });
   // The beam itself: a bright line with a glow while the picture is still a line, fading as it opens.
   const beam = document.createElement('div');
   beam.className = 'crt-beam'; beam.setAttribute('aria-hidden', 'true');
@@ -65,7 +65,7 @@ export function tubeOn(el) {
     { opacity: .95, transform: 'scaleX(1)', offset: .28 },
     { opacity: 0, transform: 'scaleX(1) scaleY(6)', offset: .45 },
     { opacity: 0 },
-  ], { duration: 1100, easing: 'linear' }).finished.catch(() => {}).finally(() => beam.remove());
+  ], { duration: 2400, easing: 'linear' }).finished.catch(() => {}).finally(() => beam.remove());
   open.finished.catch(() => {}).then(() => {
     el.animate([
       { transform: 'translateX(0) skewX(0)' },
@@ -73,11 +73,11 @@ export function tubeOn(el) {
       { transform: 'translateX(-1.5px) skewX(-.35deg)', offset: .5 },
       { transform: 'translateX(.8px) skewX(.15deg)', offset: .75 },
       { transform: 'translateX(0) skewX(0)' },
-    ], { duration: 380, easing: 'ease-out' });
+    ], { duration: 600, easing: 'ease-out' });
     // warm-up: the tube brightens to its normal level
-    el.animate([{ filter: 'brightness(.55) blur(.5px)' }, { filter: 'brightness(1) blur(0)' }], { duration: 1500, easing: 'ease-out', fill: 'forwards' });
+    el.animate([{ filter: 'brightness(.55) blur(.5px)' }, { filter: 'brightness(1) blur(0)' }], { duration: 4000, easing: 'ease-out', fill: 'forwards' });
   });
-  return new Promise((r) => setTimeout(r, 750));
+  return new Promise((r) => setTimeout(r, 1700));
 }
 
 /**
@@ -93,7 +93,7 @@ export function modeSwitch(frame) {
     { opacity: 1, filter: 'brightness(1.3)', offset: .5 },
     { opacity: .78, filter: 'brightness(1.15)', offset: .62 },
     { opacity: 1, filter: 'brightness(1)' },
-  ], { duration: 420, easing: 'linear' }).finished.catch(() => {}).finally(() => frame.classList.remove('powering'));
+  ], { duration: 800, easing: 'linear' }).finished.catch(() => {}).finally(() => frame.classList.remove('powering'));
 }
 
 /** The BIOS screen on a tube that comes on, on black; then the switch to the system. */
@@ -128,20 +128,20 @@ export async function reboot(frame, settings, reset) {
   const dot = document.createElement('div'); dot.className = 'crt-dot'; dot.setAttribute('aria-hidden', 'true');
   document.body.append(off, dot);
   const ease = 'cubic-bezier(.5,0,.75,0)';
-  // 1. collapse vertically to a bright line (0.32 s)
+  // 1. collapse vertically to a bright line (0.6 s)
   await frame.animate([
     { transform: 'scale(1, 1)', filter: 'brightness(1)' },
     { transform: 'scale(1, .004)', filter: 'brightness(2.2)' },
-  ], { duration: 320, easing: ease, fill: 'forwards' }).finished;
+  ], { duration: 600, easing: ease, fill: 'forwards' }).finished;
   off.style.opacity = '1';
-  // 2. the line shrinks to a dot (0.2 s), 3. the dot glows and fades (0.3 s)
+  // 2. the line shrinks to a dot (0.4 s), 3. the dot glows and fades (1.1 s)
   const shrink = frame.animate([
     { transform: 'scale(1, .004)', opacity: 1 },
     { transform: 'scale(0, .004)', opacity: 0 },
-  ], { duration: 200, easing: ease, fill: 'forwards' });
-  dot.animate([{ opacity: 0 }, { opacity: 1, offset: .35 }, { opacity: 0 }], { duration: 500, fill: 'forwards' });
+  ], { duration: 380, easing: ease, fill: 'forwards' });
+  dot.animate([{ opacity: 0 }, { opacity: 1, offset: .25 }, { opacity: 0 }], { duration: 1100, fill: 'forwards' });
   await shrink.finished;
-  await new Promise((r) => setTimeout(r, 300));
+  await new Promise((r) => setTimeout(r, 900));
   // 4. black, reset the session underneath
   await reset();
   await new Promise((r) => setTimeout(r, 120));

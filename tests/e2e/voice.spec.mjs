@@ -146,6 +146,7 @@ test.describe('with a speech service (stubbed)', () => {
     const context = await browser.newContext({ permissions: [] });
     const page = await context.newPage();
     await stub(page);
+    await page.addInitScript(() => { sessionStorage.setItem('taktx.powered', '1'); }); // no boot screen: this test is about the microphone
     await page.addInitScript(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied', 'NotAllowedError')); });
     await page.goto('/en/');
     await page.locator('.mic').click();

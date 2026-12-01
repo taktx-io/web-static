@@ -54,7 +54,7 @@ html.crt-cursor .shellprompt input { caret-color: transparent; }
 
 /* ---------- boot screen (first visit of a session, and reboot) ----------
    html.boot is set by a tiny inline script before first paint, so the page does not flash before the
-   boot screen; it is removed when the boot screen mounts, or after 7 s whatever happens. */
+   boot screen; it is removed when the boot screen mounts, or after 26 s whatever happens. */
 html.boot body::after { content: ""; position: fixed; inset: 0; z-index: 95; background: var(--void); }
 .crt-boot {
   position: fixed; inset: 0; z-index: 96; background: var(--void); cursor: pointer;

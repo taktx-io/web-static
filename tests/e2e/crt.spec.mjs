@@ -90,12 +90,13 @@ test('scrolling leaves at most three trail layers, cleaned up afterwards', async
 });
 
 test('boot screen and power-on run once per session', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.evaluate(() => sessionStorage.removeItem('taktx.powered'));
   await page.reload();
   await expect(page.locator('.crt-boot')).toBeVisible();
   await expect(page.locator('.crt-boot')).toHaveAttribute('aria-hidden', 'true');
-  await expect(page.locator('.boot-text')).toContainText('Memory test', { timeout: 3000 });
-  await expect(page.locator('.crt-boot')).toHaveCount(0, { timeout: 7000 });
+  await expect(page.locator('.boot-text')).toContainText('Memory test', { timeout: 6000 });
+  await expect(page.locator('.crt-boot')).toHaveCount(0, { timeout: 30000 });
   await expect(page.locator('.frame.powering')).toBeAttached();
   await page.waitForTimeout(900);
   await page.reload();
@@ -103,7 +104,8 @@ test('boot screen and power-on run once per session', async ({ page }) => {
   await expect(page.locator('.frame.powering')).toHaveCount(0);
 });
 
-test('reboot: screen off, boot screen, power-on, back home with a fresh session, in about 4 s', async ({ page }) => {
+test('reboot: screen off, boot screen, power-on, back home with a fresh session, in about 24 s', async ({ page }) => {
+  test.setTimeout(60_000);
   await type(page, 'cd products');
   await expect(page).toHaveURL('/en/products/');
   const t0 = Date.now();
@@ -112,12 +114,12 @@ test('reboot: screen off, boot screen, power-on, back home with a fresh session,
   await expect(page).toHaveURL('/en/', { timeout: 4000 });
   await expect(page.locator('.crt-boot')).toBeAttached({ timeout: 4000 });
   await expect(page.locator('.crt-dot')).toHaveCount(0);
-  await expect(page.locator('.crt-boot')).toHaveCount(0, { timeout: 7000 });
+  await expect(page.locator('.crt-boot')).toHaveCount(0, { timeout: 30000 });
   await expect(page.locator('.crt-off')).toHaveCount(0); // the black behind the BIOS screen is gone too
   await expect(page.locator('.frame.powering')).toHaveCount(0, { timeout: 4000 });
   const took = Date.now() - t0;
-  expect(took).toBeGreaterThan(3500);
-  expect(took).toBeLessThan(8000);
+  expect(took).toBeGreaterThan(15000);
+  expect(took).toBeLessThan(32000);
   await expect(page.locator('#prompt-label')).toHaveText('visitor@taktx:~$');
   await expect(page.locator('.output h1')).toContainText('Same curiosity');
   await type(page, 'history');

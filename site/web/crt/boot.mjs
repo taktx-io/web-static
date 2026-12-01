@@ -1,4 +1,4 @@
-// BIOS-style boot screen (about 4 s): shown before the power-on on the first visit of a session and
+// BIOS-style boot screen and a DOS-style start (about 17 s, part of the experience): shown before the power-on on the first visit of a session and
 // on `reboot`. Purely visual and skippable: any key, click or tap ends it at once. Without JavaScript,
 // with reduced motion or with the effects off it never runs (the page is in the DOM underneath all
 // along, and the overlay is aria-hidden). The text is a pastiche: no real BIOS vendor is imitated.
@@ -18,23 +18,37 @@ const dots = (label, value, width = 34) => `${label} ${'.'.repeat(Math.max(3, wi
 
 /** The screen, as steps: [delay before, text] or a memory count. */
 const SCRIPT = [
-  ['spin', 4.2],
-  [300, 'TaktX Phosphor BIOS v1.0'],
-  [110, 'Read-only workstation, 80x25 text, P1 green phosphor'],
-  [240, ''],
+  ['spin', 16],
+  [600, 'TaktX Phosphor BIOS v1.0'],
+  [220, 'Read-only workstation, 80x25 text, P1 green phosphor'],
+  [500, ''],
   ['memory', 640],
   ['beep'],
-  [200, ''],
-  [190, dots('Keyboard', 'OK')],
-  [190, dots('Pointing device', 'OK')],
-  ['rattle', 0.35],
-  [220, dots('Fixed disk 0', 'site content, read-only')],
-  [190, dots('Fixed disk 1', 'none')],
-  [190, dots('Display adapter', 'phosphor mono')],
-  [320, ''],
-  [220, 'Booting from fixed disk 0 ...'],
+  [450, ''],
+  [380, dots('Keyboard', 'OK')],
+  [380, dots('Pointing device', 'OK')],
+  ['rattle', 0.6],
+  [520, dots('Fixed disk 0', 'site content, read-only')],
+  [380, dots('Fixed disk 1', 'none')],
+  [380, dots('Display adapter', 'phosphor mono')],
+  [650, ''],
+  [450, 'Booting from fixed disk 0 ...'],
+  ['rattle', 1.6],
+  [1900, ''],
+  // the operating system starts: a DOS-style homage in TaktX's own words
+  [300, 'Starting TaktX-DOS ...'],
+  [900, ''],
+  ['rattle', 0.5],
+  [700, 'HIMEM.SYS: extended memory manager loaded, 15360K available'],
+  ['rattle', 0.4],
+  [800, 'PHOSPHOR.SYS: display driver loaded, 80x25 text, P1 green'],
+  ['rattle', 0.3],
+  [700, 'MOUSE.COM: pointing device driver installed'],
+  [900, ''],
+  [500, 'C:\\> CD \\TAKTX'],
+  [800, 'C:\\TAKTX> TAKTX.EXE'],
   ['rattle', 0.9],
-  [1500, null], // the last line stays with the cursor for a moment, like a disk being read
+  [1800, null], // the last line stays with the cursor for a moment, like a program being loaded
 ];
 
 // Boot sounds, synthesised with Web Audio (no audio files), quiet, original: the POST beep after the
@@ -134,7 +148,7 @@ export function bootScreen({ lang = document.documentElement.lang, powerUp = nul
       if (step[0] === 'memory') {
         for (let k = 0; k <= step[1] && !ctl.signal.aborted; k += 32) {
           show(`Memory test: ${String(k).padStart(5, '0')}K`);
-          await sleep(40, ctl.signal);
+          await sleep(70, ctl.signal);
         }
         lines.push(`Memory test: ${String(step[1]).padStart(5, '0')}K OK`);
         show();
