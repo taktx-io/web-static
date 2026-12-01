@@ -14,6 +14,12 @@ export const test = base.extend({
         }
       } catch { /* no storage: no boot screen either */ }
     });
+    // E2E_CPU_THROTTLE=4 slows the browser's CPU down (Chrome DevTools throttling): a busy machine
+    // on demand, to find timing races. Off by default.
+    const rate = Number(process.env.E2E_CPU_THROTTLE || 0);
+    if (rate > 1) {
+      try { const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate }); } catch { /* not Chromium */ }
+    }
     await use(page);
   },
 });

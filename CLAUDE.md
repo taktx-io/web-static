@@ -18,6 +18,7 @@ npm run serve -- dist/site 8080   # local preview that behaves like GitHub Pages
 npm run test:site      # unit tests (node:test): routes, VFS, build output, tokens contrast
 npm run test:e2e       # builds dist/site, Playwright end-to-end tests (incl. axe-core accessibility, print)
 E2E_DIR=dist/pages npx playwright test   # e2e against the full composed site, incl. /flow/
+E2E_CPU_THROTTLE=4 npx playwright test --repeat-each=5   # hunt timing races: the browser's CPU slowed down 4x
 npm test               # the Angular unit tests (karma), unchanged
 npm run assistant:dev  # assistant service on :8787 with the labelled MOCK provider (needs dist/site)
 ASSISTANT_URL=http://localhost:8787 npm run serve -- dist/site 8080   # site + assistant, like production
