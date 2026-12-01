@@ -18,7 +18,7 @@ export async function startUp(frame, settings) {
 
 // The degauss "thunk" when the set comes on: a low thump with a short mains buzz. Synthesised, quiet,
 // follows the sound setting (taktx.sound), silent where the browser allows no sound yet.
-function thunk() {
+export function thunk() {
   try { if (localStorage.getItem('taktx.sound') === 'off') return; } catch { /* default on */ }
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx || navigator.userActivation?.hasBeenActive === false) return;
@@ -126,27 +126,59 @@ export async function reboot(frame, settings, reset) {
   }
   const off = document.createElement('div'); off.className = 'crt-off'; off.setAttribute('aria-hidden', 'true');
   const dot = document.createElement('div'); dot.className = 'crt-dot'; dot.setAttribute('aria-hidden', 'true');
-  document.body.append(off, dot);
-  const ease = 'cubic-bezier(.5,0,.75,0)';
-  // 1. collapse vertically to a bright line (0.6 s)
+  const beam = document.createElement('div'); beam.className = 'crt-beam'; beam.setAttribute('aria-hidden', 'true');
+  document.body.append(off, dot, beam);
+  // 1. the picture collapses vertically, brightening, into a line (0.7 s)
   await frame.animate([
-    { transform: 'scale(1, 1)', filter: 'brightness(1)' },
-    { transform: 'scale(1, .004)', filter: 'brightness(2.2)' },
-  ], { duration: 600, easing: ease, fill: 'forwards' }).finished;
+    { transform: 'scale(1, 1)', filter: 'brightness(1)', easing: 'cubic-bezier(.45,0,.8,.4)' },
+    { transform: 'scale(1, .18)', filter: 'brightness(1.7)', offset: .7, easing: 'cubic-bezier(.3,0,.6,1)' },
+    { transform: 'scale(1, .004)', filter: 'brightness(3)' },
+  ], { duration: 700, fill: 'forwards' }).finished;
+  // 2. the line: a bright beam where the picture was (the page around it is already dark)
+  frame.style.visibility = 'hidden';
   off.style.opacity = '1';
-  // 2. the line shrinks to a dot (0.4 s), 3. the dot glows and fades (1.1 s)
-  const shrink = frame.animate([
-    { transform: 'scale(1, .004)', opacity: 1 },
-    { transform: 'scale(0, .004)', opacity: 0 },
-  ], { duration: 380, easing: ease, fill: 'forwards' });
-  dot.animate([{ opacity: 0 }, { opacity: 1, offset: .25 }, { opacity: 0 }], { duration: 1100, fill: 'forwards' });
+  await beam.animate([{ opacity: 1, transform: 'scaleX(1)' }, { opacity: 1, transform: 'scaleX(1)' }], { duration: 260, fill: 'forwards' }).finished;
+  // 3. the line shrinks to the dot (0.45 s), 4. the dot glows and fades (1.2 s)
+  const shrink = beam.animate([
+    { transform: 'scaleX(1)', opacity: 1 },
+    { transform: 'scaleX(.004)', opacity: .9 },
+  ], { duration: 450, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
+  dot.animate([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1, offset: .4 }, { opacity: 0 }], { duration: 1600, fill: 'forwards' });
   await shrink.finished;
-  await new Promise((r) => setTimeout(r, 900));
+  beam.remove();
+  await new Promise((r) => setTimeout(r, 1200));
   // 4. black, reset the session underneath
   await reset();
   await new Promise((r) => setTimeout(r, 120));
   frame.getAnimations().forEach((a) => a.cancel());
+  frame.style.visibility = '';
   off.remove(); dot.remove();
   // 5. the boot screen, then power-on
   await bootAndSwitch(frame);
+}
+
+/**
+ * `degauss`: the button on an old monitor. A thunk, the picture shudders and settles, and a ring of
+ * distortion sweeps out and fades. Without motion (effects off, reduced motion) only the sound.
+ */
+export function degauss(frame, settings) {
+  thunk();
+  if (!settings.active().persistence || typeof frame.animate !== 'function') return Promise.resolve();
+  const ring = document.createElement('div'); ring.className = 'crt-degauss'; ring.setAttribute('aria-hidden', 'true');
+  document.body.append(ring);
+  ring.animate([
+    { transform: 'scale(.2)', opacity: .9 },
+    { transform: 'scale(1.6)', opacity: .5, offset: .5 },
+    { transform: 'scale(2.6)', opacity: 0 },
+  ], { duration: 1300, easing: 'ease-out' }).finished.catch(() => {}).finally(() => ring.remove());
+  return frame.animate([
+    { transform: 'none', filter: 'brightness(1)' },
+    { transform: 'translate(3px, -1px) skewX(1.2deg) scale(1.006)', filter: 'brightness(1.35) contrast(1.1)', offset: .08 },
+    { transform: 'translate(-3px, 1px) skewX(-1deg) scale(.996)', filter: 'brightness(.85)', offset: .2 },
+    { transform: 'translate(2px, 0) skewX(.6deg) scale(1.003)', filter: 'brightness(1.15)', offset: .34 },
+    { transform: 'translate(-1.5px, 0) skewX(-.4deg)', filter: 'brightness(.95)', offset: .5 },
+    { transform: 'translate(.8px, 0) skewX(.2deg)', filter: 'brightness(1.05)', offset: .68 },
+    { transform: 'translate(-.3px, 0) skewX(-.08deg)', offset: .84 },
+    { transform: 'none', filter: 'brightness(1)' },
+  ], { duration: 1400, easing: 'linear' }).finished.catch(() => {});
 }

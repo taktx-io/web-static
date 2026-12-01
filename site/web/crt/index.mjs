@@ -5,7 +5,7 @@
 import { createSettings } from './settings.mjs';
 import { initCursor } from './cursor.mjs';
 import { initAfterglow } from './afterglow.mjs';
-import { startUp, reboot } from './power.mjs';
+import { startUp, reboot, degauss } from './power.mjs';
 import { showGuru } from './guru.mjs';
 import { createTextMode } from './textmode.mjs';
 
@@ -18,6 +18,17 @@ export function initCrt() {
   const settings = createSettings();
   const textMode = createTextMode();
   if (!frame || !screen || !output || !input || !field) { document.documentElement.classList.remove('boot'); return { settings, textMode }; }
+
+  // The glass in front of the screen (curvature, reflection, grain, hum bar): one overlay, CSS only,
+  // never in the way of the pointer or assistive technology.
+  const shell = document.querySelector('.shell');
+  if (shell && !shell.querySelector('.tube-glass')) {
+    const glass = document.createElement('div');
+    glass.className = 'tube-glass'; // not crt-glass: that is the setting's class on <html>
+    glass.setAttribute('aria-hidden', 'true');
+    glass.innerHTML = '<i class="hum"></i>';
+    shell.append(glass);
+  }
 
   initCursor({ input, field, settings });
   initAfterglow({ screen, output, settings });
@@ -38,6 +49,7 @@ export function initCrt() {
     settings,
     textMode,
     reboot: (reset) => reboot(frame, settings, reset),
+    degauss: () => degauss(frame, settings),
     guru: (code, label) => showGuru({ screen: textMode.screen() ?? screen, input, code, label }),
   };
 }

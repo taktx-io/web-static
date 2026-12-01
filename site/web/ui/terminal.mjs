@@ -594,6 +594,7 @@ export async function initTerminal({ crt = null } = {}) {
       return;
     }
     if (result.effect === 'display' && crt) crt.settings.set(result.set);
+    if (result.effect === 'degauss' && crt) crt.degauss();
     if (result.effect === 'mode' && crt) crt.textMode.set(result.mode);
     if (result.effect === 'view') {
       const img = env.vfs.getImage(result.view.vpath);

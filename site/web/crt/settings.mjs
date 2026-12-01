@@ -7,12 +7,14 @@
 //   glow         soft phosphor bloom on text
 //   cursor       blinking block cursor and glow on typed / erased characters
 //   persistence  afterglow on screen change, scroll and Enter; also power-on / reboot animation
+//   glass        curved glass: darker corners, a faint reflection, fine grain and a slow hum bar
 //
 // prefers-reduced-motion turns off everything that moves (cursor blink, persistence, power-on),
-// whatever the stored setting says. Static effects (scanlines, glow) stay as set.
+// whatever the stored setting says. Static effects (scanlines, glow, glass) stay as set; the glass's
+// moving parts (hum bar, grain) stop with reduced motion in CSS.
 
 const KEY = 'taktx.display';
-const DEFAULTS = { effects: true, scanlines: true, glow: true, cursor: true, persistence: true };
+const DEFAULTS = { effects: true, scanlines: true, glow: true, cursor: true, persistence: true, glass: true };
 const MOVING = ['cursor', 'persistence'];
 
 const read = () => {
@@ -38,7 +40,7 @@ export function createSettings(root = document.documentElement) {
   const apply = () => {
     const a = active();
     root.classList.toggle('crt', a.effects);
-    for (const k of ['scanlines', 'glow', 'cursor', 'persistence']) root.classList.toggle(`crt-${k}`, a[k]);
+    for (const k of ['scanlines', 'glow', 'cursor', 'persistence', 'glass']) root.classList.toggle(`crt-${k}`, a[k]);
     for (const fn of listeners) fn(a);
   };
 

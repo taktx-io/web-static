@@ -147,7 +147,7 @@ html:not(.crt-persistence) .guru-box { animation: none; }
 }
 @media print {
   .screen, .input-area { background-image: none !important; box-shadow: none !important; }
-  .screen::after, .afterimage, .prompt-phosphor, .crt-beam, .crt-boot, .crt-off, .crt-dot, .guru, .fx-toggle, .tty { display: none !important; }
+  .screen::after, .afterimage, .prompt-phosphor, .crt-beam, .tube-glass, .crt-degauss, .crt-boot, .crt-off, .crt-dot, .guru, .fx-toggle, .tty { display: none !important; }
   html.js.textmode .frame { position: static; opacity: 1; }
   html.boot body::after { display: none !important; }
   .output, .sidebar, .input-area { text-shadow: none !important; }
@@ -158,3 +158,34 @@ html:not(.js) .fx-divider { display: none; }
 /* the boot text scrolls up when the screen is full */
 .crt-boot .boot-text { flex: 1; min-height: 0; overflow: hidden; }
 .crt-off.crt-still { display: grid; place-items: center; color: var(--phosphor); font: 600 15px/1.4 var(--mono); letter-spacing: .06em; }
+
+/* ---------- the glass (display glass): curved tube, reflection, grain, hum bar ----------
+   One overlay over the screen area; it never covers the pointer or assistive technology and keeps the
+   text itself sharp (nothing is bent or blurred). The moving parts stop with reduced motion. */
+.tube-glass { display: none; position: absolute; inset: 0; z-index: 7; border-radius: inherit; pointer-events: none; overflow: hidden; }
+html.crt-glass .tube-glass {
+  display: block;
+  background:
+    radial-gradient(ellipse 125% 100% at 50% 50%, transparent 62%, rgba(0, 0, 0, .16) 86%, rgba(0, 0, 0, .34) 100%),
+    linear-gradient(128deg, rgba(220, 255, 232, .042) 0%, rgba(220, 255, 232, .014) 20%, transparent 36%),
+    radial-gradient(ellipse 40% 26% at 20% 12%, rgba(225, 255, 236, .03), transparent 70%);
+  box-shadow: inset 0 0 0 1px rgba(121, 255, 170, .05), inset 0 0 46px rgba(0, 0, 0, .38), inset 0 12px 28px rgba(0, 0, 0, .22);
+}
+html.crt-glass .tube-glass::before {
+  content: ""; position: absolute; inset: -40px; opacity: .045; mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 1  0 0 0 0 .7  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: crt-grain .7s steps(5) infinite;
+}
+html.crt-glass .tube-glass .hum {
+  position: absolute; left: 0; right: 0; top: -25%; height: 22%;
+  background: linear-gradient(to bottom, transparent, rgba(121, 255, 170, .022) 40%, rgba(121, 255, 170, .035) 50%, rgba(121, 255, 170, .022) 60%, transparent);
+  animation: crt-hum 9s linear infinite;
+}
+@keyframes crt-grain { 0% { transform: translate(0, 0); } 20% { transform: translate(-17px, 11px); } 40% { transform: translate(13px, -19px); } 60% { transform: translate(-9px, -7px); } 80% { transform: translate(21px, 15px); } 100% { transform: translate(0, 0); } }
+@keyframes crt-hum { to { transform: translateY(570%); } }
+@media (prefers-reduced-motion: reduce) { html.crt-glass .tube-glass::before { animation: none; } html.crt-glass .tube-glass .hum { display: none; } }
+html.textmode .tube-glass { display: none; }
+
+/* degauss: a ring of distortion sweeping out from the middle */
+.crt-degauss { position: fixed; left: 50%; top: 50%; z-index: 92; width: 60vmax; height: 60vmax; margin: -30vmax 0 0 -30vmax; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, transparent 52%, rgba(121, 255, 170, .09) 60%, rgba(185, 245, 201, .14) 63%, rgba(0, 0, 0, .18) 67%, transparent 74%); mix-blend-mode: screen; }

@@ -280,3 +280,17 @@ test('less in mode 80x25 pages by rows with a reverse-video status line', async 
   await expect(page.locator('.tty-bar')).toBeHidden();
   await expect(page.locator('.tty-prompt')).toBeVisible();
 });
+
+test('the glass over the screen switches with display glass; degauss is a hidden easter egg', async ({ page }) => {
+  await expect.poll(() => htmlClass(page)).toContain('crt-glass');
+  await expect(page.locator('.shell .tube-glass')).toHaveAttribute('aria-hidden', 'true');
+  expect(await page.locator('.tube-glass').evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
+  await type(page, 'display glass off');
+  await expect.poll(() => htmlClass(page)).not.toContain('crt-glass');
+  await expect(page.locator('.tube-glass')).toBeHidden();
+  await type(page, 'display glass on');
+  await type(page, 'degauss');
+  await expect(page.locator('#output')).toContainText('degaussed');
+  await type(page, 'help');
+  await expect(page.locator('#output')).not.toContainText('degauss ');
+});

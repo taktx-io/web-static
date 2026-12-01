@@ -421,8 +421,8 @@ const DEFS = [
     name: 'display', synopsis: 'display [<setting> on|off]', pipe: 'source',
     summary: { nl: 'Weergave-instellingen', en: 'Display settings' },
     description: {
-      nl: 'Toont en wijzigt de weergave-instellingen. effects zet alle CRT-effecten tegelijk aan of uit; scanlines, glow, cursor en persistence elk afzonderlijk. Instellingen blijven bewaard in deze browser. Met "verminderde beweging" in je systeeminstellingen staan bewegende effecten altijd uit.',
-      en: 'Shows and changes the display settings. effects switches all CRT effects on or off at once; scanlines, glow, cursor and persistence each on their own. Settings are kept in this browser. With "reduce motion" in your system settings, moving effects are always off.',
+      nl: 'Toont en wijzigt de weergave-instellingen. effects zet alle CRT-effecten tegelijk aan of uit; scanlines, glow, cursor, persistence en glass elk afzonderlijk. Instellingen blijven bewaard in deze browser. Met "verminderde beweging" in je systeeminstellingen staan bewegende effecten altijd uit.',
+      en: 'Shows and changes the display settings. effects switches all CRT effects on or off at once; scanlines, glow, cursor, persistence and glass each on their own. Settings are kept in this browser. With "reduce motion" in your system settings, moving effects are always off.',
     },
     optionHelp: [
       ['effects', { nl: 'alle effecten', en: 'all effects' }],
@@ -430,11 +430,12 @@ const DEFS = [
       ['glow', { nl: 'zachte fosforgloed op tekst', en: 'soft phosphor glow on text' }],
       ['cursor', { nl: 'knipperende blokcursor', en: 'blinking block cursor' }],
       ['persistence', { nl: 'nagloed bij wisselen, scrollen en typen', en: 'afterglow on change, scroll and typing' }],
+      ['glass', { nl: 'bol glas: donkere hoeken, reflectie, korrel en brombalk', en: 'curved glass: dark corners, reflection, grain and hum bar' }],
     ],
     examples: ['display', 'display effects off', 'display scanlines on'],
     run(ctx, args) {
       const current = ctx.display ?? {};
-      const KEYS = ['effects', 'scanlines', 'glow', 'cursor', 'persistence'];
+      const KEYS = ['effects', 'scanlines', 'glow', 'cursor', 'persistence', 'glass'];
       const word = (v) => msg(ctx.lang, v ? 'on' : 'off');
       if (args.length === 0) {
         const lines = KEYS.map((k) => line(span(k.padEnd(13)), span(word(current[k]), { c: current[k] ? 'strong' : 'meta' })));
@@ -506,6 +507,12 @@ const DEFS = [
     },
     examples: ['games'],
     run: (ctx) => gamesList(ctx),
+  },
+  {
+    // Easter egg: the degauss button of an old monitor.
+    name: 'degauss', synopsis: 'degauss', pipe: 'none', hidden: true,
+    summary: { nl: '', en: '' }, description: { nl: '', en: '' }, examples: [],
+    run(ctx) { return { effect: 'degauss', lines: [line(span(msg(ctx.lang, 'degaussed'), { c: 'meta' }))] }; },
   },
   {
     name: 'guru', synopsis: 'guru', pipe: 'none', hidden: true,
