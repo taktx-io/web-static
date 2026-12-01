@@ -14,42 +14,81 @@ const sleep = (ms, signal) => new Promise((resolve) => {
   signal.addEventListener('abort', () => { clearTimeout(t); resolve(); }, { once: true });
 });
 
-const dots = (label, value, width = 34) => `${label} ${'.'.repeat(Math.max(3, width - label.length))} ${value}`;
+// dotted lines as in a BIOS, shorter on a narrow (phone) screen so they do not wrap
+const dots = (label, value, width = innerWidth < 560 ? 18 : 34) => `${label} ${'.'.repeat(Math.max(2, width - label.length))} ${value}`;
 
-/** The screen, as steps: [delay before, text] or a memory count. */
-const SCRIPT = [
-  ['spin', 16],
-  [600, 'TaktX Phosphor BIOS v1.0'],
-  [220, 'Read-only workstation, 80x25 text, P1 green phosphor'],
-  [500, ''],
-  ['memory', 640],
-  ['beep'],
-  [450, ''],
-  [380, dots('Keyboard', 'OK')],
-  [380, dots('Pointing device', 'OK')],
-  ['rattle', 0.6],
-  [520, dots('Fixed disk 0', 'site content, read-only')],
-  [380, dots('Fixed disk 1', 'none')],
-  [380, dots('Display adapter', 'phosphor mono')],
-  [650, ''],
-  [450, 'Booting from fixed disk 0 ...'],
-  ['rattle', 1.6],
-  [1900, ''],
-  // the operating system starts: a DOS-style homage in TaktX's own words
-  [300, 'Starting TaktX-DOS ...'],
-  [900, ''],
-  ['rattle', 0.5],
-  [700, 'HIMEM.SYS: extended memory manager loaded, 15360K available'],
-  ['rattle', 0.4],
-  [800, 'PHOSPHOR.SYS: display driver loaded, 80x25 text, P1 green'],
-  ['rattle', 0.3],
-  [700, 'MOUSE.COM: pointing device driver installed'],
-  [900, ''],
-  [500, 'C:\\> CD \\TAKTX'],
-  [800, 'C:\\TAKTX> TAKTX.EXE'],
-  ['rattle', 0.9],
-  [1800, null], // the last line stays with the cursor for a moment, like a program being loaded
-];
+/**
+ * What the browser tells about this machine, without asking anything: processor cores, memory
+ * (Chrome/Edge only, rounded and capped at 8 GB by the browser), screen, pointer, language, whether
+ * a microphone exists (no permission asked, no name), and whether this site offers voice. Shown on
+ * the screen only; nothing is sent anywhere. Missing facts get a period-correct fallback.
+ */
+async function machine() {
+  const f = {
+    cores: navigator.hardwareConcurrency || null,
+    memGB: navigator.deviceMemory || null,
+    screen: `${Math.round(screen.width * devicePixelRatio)}x${Math.round(screen.height * devicePixelRatio)}`,
+    touch: matchMedia('(pointer: coarse)').matches,
+    lang: navigator.language || 'en',
+    mic: null, voice: null,
+  };
+  const within = (promise, ms) => Promise.race([promise, new Promise((r) => setTimeout(() => r(null), ms))]);
+  try {
+    const devices = await within(navigator.mediaDevices?.enumerateDevices?.() ?? Promise.resolve(null), 800);
+    if (devices) f.mic = devices.some((d) => d.kind === 'audioinput');
+  } catch { /* unknown */ }
+  try {
+    let caps = null;
+    try { caps = JSON.parse(sessionStorage.getItem('taktx.voice.caps'))?.caps ?? null; } catch { /* none */ }
+    caps ??= await within(fetch('/api/assistant/voice', { headers: { accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null), 1200);
+    f.voice = caps?.stt ? caps : null;
+  } catch { /* no voice */ }
+  return f;
+}
+
+/** The screen, as steps: [delay before, text], a memory count, or a sound. */
+function script(f) {
+  const memMB = f.memGB ? f.memGB * 1024 : null;
+  const langs = (f.voice?.sttLanguages ?? []).join(', ');
+  return [
+    ['spin', 16],
+    [600, 'TaktX Phosphor BIOS v1.0'],
+    [220, 'Read-only workstation, 80x25 text, P1 green phosphor'],
+    [500, ''],
+    [300, dots('Processor', f.cores ? `${f.cores} cores` : '1 core, 4.77 MHz')],
+    [200, ''],
+    ['memory', memMB],
+    ['beep'],
+    [450, ''],
+    [380, dots('Keyboard', `OK, ${f.lang}`)],
+    [380, dots('Pointing device', f.touch ? 'OK, touch' : 'OK, mouse')],
+    ['rattle', 0.6],
+    [520, dots('Fixed disk 0', 'site content, read-only')],
+    [380, dots('Fixed disk 1', 'none')],
+    [380, dots('Display adapter', `phosphor mono, ${f.screen}`)],
+    [380, dots('Audio', 'speaker OK')],
+    [380, dots('Microphone', f.mic === null ? 'unknown' : f.mic ? 'found' : 'none')],
+    [650, ''],
+    [450, 'Booting from fixed disk 0 ...'],
+    ['rattle', 1.6],
+    [1900, ''],
+    // the operating system starts: a DOS-style homage in TaktX's own words
+    [300, 'Starting TaktX-DOS ...'],
+    [900, ''],
+    ['rattle', 0.5],
+    [700, `HIMEM.SYS: extended memory manager loaded, ${memMB ? `${(memMB - 1).toLocaleString('en')}M` : '15360K'} available`],
+    ['rattle', 0.4],
+    [800, 'PHOSPHOR.SYS: display driver loaded, 80x25 text, P1 green'],
+    ['rattle', 0.3],
+    [700, 'MOUSE.COM: pointing device driver installed'],
+    ...(f.voice ? [['rattle', 0.3], [800, `VOICE.SYS: speech driver loaded (${langs}): click mic or type voice on`]] : []),
+    [900, ''],
+    [500, 'C:\\> CD \\TAKTX'],
+    [800, 'C:\\TAKTX> TAKTX.EXE'],
+    ['rattle', 0.9],
+    [1800, null], // the last line stays with the cursor for a moment, like a program being loaded
+  ];
+}
 
 // Boot sounds, synthesised with Web Audio (no audio files), quiet, original: the POST beep after the
 // memory test, the hard disk spinning up when it is detected, and seek clicks while booting from it.
@@ -133,24 +172,30 @@ export function bootScreen({ lang = document.documentElement.lang, powerUp = nul
     const cursor = document.createElement('span');
     cursor.className = 'boot-cursor';
     pre.append(cursor);
+    pre.scrollTop = pre.scrollHeight; // a full screen scrolls up, like a real terminal
   };
 
   const sound = bootSound(ctl.signal);
+  const factsP = machine(); // gathered while the tube opens
   const run = async () => {
     show();
     // the monitor comes on first; the BIOS text starts once the picture has opened
     if (powerUp) await Promise.race([powerUp(el), new Promise((r) => ctl.signal.addEventListener('abort', r, { once: true }))]);
-    for (const step of SCRIPT) {
+    const facts = await factsP;
+    for (const step of script(facts)) {
       if (ctl.signal.aborted) return;
       if (step[0] === 'beep') { sound?.beep(); continue; }
       if (step[0] === 'spin') { sound?.spin(step[1]); continue; }
       if (step[0] === 'rattle') { sound?.rattle(step[1]); continue; }
       if (step[0] === 'memory') {
-        for (let k = 0; k <= step[1] && !ctl.signal.aborted; k += 32) {
-          show(`Memory test: ${String(k).padStart(5, '0')}K`);
+        // in megabytes when the browser reports memory (counted to gigabytes), else the classic 640K
+        const [total, unit, stepSize] = step[1] ? [step[1], 'M', Math.max(32, Math.round(step[1] / 36))] : [640, 'K', 32];
+        const fmt = (k) => `${String(k).padStart(5, '0')}${unit}`;
+        for (let k = 0; k <= total && !ctl.signal.aborted; k += stepSize) {
+          show(`Memory test: ${fmt(k)}`);
           await sleep(70, ctl.signal);
         }
-        lines.push(`Memory test: ${String(step[1]).padStart(5, '0')}K OK`);
+        lines.push(`Memory test: ${fmt(total)} OK${unit === 'M' ? ` (${total / 1024} GB)` : ''}`);
         show();
         continue;
       }
