@@ -165,6 +165,8 @@ test('mistral speech: pronunciation hints only for words in the text ("TaktX" is
   const hints = loadConfig({}).voice.mistral.phonemeHints;
   assert.equal(hints['*'].TaktX.join(''), 'tɑktɪks');
   assert.equal(hints.en.TaktX.join(''), 'tæktɪks');
+  assert.equal(hints.nl.GOESB.join(''), 'ɣusbe');
+  assert.equal(hints.en.GOESB.join(''), 'gusbi');
   // per language: in Dutch "Eric" is "Eerik"; the English voice keeps its own "Eric"
   const sent = [];
   const per = createMistralTts({ baseUrl: 'x', apiKey: 'k', model: 'm', voices: { nl: 'lotte', en: 'oliver' }, phonemeHints: hints,

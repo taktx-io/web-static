@@ -44,11 +44,11 @@ export function loadConfig(env = process.env) {
         ttsRate: num(env.VOICE_MISTRAL_TTS_RATE, 24000),
         // How words are pronounced: IPA phones per word (case-sensitive), per language or for all ("*").
         // Eric, 2026-11-30: "TaktX" is said "taktiks" (without a hint the Dutch voice reads "takt-x");
-        // in Dutch "Eric" is said "Eerik".
+        // in Dutch "Eric" is said "Eerik"; "GOESB" is "goes-bee" in Dutch, "goosebee" in English.
         phonemeHints: json(env.VOICE_MISTRAL_PHONEME_HINTS, {
           '*': { TaktX: ['t', 'ɑ', 'k', 't', 'ɪ', 'k', 's'] },
-          nl: { Eric: ['e', 'r', 'ɪ', 'k'] },
-          en: { TaktX: ['t', 'æ', 'k', 't', 'ɪ', 'k', 's'] },
+          nl: { Eric: ['e', 'r', 'ɪ', 'k'], GOESB: ['ɣ', 'u', 's', 'b', 'e'] },
+          en: { TaktX: ['t', 'æ', 'k', 't', 'ɪ', 'k', 's'], GOESB: ['g', 'u', 's', 'b', 'i'] },
         }),
       },
       // Estimated prices for the monthly ceiling (MONTHLY_BUDGET): per audio minute and per million characters.
