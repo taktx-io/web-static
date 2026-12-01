@@ -34,8 +34,20 @@ function unwrap(text) {
  * @returns {{kind: 'empty'} | {kind: 'destructive', text: string} | {kind: 'command', name: string} | {kind: 'question', text: string}
  *          | {kind: 'notFound', name: string, maybeQuestion: boolean}}
  */
-export function classify(input) {
+/**
+ * Forgiving single words: "Reboot", "HELP" or "ls." are the command (phones capitalise the first
+ * letter, people end with a full stop). Only a line of one word: "Help me with…" stays a question.
+ */
+export function forgive(input) {
   const text = String(input ?? '').trim();
+  const m = /^([A-Za-z][A-Za-z0-9-]*)[.!]?$/.exec(text);
+  if (!m) return input;
+  const lower = m[1].toLowerCase();
+  return lower !== text && COMMAND_NAMES.includes(lower) ? lower : input;
+}
+
+export function classify(input) {
+  const text = String(forgive(input) ?? '').trim();
   if (!text) return { kind: 'empty' };
   if (DESTRUCTIVE.test(unwrap(text))) return { kind: 'destructive', text };
   const first = text.split(/\s+/)[0];

@@ -3,7 +3,7 @@
 
 import { parse, ParseError } from './parse.mjs';
 import { getCommand, line, plain, LIMITS, guruResult } from './commands.mjs';
-import { classify } from './router.mjs';
+import { classify, forgive } from './router.mjs';
 import { msg } from './messages.mjs';
 
 /**
@@ -14,6 +14,7 @@ import { msg } from './messages.mjs';
  */
 export function execute(input, session, env) {
   const { lang } = env;
+  input = forgive(input);
   const route = classify(input);
   if (route.kind === 'empty') return { kind: 'empty' };
   // ask takes the rest of the line verbatim: questions may contain quotes, ? or | without being

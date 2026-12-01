@@ -49,7 +49,18 @@ export function powerOn(frame, settings, { force = false } = {}) {
  * a short black screen, the boot screen, then power-on. `reset` runs while the screen is black.
  */
 export async function reboot(frame, settings, reset) {
-  if (!settings.active().persistence || typeof frame.animate !== 'function') { await reset(); return; }
+  if (!settings.active().persistence || typeof frame.animate !== 'function') {
+    // Effects off or reduced motion: still visibly a restart, without motion — a black screen with
+    // one line for a moment, the session reset underneath.
+    const off = document.createElement('div'); off.className = 'crt-off crt-still'; off.setAttribute('aria-hidden', 'true');
+    off.textContent = document.documentElement.lang === 'nl' ? 'Herstarten…' : 'Restarting…';
+    off.style.opacity = '1';
+    document.body.append(off);
+    await reset();
+    await new Promise((r) => setTimeout(r, 650));
+    off.remove();
+    return;
+  }
   const off = document.createElement('div'); off.className = 'crt-off'; off.setAttribute('aria-hidden', 'true');
   const dot = document.createElement('div'); dot.className = 'crt-dot'; dot.setAttribute('aria-hidden', 'true');
   document.body.append(off, dot);

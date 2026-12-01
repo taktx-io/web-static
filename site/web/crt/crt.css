@@ -164,3 +164,6 @@ html:not(.crt-persistence) .guru-box { animation: none; }
   .output, .sidebar, .input-area { text-shadow: none !important; }
 }
 html:not(.js) .fx-divider { display: none; }
+
+/* reboot without motion (effects off, reduced motion): a black screen with one line */
+.crt-off.crt-still { display: grid; place-items: center; color: var(--phosphor); font: 600 15px/1.4 var(--mono); letter-spacing: .06em; }

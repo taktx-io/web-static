@@ -95,7 +95,7 @@ test('boot screen and power-on run once per session', async ({ page }) => {
   await expect(page.locator('.crt-boot')).toBeVisible();
   await expect(page.locator('.crt-boot')).toHaveAttribute('aria-hidden', 'true');
   await expect(page.locator('.boot-text')).toContainText('Memory test', { timeout: 3000 });
-  await expect(page.locator('.crt-boot')).toHaveCount(0, { timeout: 4000 });
+  await expect(page.locator('.crt-boot')).toHaveCount(0, { timeout: 7000 });
   await expect(page.locator('.frame.powering')).toBeAttached();
   await page.waitForTimeout(900);
   await page.reload();
@@ -112,11 +112,11 @@ test('reboot: screen off, boot screen, power-on, back home with a fresh session,
   await expect(page).toHaveURL('/en/', { timeout: 4000 });
   await expect(page.locator('.crt-boot')).toBeAttached({ timeout: 4000 });
   await expect(page.locator('.crt-off, .crt-dot')).toHaveCount(0);
-  await expect(page.locator('.crt-boot')).toHaveCount(0, { timeout: 5000 });
+  await expect(page.locator('.crt-boot')).toHaveCount(0, { timeout: 7000 });
   await expect(page.locator('.frame.powering')).toHaveCount(0, { timeout: 4000 });
   const took = Date.now() - t0;
-  expect(took).toBeGreaterThan(2500);
-  expect(took).toBeLessThan(6000);
+  expect(took).toBeGreaterThan(3500);
+  expect(took).toBeLessThan(8000);
   await expect(page.locator('#prompt-label')).toHaveText('visitor@taktx:~$');
   await expect(page.locator('.output h1')).toContainText('Same curiosity');
   await type(page, 'history');

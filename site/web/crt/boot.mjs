@@ -1,4 +1,4 @@
-// BIOS-style boot screen (about 2 s): shown before the power-on on the first visit of a session and
+// BIOS-style boot screen (about 4 s): shown before the power-on on the first visit of a session and
 // on `reboot`. Purely visual and skippable: any key, click or tap ends it at once. Without JavaScript,
 // with reduced motion or with the effects off it never runs (the page is in the DOM underneath all
 // along, and the overlay is aria-hidden). The text is a pastiche: no real BIOS vendor is imitated.
@@ -18,20 +18,83 @@ const dots = (label, value, width = 34) => `${label} ${'.'.repeat(Math.max(3, wi
 
 /** The screen, as steps: [delay before, text] or a memory count. */
 const SCRIPT = [
-  [180, 'TaktX Phosphor BIOS v1.0'],
-  [60, 'Read-only workstation, 80x25 text, P1 green phosphor'],
-  [140, ''],
+  ['spin', 4.2],
+  [300, 'TaktX Phosphor BIOS v1.0'],
+  [110, 'Read-only workstation, 80x25 text, P1 green phosphor'],
+  [240, ''],
   ['memory', 640],
-  [110, ''],
-  [110, dots('Keyboard', 'OK')],
-  [110, dots('Pointing device', 'OK')],
-  [110, dots('Fixed disk 0', 'site content, read-only')],
-  [110, dots('Fixed disk 1', 'none')],
-  [110, dots('Display adapter', 'phosphor mono')],
-  [180, ''],
-  [120, 'Booting from fixed disk 0 ...'],
-  [420, null], // the last line stays with the cursor for a moment
+  ['beep'],
+  [200, ''],
+  [190, dots('Keyboard', 'OK')],
+  [190, dots('Pointing device', 'OK')],
+  ['rattle', 0.35],
+  [220, dots('Fixed disk 0', 'site content, read-only')],
+  [190, dots('Fixed disk 1', 'none')],
+  [190, dots('Display adapter', 'phosphor mono')],
+  [320, ''],
+  [220, 'Booting from fixed disk 0 ...'],
+  ['rattle', 0.9],
+  [700, null], // the last line stays with the cursor for a moment
 ];
+
+// Boot sounds, synthesised with Web Audio (no audio files), quiet, original: the POST beep after the
+// memory test, the hard disk spinning up when it is detected, and seek clicks while booting from it.
+// They follow the sound setting of the games (taktx.sound), stop when the boot screen is skipped, and
+// stay silent where the browser does not allow sound yet (a first visit before any click or key).
+function bootSound(signal) {
+  try { if (localStorage.getItem('taktx.sound') === 'off') return null; } catch { /* default on */ }
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx || navigator.userActivation?.hasBeenActive === false) return null;
+  let ctx;
+  try { ctx = new Ctx(); } catch { return null; }
+  const out = ctx.createGain(); out.gain.value = 1; out.connect(ctx.destination);
+  const stop = () => { out.gain.setTargetAtTime(0, ctx.currentTime, 0.02); setTimeout(() => ctx.close().catch(() => {}), 200); };
+  signal.addEventListener('abort', stop, { once: true });
+  // white noise, reused for the clicks
+  const noise = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.05), ctx.sampleRate);
+  const nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const click = (t, level = 1) => {
+    const src = ctx.createBufferSource(); src.buffer = noise;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200 + Math.random() * 1800; bp.Q.value = 1.2;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09 * level, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.018 + Math.random() * 0.01);
+    src.connect(bp); bp.connect(g); g.connect(out); src.start(t); src.stop(t + 0.05);
+    // the head's thump: a short low tick under the click
+    const o = ctx.createOscillator(); const og = ctx.createGain(); o.frequency.value = 140 + Math.random() * 60;
+    og.gain.setValueAtTime(0.03 * level, t); og.gain.exponentialRampToValueAtTime(0.0005, t + 0.03);
+    o.connect(og); og.connect(out); o.start(t); o.stop(t + 0.035);
+  };
+  return {
+    beep() {
+      const t = ctx.currentTime + 0.02;
+      const osc = ctx.createOscillator(); const g = ctx.createGain();
+      osc.type = 'square'; osc.frequency.value = 880;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.005);
+      g.gain.setValueAtTime(0.05, t + 0.17); g.gain.linearRampToValueAtTime(0, t + 0.19);
+      osc.connect(g); g.connect(out); osc.start(t); osc.stop(t + 0.2);
+    },
+    /** The disk motor spinning up and settling into a soft hum for `seconds`. */
+    spin(seconds) {
+      const t = ctx.currentTime + 0.02;
+      const o = ctx.createOscillator(); const lp = ctx.createBiquadFilter(); const g = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(30, t); o.frequency.exponentialRampToValueAtTime(118, t + 1.1);
+      lp.type = 'lowpass'; lp.frequency.value = 420;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.022, t + 0.5);
+      g.gain.setValueAtTime(0.022, t + seconds - 0.4); g.gain.linearRampToValueAtTime(0, t + seconds);
+      o.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + seconds + 0.05);
+    },
+    /** Seek clicks at irregular intervals for `seconds`: the rattle of a disk being read. */
+    rattle(seconds) {
+      let t = ctx.currentTime + 0.03; const end = t + seconds;
+      while (t < end) {
+        const burst = Math.random() < 0.3;
+        click(t, burst ? 1 : 0.6 + Math.random() * 0.4);
+        t += burst ? 0.018 + Math.random() * 0.02 : 0.04 + Math.random() * 0.11;
+      }
+    },
+    done() { if (!signal.aborted) setTimeout(stop, 300); },
+  };
+}
 
 /** Runs the boot screen. Resolves when it has finished or was skipped. */
 export function bootScreen({ lang = document.documentElement.lang } = {}) {
@@ -57,14 +120,18 @@ export function bootScreen({ lang = document.documentElement.lang } = {}) {
     pre.append(cursor);
   };
 
+  const sound = bootSound(ctl.signal);
   const run = async () => {
     show();
     for (const step of SCRIPT) {
       if (ctl.signal.aborted) return;
+      if (step[0] === 'beep') { sound?.beep(); continue; }
+      if (step[0] === 'spin') { sound?.spin(step[1]); continue; }
+      if (step[0] === 'rattle') { sound?.rattle(step[1]); continue; }
       if (step[0] === 'memory') {
         for (let k = 0; k <= step[1] && !ctl.signal.aborted; k += 32) {
           show(`Memory test: ${String(k).padStart(5, '0')}K`);
-          await sleep(22, ctl.signal);
+          await sleep(40, ctl.signal);
         }
         lines.push(`Memory test: ${String(step[1]).padStart(5, '0')}K OK`);
         show();
@@ -76,6 +143,7 @@ export function bootScreen({ lang = document.documentElement.lang } = {}) {
   };
 
   return run().finally(() => {
+    sound?.done();
     window.removeEventListener('keydown', skip, { capture: true });
     el.remove();
   });

@@ -568,7 +568,7 @@ export async function initTerminal({ crt = null } = {}) {
         if (location.pathname === vpathToUrl('README.md', lang)) history.replaceState({ vpath: 'README.md', cmd: 'cat README.md' }, '', location.href);
       };
       if (crt) await crt.reboot(reset); else await reset();
-      resetStatus();
+      say(msg(lang, 'rebooted'));
       return;
     }
     if (result.effect === 'askReset') { chat.clear(); }
