@@ -1,0 +1,4 @@
+# SITE_MODE=production: www redirects to the site address.
+{$WWW_ADDRESS:www.taktx.io} {
+	redir https://{$SITE_ADDRESS:taktx.io}{uri} permanent
+}

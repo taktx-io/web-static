@@ -61,8 +61,8 @@ Containers are recreated on every deploy (`--force-recreate`): the bind mounts f
 ## 4. Verify before the DNS cutover
 
 1. Create a temporary DNS record, for example `new.taktx.io` → the server's IPv4 (and IPv6).
-2. In `.env`: `SITE_ADDRESS=new.taktx.io`, `WWW_ADDRESS=www.new.taktx.io` (or any unused name), then
-   `docker compose up -d --force-recreate`. Caddy gets a certificate for it.
+2. In `.env`: `SITE_ADDRESS=new.taktx.io` and `SITE_MODE=preview` (or `preview-locked`, see 5a), then
+   `docker compose up -d --force-recreate`. Caddy gets a certificate for it; no www address is served.
 3. Check in a browser: home NL/EN, a few documents, the terminal, `/flow/` and a deep Flow route,
    old URLs (`/pricing`, `/features`, `/blog/x` → `/flow/…`), `/about/`, `/privacy/`, a missing page
    (404), `/.env` (honeypot), the assistant (`ask …`).
@@ -80,6 +80,43 @@ Containers are recreated on every deploy (`--force-recreate`): the bind mounts f
       disable Pages, and remove or disable `.github/workflows/deploy.yml` (until then a push to `main`
       still deploys to Pages, which no longer receives traffic).
 - [ ] Raise the TTL again.
+
+## 5a. Preview on a subdomain (before or instead of the cutover)
+
+The whole stack (site, `/flow/`, assistant, voice) can run on a subdomain such as `preview.taktx.io`
+while GitHub Pages keeps serving `taktx.io`. `SITE_MODE` in `.env` chooses what Caddy adds
+(`deploy/modes/<mode>.caddy`):
+
+| `SITE_MODE` | What it does |
+|---|---|
+| `production` (default) | The public site; `WWW_ADDRESS` redirects to `SITE_ADDRESS`. |
+| `preview` | Open to anyone with the link, out of search engines: `X-Robots-Tag: noindex, nofollow` on every response, a `robots.txt` that disallows everything, no www address. |
+| `preview-locked` | `preview` plus a username and password (HTTP basic auth over TLS), for everything including the assistant. |
+
+Steps (all Eric's: a server, DNS and keys are not changed from the repository):
+
+1. Server set up as in sections 1–2 (one CX22 is enough; it can later become production).
+2. DNS: an `A` (and `AAAA`) record `preview` → the server. Nothing else changes; `taktx.io` stays on Pages.
+3. `.env` on the server:
+   ```
+   SITE_ADDRESS=preview.taktx.io
+   SITE_MODE=preview-locked
+   PREVIEW_USER=taktx
+   PREVIEW_PASSWORD_HASH='<hash>'
+   ASSISTANT_PROVIDER=mistral
+   MISTRAL_API_KEY=<a new key for this server only>
+   MONTHLY_BUDGET=5
+   ```
+   Make the hash with `docker run --rm caddy:2.10-alpine caddy hash-password --plaintext '<password>'`
+   and keep the single quotes (the hash contains `$`, which Compose would otherwise expand). For
+   voice, add the section 8a variables.
+4. Deploy (section 3: by hand, or the Hetzner workflow after its secrets are added), then
+   `docker compose up -d --force-recreate`.
+5. Check: `curl -sI https://preview.taktx.io/` gives `401` (locked) or `200` with `X-Robots-Tag`;
+   `https://preview.taktx.io/robots.txt` disallows all; then the section 4 checklist in a browser.
+
+Going to production later is the section 5 cutover with `SITE_MODE=production` and the
+`PREVIEW_*` lines removed. Search engines never saw the preview, so nothing needs to be unindexed.
 
 ## 6. Rollback
 

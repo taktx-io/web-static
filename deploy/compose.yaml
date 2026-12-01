@@ -18,8 +18,12 @@ services:
       SITE_ADDRESS: ${SITE_ADDRESS:-taktx.io}
       WWW_ADDRESS: ${WWW_ADDRESS:-www.taktx.io}
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+      SITE_MODE: ${SITE_MODE:-production}
+      PREVIEW_USER: ${PREVIEW_USER:-}
+      PREVIEW_PASSWORD_HASH: ${PREVIEW_PASSWORD_HASH:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./modes:/etc/caddy/modes:ro
       - ./releases/current/site:/srv/site:ro
       - ./releases/current/caddy:/srv/site-caddy:ro
       - caddy_data:/data          # certificates and ACME account: back this up

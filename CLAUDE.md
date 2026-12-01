@@ -26,6 +26,7 @@ npm run eval:assistant # evaluation set; answer checks need ASSISTANT_PROVIDER=m
 tools/local-stack.sh up   # the production stack (Caddy + assistant) in Docker on :8080, after npm run build
 E2E_BASE_URL=http://localhost:8080 E2E_DIR=dist/pages npx playwright test   # e2e against that stack
 npm run logo           # regenerate logo variants (needs Python + Pillow)
+node tools/hdr-assets.mjs   # regenerate the HDR (BT.2020/PQ) beam and dot PNGs in site/assets/crt/
 ```
 
 Playwright is pinned to the browser version installed in the dev container (`@playwright/test` 1.63.0).
@@ -41,7 +42,7 @@ The e2e run starts the assistant with the MOCK provider next to the static serve
 | `site/web/ui/voice.mjs`, `voice-core.mjs` | Push-to-talk and spoken answers, the text revealed in step with the voice; one state machine and the reveal logic in `voice-core.mjs` (unit-tested). `voice`, `voice on/off`, `mute`, `unmute`. |
 | `site/web/ui/stage.mjs` | The podium (Eric's concept): Assistent shows one item of `#output` at a time (no menu; Vorige, Gesprek panel), Verkennen the full transcript with the menu. Home opens in Assistent, deep links in Verkennen; never in `mode 80x25` or without JS. |
 | `site/web/ui/assistant.mjs` | Browser client: fetch + SSE, cancel, tab-only conversation (signed answers). |
-| `deploy/` | `Caddyfile`, `compose.yaml`, `compose.local.yaml`, `compose.voice.yaml` (optional speech services), `.env.example`. Runbook: `docs/runbook-hosting.md`. ADRs 0006, 0007. |
+| `deploy/` | `Caddyfile`, `modes/` (`SITE_MODE` production / preview / preview-locked: noindex, robots, optional password; runbook §5a), `compose.yaml`, `compose.local.yaml`, `compose.voice.yaml` (optional speech services), `.env.example`. Runbook: `docs/runbook-hosting.md`. ADRs 0006, 0007. |
 | `tools/caddy-config.mjs` | Generates `dist/caddy/site.caddy`: old-URL 301s and the CSP with inline-script hashes (`npm run build:caddy`, part of `npm run build`). |
 | `.github/workflows/deploy-hetzner.yml` | Manual deploy to the server (workflow_dispatch only). |
 

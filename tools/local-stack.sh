@@ -13,7 +13,7 @@ case "${1:-up}" in
     rm -rf "$STACK"; mkdir -p "$STACK/releases/local"
     cp -r dist/pages "$STACK/releases/local/site"; cp -r dist/caddy "$STACK/releases/local/caddy"
     ln -s local "$STACK/releases/current"
-    cp deploy/Caddyfile deploy/compose.yaml deploy/compose.local.yaml "$STACK/"; cp -r assistant "$STACK/assistant"
+    cp deploy/Caddyfile deploy/compose.yaml deploy/compose.local.yaml "$STACK/"; rm -rf "$STACK/modes"; cp -r deploy/modes "$STACK/modes"; cp -r assistant "$STACK/assistant"
     printf 'ACME_EMAIL=dev@example.invalid\nASSISTANT_PROVIDER=mock\n# local tests only: production keeps the default limits\nRATE_PER_MINUTE=1000\nRATE_PER_DAY=100000\nGLOBAL_PER_MINUTE=100000\n' > "$STACK/.env"
     (cd "$STACK" && docker compose -f compose.yaml -f compose.local.yaml up -d --build --force-recreate)
     echo "http://localhost:8080/  (assistant: MOCK provider)"
