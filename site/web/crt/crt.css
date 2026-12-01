@@ -80,6 +80,25 @@ html.crt-scanlines .crt-boot { background-image: repeating-linear-gradient(to bo
   background: #D8FFE6; box-shadow: 0 0 10px 4px #79FFAA, 0 0 30px 10px #79FFAA55; pointer-events: none; opacity: 0;
 }
 
+/* Wide-colour screens (P3): a deeper, more saturated phosphor green for the glow around the beam and
+   the dot than sRGB can show. */
+@media (color-gamut: p3) {
+  .crt-beam { background: color(display-p3 0.9 1 0.93); box-shadow: 0 0 6px 1px color(display-p3 0.62 1 0.72), 0 0 22px 4px color(display-p3 0.25 1 0.45 / 0.55); }
+  .crt-dot { background: color(display-p3 0.86 1 0.9); box-shadow: 0 0 10px 4px color(display-p3 0.3 1 0.5), 0 0 30px 10px color(display-p3 0.2 1 0.42 / 0.35); }
+}
+/* HDR screens: the beam and the dot are PQ-encoded images (tools/hdr-assets.mjs) whose core is
+   brighter than SDR white, like the hot spot of a real tube. Only these two, only for a moment. */
+@media (dynamic-range: high) {
+  .crt-beam {
+    top: calc(50% - 16px); height: 32px; box-shadow: none; dynamic-range-limit: no-limit;
+    background: url(/assets/crt/beam-hdr.png) center / 100% 100% no-repeat;
+  }
+  .crt-dot {
+    width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 0; box-shadow: none; dynamic-range-limit: no-limit;
+    background: url(/assets/crt/dot-hdr.png) center / 100% 100% no-repeat;
+  }
+}
+
 /* ---------- effects toggle in the header ---------- */
 .fx-toggle { display: none; padding: 2px 7px; border: 1px solid var(--rule); background: none; color: var(--meta); font: 500 12px var(--mono); cursor: pointer; }
 html.js .fx-toggle { display: inline-block; }

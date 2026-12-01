@@ -30,6 +30,12 @@ export function initCrt() {
     shell.append(glass);
   }
 
+  // On an HDR display the beam and the dot are images (crt.css); fetch them now so the short
+  // power-off beam does not appear before its image has loaded.
+  if (matchMedia('(dynamic-range: high)').matches) {
+    for (const name of ['beam-hdr.png', 'dot-hdr.png']) new Image().src = `/assets/crt/${name}`;
+  }
+
   initCursor({ input, field, settings });
   initAfterglow({ screen, output, settings });
   startUp(frame, settings);
