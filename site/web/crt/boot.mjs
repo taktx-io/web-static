@@ -34,7 +34,7 @@ const SCRIPT = [
   [320, ''],
   [220, 'Booting from fixed disk 0 ...'],
   ['rattle', 0.9],
-  [700, null], // the last line stays with the cursor for a moment
+  [1500, null], // the last line stays with the cursor for a moment, like a disk being read
 ];
 
 // Boot sounds, synthesised with Web Audio (no audio files), quiet, original: the POST beep after the
@@ -97,7 +97,7 @@ function bootSound(signal) {
 }
 
 /** Runs the boot screen. Resolves when it has finished or was skipped. */
-export function bootScreen({ lang = document.documentElement.lang } = {}) {
+export function bootScreen({ lang = document.documentElement.lang, powerUp = null } = {}) {
   const el = document.createElement('div');
   el.className = 'crt-boot';
   el.setAttribute('aria-hidden', 'true');
@@ -110,7 +110,8 @@ export function bootScreen({ lang = document.documentElement.lang } = {}) {
   const ctl = new AbortController();
   const skip = (e) => { e.preventDefault(); e.stopPropagation(); ctl.abort(); };
   window.addEventListener('keydown', skip, { capture: true });
-  el.addEventListener('click', skip);
+  // a click or tap anywhere skips it too (while the tube opens, the screen is only a line)
+  window.addEventListener('pointerdown', skip, { capture: true });
 
   const lines = [];
   const show = (current = '') => {
@@ -123,6 +124,8 @@ export function bootScreen({ lang = document.documentElement.lang } = {}) {
   const sound = bootSound(ctl.signal);
   const run = async () => {
     show();
+    // the monitor comes on first; the BIOS text starts once the picture has opened
+    if (powerUp) await Promise.race([powerUp(el), new Promise((r) => ctl.signal.addEventListener('abort', r, { once: true }))]);
     for (const step of SCRIPT) {
       if (ctl.signal.aborted) return;
       if (step[0] === 'beep') { sound?.beep(); continue; }
@@ -145,6 +148,7 @@ export function bootScreen({ lang = document.documentElement.lang } = {}) {
   return run().finally(() => {
     sound?.done();
     window.removeEventListener('keydown', skip, { capture: true });
+    window.removeEventListener('pointerdown', skip, { capture: true });
     el.remove();
   });
 }

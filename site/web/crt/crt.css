@@ -54,7 +54,7 @@ html.crt-cursor .shellprompt input { caret-color: transparent; }
 
 /* ---------- boot screen (first visit of a session, and reboot) ----------
    html.boot is set by a tiny inline script before first paint, so the page does not flash before the
-   boot screen; it is removed when the boot screen mounts, or after 5 s whatever happens. */
+   boot screen; it is removed when the boot screen mounts, or after 7 s whatever happens. */
 html.boot body::after { content: ""; position: fixed; inset: 0; z-index: 95; background: var(--void); }
 .crt-boot {
   position: fixed; inset: 0; z-index: 96; background: var(--void); cursor: pointer;
@@ -69,22 +69,11 @@ html.crt-scanlines .crt-boot { background-image: repeating-linear-gradient(to bo
 @media (max-width: 700px) { .boot-text { font-size: 13px; } }
 
 /* ---------- power-on (once per session) and reboot ----------
-   An overlay mask opens from a horizontal line in the middle. The page underneath is live from the
-   first moment: the mask takes no pointer events and is hidden from assistive technology. */
-.crt-open { position: fixed; inset: 0; z-index: 90; pointer-events: none; display: none; }
-.crt-open i { position: absolute; left: 0; right: 0; background: var(--void); }
-.crt-open .top { top: 0; height: 50%; transform-origin: top; }
-.crt-open .bottom { bottom: 0; height: 50%; transform-origin: bottom; }
-.crt-open .beam { top: 50%; left: 5%; right: 5%; height: 1px; background: #6ACB85; box-shadow: 0 0 8px #61B77C; opacity: 0; }
-html.crt-persistence .crt-open.opening { display: block; }
-html.crt-persistence .crt-open.opening .top,
-html.crt-persistence .crt-open.opening .bottom { animation: mask-open .58s cubic-bezier(.28, .7, .3, 1) both; }
-html.crt-persistence .crt-open.opening .beam { animation: line-open .58s linear both; }
-html.crt-persistence .frame.powering { animation: screen-glow .58s ease-out both; }
-@keyframes mask-open { 0%, 14% { transform: scaleY(.997); } 28% { transform: scaleY(.84); } 100% { transform: scaleY(0); } }
-@keyframes line-open { 0%, 15% { opacity: .42; } 40%, 100% { opacity: 0; } }
-@keyframes screen-glow { 0%, 14% { opacity: .65; } 28% { opacity: .9; } 100% { opacity: 1; } }
+   Power-on (power.mjs, Web Animations): a bright line in the middle opens up to the picture, which
+   settles with a brief degauss wobble. Power-off: the picture collapses to a line, then a dot. The
+   page underneath is live throughout; the overlays take no pointer events and are aria-hidden. */
 
+.crt-beam { position: fixed; left: 4%; right: 4%; top: calc(50% - 1px); height: 2px; z-index: 97; pointer-events: none; opacity: 0; background: #e6fff0; box-shadow: 0 0 6px 1px #b9ffd0, 0 0 22px 4px #79ffaa88; }
 .crt-off { position: fixed; inset: 0; z-index: 89; background: var(--void); pointer-events: none; opacity: 0; }
 .crt-dot {
   position: fixed; left: 50%; top: 50%; z-index: 91; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
@@ -151,14 +140,14 @@ html:not(.crt-persistence) .guru-box { animation: none; }
 @media (max-width: 700px) { .guru, .guru p { font-size: 12px; } .guru-box { border-width: 4px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .phosphor-caret, .afterimage, .frame.powering, .crt-open i, .guru-box { animation: none !important; }
-  .crt-open, .crt-boot { display: none !important; }
+  .phosphor-caret, .afterimage, .frame.powering, .guru-box { animation: none !important; }
+  .crt-beam, .crt-boot { display: none !important; }
   html.boot body::after { display: none; }
   .afterimage, .prompt-glow { display: none !important; }
 }
 @media print {
   .screen, .input-area { background-image: none !important; box-shadow: none !important; }
-  .screen::after, .afterimage, .prompt-phosphor, .crt-open, .crt-boot, .crt-off, .crt-dot, .guru, .fx-toggle, .tty { display: none !important; }
+  .screen::after, .afterimage, .prompt-phosphor, .crt-beam, .crt-boot, .crt-off, .crt-dot, .guru, .fx-toggle, .tty { display: none !important; }
   html.js.textmode .frame { position: static; opacity: 1; }
   html.boot body::after { display: none !important; }
   .output, .sidebar, .input-area { text-shadow: none !important; }
