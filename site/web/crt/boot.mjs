@@ -145,9 +145,9 @@ function bootSound(signal) {
       const len = ctx.sampleRate * 2; const buf = ctx.createBuffer(1, len, ctx.sampleRate); const d = buf.getChannelData(0);
       let b = 0; for (let i = 0; i < len; i++) { b = 0.985 * b + 0.015 * (Math.random() * 2 - 1); d[i] = b * 6; } // brown-ish noise
       const fan = ctx.createBufferSource(); fan.buffer = buf; fan.loop = true;
-      const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 650;
+      const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 480;
       const fb = ctx.createBiquadFilter(); fb.type = 'peaking'; fb.frequency.value = 180; fb.gain.value = 6; fb.Q.value = 1.5; // fan blade rumble
-      const fg = ctx.createGain(); fg.gain.setValueAtTime(0, t); fg.gain.linearRampToValueAtTime(0.05, t + 0.8);
+      const fg = ctx.createGain(); fg.gain.setValueAtTime(0, t); fg.gain.linearRampToValueAtTime(0.016, t + 0.8);
       fan.connect(fl); fl.connect(fb); fb.connect(fg); fg.connect(out); fan.start(t);
       // disk motor: 3600 rpm → a 60 Hz note with harmonics, softened
       const motor = ctx.createOscillator(); motor.type = 'triangle';
