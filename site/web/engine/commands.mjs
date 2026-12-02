@@ -510,15 +510,26 @@ const DEFS = [
   },
   {
     // Easter egg: the degauss button of an old monitor.
-    name: 'degauss', synopsis: 'degauss', pipe: 'none', hidden: true,
-    summary: { nl: '', en: '' }, description: { nl: '', en: '' }, examples: [],
+    name: 'degauss', synopsis: 'degauss', pipe: 'none',
+    summary: { nl: 'Demagnetiseer de beeldbuis', en: 'Degauss the picture tube' },
+    description: {
+      nl: 'De knop van een oude monitor: een dreun, het beeld trilt en komt tot rust. Zonder CRT-effecten of met verminderde beweging alleen het geluid.',
+      en: 'The button on an old monitor: a thunk, the picture shudders and settles. With CRT effects off or reduced motion, only the sound.',
+    },
+    examples: ['degauss'],
     run(ctx) { return { effect: 'degauss', lines: [line(span(msg(ctx.lang, 'degaussed'), { c: 'meta' }))] }; },
   },
   // Easter egg: banging on the side of the set. The CRT layer decides what happens (a jolt, now and
   // then a rolling picture) and the terminal picks the message.
-  ...['bang', 'whack', 'slap', 'klap', 'mep'].map((name) => ({
-    name, synopsis: name, pipe: 'none', hidden: true,
-    summary: { nl: '', en: '' }, description: { nl: '', en: '' }, examples: [],
+  // bang and klap are listed in help; whack, slap and mep stay hidden.
+  ...['bang', 'klap', 'whack', 'slap', 'mep'].map((name) => ({
+    name, synopsis: name, pipe: 'none', hidden: !['bang', 'klap'].includes(name),
+    summary: { nl: 'Geef de monitor een klap', en: 'Bang on the side of the monitor' },
+    description: {
+      nl: 'Een klap op de kast: het beeld schokt en komt terug. Soms gaat het beeldrollen mis; een volgende klap helpt dan. Ook: drie keer klikken op de rand van het scherm, of je telefoon schudden nadat je bang of klap hebt getypt.',
+      en: 'A hand on the side of the cabinet: the picture jolts and settles. Sometimes it starts to roll; another bang fixes that. Also: a triple click on the edge of the screen, or shaking your phone once you have typed bang.',
+    },
+    examples: [name],
     run() { return { effect: 'bang', lines: [] }; },
   })),
   {

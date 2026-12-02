@@ -281,7 +281,7 @@ test('less in mode 80x25 pages by rows with a reverse-video status line', async 
   await expect(page.locator('.tty-prompt')).toBeVisible();
 });
 
-test('the glass over the screen switches with display glass; degauss is a hidden easter egg', async ({ page }) => {
+test('the glass over the screen switches with display glass; degauss is listed in help', async ({ page }) => {
   await expect.poll(() => htmlClass(page)).toContain('crt-glass');
   await expect(page.locator('.shell .tube-glass')).toHaveAttribute('aria-hidden', 'true');
   expect(await page.locator('.tube-glass').evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
@@ -292,7 +292,7 @@ test('the glass over the screen switches with display glass; degauss is a hidden
   await type(page, 'degauss');
   await expect(page.locator('#output')).toContainText('degaussed');
   await type(page, 'help');
-  await expect(page.locator('#output')).not.toContainText('degauss ');
+  await expect(page.locator('#output')).toContainText('Degauss the picture tube');
 });
 
 test('banging on the set: a jolt, sometimes a rolling picture that the next bang fixes; a triple click on the bezel bangs too', async ({ page }) => {
@@ -311,5 +311,6 @@ test('banging on the set: a jolt, sometimes a rolling picture that the next bang
   await expect(page.locator('#output')).toContainText('Banging rarely helps');
   await expect(page.locator('#output [data-cmd="degauss"]').last()).toBeVisible();
   await type(page, 'help');
-  await expect(page.locator('#output')).not.toContainText('bang ');
+  await expect(page.locator('#output')).toContainText('Bang on the side of the monitor');
+  await expect(page.locator('#output')).not.toContainText('whack');
 });
