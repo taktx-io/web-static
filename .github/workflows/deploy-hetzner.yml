@@ -82,8 +82,8 @@ jobs:
           printf '%s\n' "${{ secrets.HETZNER_SSH_KEY }}" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           printf '%s\n' "${{ secrets.HETZNER_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
           SSH="ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes"
-          rsync -az --delete -e "$SSH" "release/$RELEASE/" "$USER@$HOST:/opt/taktx/releases/$RELEASE/"
-          rsync -az -e "$SSH" release/app/ "$USER@$HOST:/opt/taktx/"
+          rsync -az --chmod=Da+rx,Fa+r --delete -e "$SSH" "release/$RELEASE/" "$USER@$HOST:/opt/taktx/releases/$RELEASE/"
+          rsync -az --chmod=Da+rx,Fa+r -e "$SSH" release/app/ "$USER@$HOST:/opt/taktx/"
           $SSH "$USER@$HOST" "set -e
             cd /opt/taktx
             ln -sfn $RELEASE releases/current.new && mv -T releases/current.new releases/current
