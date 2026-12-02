@@ -4,6 +4,43 @@ Hand-back report. The first section summarises the result, the verification agai
 maintain the site, and the open points. The phase sections below it (newest first after phase 1) keep
 the detail of what was built and tested in each phase.
 
+## Wrap-up and preview (2026-12-02)
+
+**Live:** https://preview.taktx.io on a Hetzner CX23 (Nuremberg), `SITE_MODE=preview-locked`: the
+whole stack (site, `/flow/`, assistant on Mistral, voice on Voxtral) behind a password, `noindex` on
+every response. `taktx.io` stays on GitHub Pages. Deployed by hand (runbook §3); the GitHub deploy
+workflow is not set up (no secrets). Checked from outside: HTTPS with a Let's Encrypt certificate,
+401 everywhere without the login, `X-Robots-Tag`, CSP; the assistant and voice checked by Eric.
+
+**Added since the podium:** HDR and wide-colour green for the power beam and dot; `degauss`, `bang`
+/ `klap` (in help; also a triple click on the bezel or a phone shake) with an occasional rolling
+picture; CRT effects on by default in `mode 80x25` (its own settings, glass over the text screen); a
+`[ sound on ]` button on the boot screen that boots again with sound; an old-PC fan and disk sound
+that fades out; preview modes in the Caddy config (`deploy/modes/`, runbook §5a).
+
+**Fixed during the deploy:** security headers were missing on error responses (404, the password
+prompt); the assistant could not read its own files when copied from a Mac (Dockerfile and rsync
+now set readable permissions). **Fixed in the assistant:** invented games (Pong, Snake, a
+`list_directory` command) — Dutch word forms now match, the help page reaches the corpus one command
+per line, and the prompt forbids naming commands or games outside the sources; voice limits no
+longer trip after a few sentences (early transcriptions count as live text; defaults raised to 20 voice
+requests and 8 questions per minute per visitor, `MONTHLY_BUDGET` stays the ceiling).
+
+**Tests at wrap-up:** `npm run build` OK; 169 unit tests; evaluation set 42/42 with the mock and
+39–40/42 against Mistral (misses vary per run: a language detection, a contact hint, a source
+reference); end to end 151 passed on `dist/site` and 161 on `dist/pages` incl. `/flow/`.
+
+**Still for Eric:**
+- Copy the header fix to the server (`deploy/Caddyfile`, runbook §3), set a spending limit for the
+  preview's Mistral key, take a Hetzner snapshot.
+- Revoke the temporary Mistral key used for the tests in the build environment (it still worked on
+  2026-12-02).
+- The slogan ("Different tools. Same curiosity." → something like "Tools change. Curiosity stays."),
+  with the external advisor; the English slogan stays on the Dutch site too.
+- The open points below (CV review, insights import, factual review, DNS cutover date) still stand.
+- Not verified here: the HDR beam on a real HDR screen, the boot and bang sounds by ear, barge-in
+  echo on real speakers.
+
 ## Follow-up: positioning and voice (2026-11-30)
 
 Brief: `docs/briefs/phosphor-workstation-followup.md`.
@@ -615,11 +652,11 @@ Status: **done, waiting for review.**
    - Enexis: only "business process automation, Flowable, TypeScript" so far; a short description of the
      assignment can be added when you want.
 2. **Mistral:** confirm model (`mistral-small-latest`) and price on mistral.ai; a separate API key; a
-   spending limit in the Mistral console; confirm the defaults (monthly ceiling 5; 4 questions per
-   minute and 40 per day per visitor; 1,000 per day site-wide); optionally request zero data retention.
+   spending limit in the Mistral console; confirm the defaults (monthly ceiling 5; 8 questions per
+   minute and 100 per day per visitor; 1,000 per day site-wide); optionally request zero data retention.
    Then run `npm run eval:assistant` against the real model.
-3. **Server:** order it (CX23, or CX33/CPX22 if unavailable; Falkenstein or Nuremberg), follow the
-   runbook, add the four deploy secrets and a protected `production` environment in GitHub.
+3. **Server:** done for the preview (CX23, preview.taktx.io, 2026-12-02). For deploys from GitHub:
+   add the four deploy secrets and a protected `production` environment.
 4. **DNS cutover date**; verify on a temporary hostname first; retire GitHub Pages afterwards.
 5. **Insights:** the LinkedIn archive export (and approval of which Medium and LinkedIn articles to
    publish) for the Insights import. Medium could not be fetched from the build environment.
