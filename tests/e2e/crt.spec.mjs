@@ -210,6 +210,23 @@ test('any key skips the boot screen, and the key does not reach the prompt', asy
   await expect(page.locator('#cmd')).toHaveValue('');
 });
 
+test('a first visit boots silently, with a sound on button that boots again with sound', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.evaluate(() => { sessionStorage.removeItem('taktx.powered'); localStorage.setItem('taktx.sound', 'off'); });
+  await page.reload();
+  const btn = page.locator('.boot-sound');
+  await expect(btn).toBeVisible();
+  await expect(page.locator('.boot-text')).toContainText('Memory test', { timeout: 8000 });
+  await btn.click();
+  await expect(page.locator('.crt-boot')).toBeVisible(); // not skipped: it boots again
+  await expect(page.locator('.boot-text')).not.toContainText('Memory test');
+  await expect(btn).toHaveCount(0); // sound is allowed now
+  expect(await page.evaluate(() => localStorage.getItem('taktx.sound'))).toBeNull();
+  await expect(page.locator('.boot-text')).toContainText('Memory test', { timeout: 8000 });
+  await page.keyboard.press('x');
+  await expect(page.locator('.crt-boot')).toHaveCount(0);
+});
+
 test('no boot screen with reduced motion', async ({ browser }) => {
   const ctx = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await ctx.newPage();

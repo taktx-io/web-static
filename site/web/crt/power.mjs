@@ -102,7 +102,8 @@ async function bootAndSwitch(frame) {
   black.className = 'crt-off'; black.setAttribute('aria-hidden', 'true'); black.style.opacity = '1';
   black.style.pointerEvents = 'auto'; // nothing underneath is clickable while the BIOS runs
   document.body.append(black);
-  await bootScreen({ powerUp: tubeOn });
+  // "sound on" on the boot screen: a short black pause, then the whole boot again, with sound
+  while ((await bootScreen({ powerUp: tubeOn })) === 'sound') await new Promise((r) => setTimeout(r, 600));
   black.remove();
   await modeSwitch(frame);
 }

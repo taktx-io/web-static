@@ -61,7 +61,9 @@ html.boot body::after { content: ""; position: fixed; inset: 0; z-index: 95; bac
   padding: clamp(16px, 4vw, 48px); display: flex; flex-direction: column; justify-content: space-between;
 }
 .boot-text { margin: 0; font: 400 15px/1.5 var(--mono); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
-.boot-hint { margin: 0; font: 400 13px/1.5 var(--mono); color: var(--meta); max-width: none; }
+.boot-hint { margin: 0; font: 400 13px/1.5 var(--mono); color: var(--meta); max-width: none; display: flex; flex-wrap: wrap; gap: .5em 2ch; justify-content: space-between; }
+.boot-sound { font: inherit; color: var(--meta); background: none; border: 0; padding: 0; cursor: pointer; opacity: .75; }
+.boot-sound:hover { color: var(--text); opacity: 1; }
 html.crt-glow .boot-text { text-shadow: 0 0 .85px #B5FFCC35, 0 0 3px #79FFAA22; }
 html.crt-scanlines .crt-boot { background-image: repeating-linear-gradient(to bottom, #79FFAA0D 0 1px, transparent 1px 2px); }
 .boot-cursor { display: inline-block; width: .6em; height: 1.1em; vertical-align: -.2em; background: var(--cursor); animation: boot-blink 1s steps(1, end) infinite; }

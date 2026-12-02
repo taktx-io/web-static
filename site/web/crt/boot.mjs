@@ -7,6 +7,15 @@ const HINT = {
   nl: 'Druk op een toets om over te slaan',
   en: 'Press any key to skip',
 };
+// The browser keeps a page silent until the visitor has clicked or typed, so a first visit boots
+// without sound. A small button offers it: one click is permission enough, and the machine boots
+// again from the start, now with its beep, fan and disk.
+const SOUND = { nl: 'geluid aan', en: 'sound on' };
+const SOUND_TITLE = { nl: 'Opnieuw opstarten met geluid', en: 'Boot again with sound' };
+const silent = () => {
+  try { if (localStorage.getItem('taktx.sound') === 'off') return true; } catch { /* default on */ }
+  return navigator.userActivation?.hasBeenActive === false;
+};
 
 const sleep = (ms, signal) => new Promise((resolve) => {
   if (signal.aborted) return resolve();
@@ -175,19 +184,35 @@ function bootSound(signal) {
   };
 }
 
-/** Runs the boot screen. Resolves when it has finished or was skipped. */
+/** Runs the boot screen. Resolves when it has finished or was skipped: 'sound' when the visitor asked
+ * for sound and it should boot again, otherwise undefined. */
 export function bootScreen({ lang = document.documentElement.lang, powerUp = null } = {}) {
   const el = document.createElement('div');
   el.className = 'crt-boot';
   el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = `<pre class="boot-text"></pre><p class="boot-hint"></p>`;
-  el.querySelector('.boot-hint').textContent = HINT[lang] ?? HINT.en;
+  el.innerHTML = `<pre class="boot-text"></pre><p class="boot-hint"><span></span></p>`;
+  el.querySelector('.boot-hint span').textContent = HINT[lang] ?? HINT.en;
+  let withSound = false;
+  if (silent()) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'boot-sound'; btn.tabIndex = -1;
+    btn.textContent = `[ ${SOUND[lang] ?? SOUND.en} ]`; btn.title = SOUND_TITLE[lang] ?? SOUND_TITLE.en;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      try { localStorage.removeItem('taktx.sound'); } catch { /* default on */ }
+      withSound = true; ctl.abort();
+    });
+    el.querySelector('.boot-hint').append(btn);
+  }
   const pre = el.querySelector('.boot-text');
   document.body.append(el);
   document.documentElement.classList.remove('boot');
 
   const ctl = new AbortController();
-  const skip = (e) => { e.preventDefault(); e.stopPropagation(); ctl.abort(); };
+  const skip = (e) => {
+    if (e.type === 'pointerdown' && e.target instanceof Element && e.target.closest('.boot-sound')) return; // its click restarts
+    e.preventDefault(); e.stopPropagation(); ctl.abort();
+  };
   window.addEventListener('keydown', skip, { capture: true });
   // a click or tap anywhere skips it too (while the tube opens, the screen is only a line)
   window.addEventListener('pointerdown', skip, { capture: true });
@@ -235,5 +260,5 @@ export function bootScreen({ lang = document.documentElement.lang, powerUp = nul
     window.removeEventListener('keydown', skip, { capture: true });
     window.removeEventListener('pointerdown', skip, { capture: true });
     el.remove();
-  });
+  }).then(() => (withSound ? 'sound' : undefined));
 }
