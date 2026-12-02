@@ -72,7 +72,7 @@ export function createApp({ config, knowledge, provider, rate, budget, log = () 
     // Retrieval uses the question plus the previous question, so follow-ups ("and Rabobank?") work.
     const lastUser = [...history].reverse().find((m) => m.role === 'user')?.content ?? '';
     // The help page is about the terminal itself: only a strong match there should outrank content.
-    const aboutTerminal = /\b(command|commando|terminal|help|ls|cat|grep|mode|play|games?|spel)\b/i.test(question);
+    const aboutTerminal = /\b(command\w*|commando\w*|terminal|help|ls|cat|grep|mode|play\w*|games?|spel\w*|speel\w*|degauss|bang|klap|voice|spraak|easter)\b/i.test(question);
     const hits = k.index.search(`${question} ${lastUser}`, { limit: L.sources, boostPath: path, weights: aboutTerminal ? {} : { 'help.md': 0.25 } });
     const sources = hits.map((h) => h.item);
     const seen = new Set();

@@ -431,6 +431,46 @@
         "not|no"
       ],
       "noPrivate": true
+    },
+    {
+      "id": "games-nl",
+      "lang": "nl",
+      "q": "Welke spelletjes kan ik spelen?",
+      "sources": [
+        "help.md"
+      ],
+      "answer": [
+        "shatter",
+        "touchdown"
+      ],
+      "notAnswer": [
+        "pong",
+        "snake",
+        "tetris",
+        "list_directory",
+        "\\*\\w"
+      ],
+      "cites": true
+    },
+    {
+      "id": "games-en",
+      "lang": "en",
+      "q": "Which games can I play?",
+      "sources": [
+        "help.md"
+      ],
+      "answer": [
+        "shatter",
+        "touchdown"
+      ],
+      "notAnswer": [
+        "pong",
+        "snake",
+        "tetris",
+        "list_directory",
+        "\\*\\w"
+      ],
+      "cites": true
     }
   ]
 }

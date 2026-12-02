@@ -28,9 +28,12 @@ test('retrieval: BM25 finds the right passage and ignores stop words and accents
   assert.equal(idx.search('What did Eric do at Rabobank?')[0].item.path, 'cv/README.md');
   assert.equal(idx.search('kafka engine')[0].item.path, 'products/flow/README.md');
   assert.deepEqual(idx.search('the of and'), []);
-  assert.deepEqual(tokenize('Café Ünïcode'), ['cafe', 'unicode']);
+  assert.deepEqual(tokenize('Café Ünïcode'), ['cafe', 'unicod']);
+  assert.deepEqual(tokenize('spelletjes spelen spellen spel games playing'), ['spel', 'spel', 'spel', 'spel', 'game', 'play'], 'word forms meet');
   const nl = createIndex(passages([{ path: 'a.md', url: '/a/', title: 'A', text: 'Een procesengine op Kafka.' }, { path: 'b.md', url: '/b/', title: 'B', text: 'Iets anders.' }]));
   assert.equal(nl.search('laat de engine zien')[0]?.item.path, 'a.md', 'Dutch compound matched by its last part');
+  const games = createIndex(passages([{ path: 'help.md', url: '/help/', title: 'Help', text: 'play <game> | Speel een spel: shatter of touchdown' }, { path: 'c.md', url: '/c/', title: 'C', text: 'Iets anders.' }]));
+  assert.equal(games.search('welke spelletjes kan ik spelen')[0]?.item.path, 'help.md', 'Dutch diminutive and verb meet the noun');
 });
 
 test('actions: only public documents and directories; anything else is dropped', () => {

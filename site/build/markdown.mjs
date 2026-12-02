@@ -143,6 +143,10 @@ export function toPlainText(html) {
     .replace(/<li[^>]*>/g, '\n- ')
     .replace(/<h([1-6])[^>]*>/g, (_, n) => '\n' + '#'.repeat(Number(n)) + ' ')
     .replace(/<(td|th)(\s[^>]*)?>/g, ' | ')
+    // help's command list: "play <game>: Start een van de twee vectorspellen …" on one line, and its
+    // examples as typed commands, so a passage read on its own still says which command is which
+    .replace(/<\/dt>\s*<dd>\s*<p>/g, ': ')
+    .replace(/<p class="examples">/g, '\n$ ')
     .replace(/<\/(p|h[1-6]|li|tr|pre|blockquote|div|ul|ol|table|figure|dt|dd|dl)>|<br\s*\/?>/g, '\n')
     .replace(/<a class="(command-tile|route|file)"/g, '\n$&')
     .replace(/<[^>]+>/g, '')
