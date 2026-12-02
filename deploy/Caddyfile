@@ -54,8 +54,10 @@ import modes/{$SITE_MODE:production}-www.caddy
 		Permissions-Policy "camera=(), microphone=(self), geolocation=(), interest-cohort=()"
 		Cross-Origin-Opener-Policy "same-origin"
 		X-Frame-Options "DENY"
-		-Server
 	}
+	# Separate: removing a header delays its whole block until a normal response is written, so in the
+	# block above it kept the security headers off error pages (404, the preview's password prompt).
+	header -Server
 
 	# Production or preview (noindex, optionally a password).
 	import modes/{$SITE_MODE:production}.caddy
