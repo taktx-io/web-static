@@ -152,7 +152,7 @@ Configuration in `/opt/taktx/.env` (see `deploy/.env.example`); after a change:
   console** as well. `MONTHLY_BUDGET` is our own ceiling, estimated from reported token usage with
   `PRICE_INPUT_PER_M` / `PRICE_OUTPUT_PER_M`; the console limit is the hard stop if anything goes wrong.
   The service logs a warning at 80% of `MONTHLY_BUDGET`.
-- **Limits** (defaults): 4 questions per minute and 40 per day per visitor, 60 per minute and 1000 per
+- **Limits** (defaults): 8 questions per minute and 100 per day per visitor, 60 per minute and 1000 per
   day for the whole site, 8 at once, questions up to 500 characters, answers up to 500 tokens, the last
   6 turns of history, 30 s timeout.
 - **Data:** Mistral processes API requests in the EEA by default and keeps API inputs and outputs for
@@ -186,8 +186,10 @@ Off by default: no microphone on the site, and `voice` says voice is not availab
   recreating `recogniser` and `assistant`.
 - **Check:** `curl -s https://taktx.io/api/assistant/voice` → `"stt":true`. Then on the site: mic,
   click mic and ask a question out loud.
-- **Limits:** `VOICE_MAX_SECONDS` (20), `VOICE_RATE_PER_MINUTE` (10), `VOICE_RATE_PER_DAY` (60),
-  `VOICE_GLOBAL_PER_DAY` (600), `VOICE_MAX_CONCURRENT` (6). Live transcription while speaking uses ten times these limits, counted separately.
+- **Limits:** `VOICE_MAX_SECONDS` (20), `VOICE_RATE_PER_MINUTE` (20), `VOICE_RATE_PER_DAY` (200),
+  `VOICE_GLOBAL_PER_DAY` (2000), `VOICE_MAX_CONCURRENT` (6). A spoken turn uses two (its transcription
+  and its spoken answer). Live transcription while speaking, and the early transcription at each pause,
+  use ten times these limits, counted separately. `MONTHLY_BUDGET` stays the ceiling on spending.
 - **Privacy:** for this option, update `privacy.md` first (see above). Parakeet is CC-BY-4.0: add the
   attribution when live.
 - **Permissions-Policy** in the Caddyfile allows the microphone for this site only (`microphone=(self)`).

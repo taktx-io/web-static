@@ -167,6 +167,7 @@ test('voice endpoints: live partials have their own limits and do not use up the
   const post = (q) => fetch(`${s.base}/transcribe${q}`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: pcm(1) });
   try {
     for (let i = 0; i < 5; i++) assert.equal((await post('?lang=nl&partial=1')).status, 200, `partial ${i}`);
+    for (let i = 0; i < 3; i++) assert.equal((await post('?lang=nl&early=1')).status, 200, `early ${i}: a pause mid-sentence`);
     assert.equal((await post('?lang=nl')).status, 200, 'the turn itself is still allowed');
     assert.equal((await post('?lang=nl')).status, 429);
     assert.ok(s.logs.some((l) => l.route === 'voice-partial'));

@@ -142,7 +142,7 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
     if (ev === 'end') { endTurn(); return; }
     if (ev === 'timeout') { m.send('pause'); say(msg(lang, 'voicePaused')); return; }
     // Probably done: transcribe the turn now, so the answer can start the moment the pause is long enough.
-    if (ev === 'pause') turn.eager = { n: turn.chunks.length, result: transcribe(turn, { partial: false }) };
+    if (ev === 'pause') turn.eager = { n: turn.chunks.length, result: transcribe(turn, { partial: false, early: true }) };
     if (ev === 'resume') turn.eager = null; // still talking: that early transcription is not the turn
     // Live text while speaking: the turn so far, about once a second.
     const now = performance.now();
@@ -191,12 +191,12 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
   }
 
   /** The turn so far → text. Never throws: { ok, status, code, text }. */
-  async function transcribe(t, { partial }) {
+  async function transcribe(t, { partial, early = false }) {
     const pcm = toPcm16(t.chunks, t.rate);
     if (pcm.length < 16000 * 0.3) return { ok: true, text: '' };
     const language = recogniseLanguage(lang, caps.sttLanguages);
     try {
-      const res = await fetch(`${ENDPOINT}/transcribe?lang=${encodeURIComponent(language)}${partial ? '&partial=1' : ''}`, {
+      const res = await fetch(`${ENDPOINT}/transcribe?lang=${encodeURIComponent(language)}${partial ? '&partial=1' : ''}${early ? '&early=1' : ''}`, {
         method: 'POST', signal: t.ctl.signal, headers: { 'content-type': 'application/octet-stream' }, body: pcm.buffer,
       });
       const body = await res.json().catch(() => ({}));
