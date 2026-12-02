@@ -182,3 +182,82 @@ export function degauss(frame, settings) {
     { transform: 'none', filter: 'brightness(1)' },
   ], { duration: 1400, easing: 'linear' }).finished.catch(() => {});
 }
+
+// A dull thud: a hand on the side of the cabinet. Lower and shorter than the degauss thunk, with a
+// little rattle of the casing. Synthesised, follows the sound setting.
+function thud() {
+  try { if (localStorage.getItem('taktx.sound') === 'off') return; } catch { /* default on */ }
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx || navigator.userActivation?.hasBeenActive === false) return;
+  try {
+    const ctx = new Ctx(); const t = ctx.currentTime + 0.01;
+    const body = ctx.createOscillator(); const bg = ctx.createGain();
+    body.frequency.setValueAtTime(70, t); body.frequency.exponentialRampToValueAtTime(34, t + 0.18);
+    bg.gain.setValueAtTime(0, t); bg.gain.linearRampToValueAtTime(0.3, t + 0.005); bg.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    body.connect(bg); bg.connect(ctx.destination); body.start(t); body.stop(t + 0.25);
+    const len = Math.floor(ctx.sampleRate * 0.12); const buf = ctx.createBuffer(1, len, ctx.sampleRate); const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3;
+    const noise = ctx.createBufferSource(); noise.buffer = buf;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+    const ng = ctx.createGain(); ng.gain.value = 0.22;
+    noise.connect(lp); lp.connect(ng); ng.connect(ctx.destination); noise.start(t);
+    setTimeout(() => ctx.close().catch(() => {}), 600);
+  } catch { /* no sound: fine */ }
+}
+
+function overlay(cls) {
+  const el = document.createElement('div'); el.className = cls; el.setAttribute('aria-hidden', 'true');
+  document.body.append(el);
+  return el;
+}
+
+// The picture jumps sideways and wobbles back, with a flicker and a few sync lines rolling through.
+function jolt(frame) {
+  const lines = overlay('crt-sync');
+  lines.animate([{ opacity: 0, backgroundPositionY: '0px' }, { opacity: .7, offset: .15 }, { opacity: 0, backgroundPositionY: '-180px' }],
+    { duration: 420, easing: 'linear' }).finished.catch(() => {}).finally(() => lines.remove());
+  return frame.animate([
+    { transform: 'none', filter: 'brightness(1)' },
+    { transform: 'translate(-9px, 2px) rotate(-.25deg)', filter: 'brightness(1.4)', offset: .06 },
+    { transform: 'translate(7px, -1px) rotate(.15deg)', filter: 'brightness(.7)', offset: .18 },
+    { transform: 'translate(-4px, 1px)', filter: 'brightness(1.2)', offset: .32 },
+    { transform: 'translate(2.5px, 0)', filter: 'brightness(.92)', offset: .48 },
+    { transform: 'translate(-1px, 0)', offset: .66 },
+    { transform: 'none', filter: 'brightness(1)' },
+  ], { duration: 650, easing: 'linear' }).finished.catch(() => {});
+}
+
+// Vertical hold lost: the picture jumps up and down and a black blanking bar rolls through, until
+// it locks again by itself after about two seconds, or at the next bang.
+function roll(frame) {
+  const bar = overlay('crt-vroll');
+  const barAnim = bar.animate([{ transform: 'translateY(-20vh)' }, { transform: 'translateY(110vh)' }],
+    { duration: 420, iterations: 5, easing: 'linear' });
+  const pic = frame.animate([
+    { transform: 'translateY(0)' }, { transform: 'translateY(-7%)', offset: .25 }, { transform: 'translateY(4%)', offset: .5 },
+    { transform: 'translateY(-5%)', offset: .75 }, { transform: 'translateY(0)' },
+  ], { duration: 420, iterations: 5, easing: 'linear' });
+  const stop = () => { barAnim.cancel(); pic.cancel(); bar.remove(); };
+  pic.finished.then(() => { stop(); if (rolling?.pic === pic) { rolling = null; jolt(frame); } }, () => {});
+  return { pic, stop };
+}
+
+let rolling = null;
+let bangs = [];
+/**
+ * `bang` (and a triple click on the bezel, or a shake): a hand on the side of the set. A thud, a
+ * jolt, and now and then (1 in 5) the picture loses vertical hold until it locks again or the next
+ * bang fixes it. Four bangs within a few seconds get a hint. Returns what happened — 'hit', 'roll',
+ * 'fixed' or 'many' — for the terminal's message. Without motion only the sound, and never a roll.
+ */
+export function bang(frame, settings, random = Math.random) {
+  thud();
+  const now = performance.now();
+  bangs = bangs.filter((t) => now - t < 6000); bangs.push(now);
+  const motion = settings.active().persistence && typeof frame.animate === 'function';
+  if (rolling) { rolling.stop(); rolling = null; if (motion) jolt(frame); return 'fixed'; }
+  if (bangs.length >= 4) { if (motion) jolt(frame); return 'many'; }
+  if (motion && random() < 0.2) { rolling = roll(frame); return 'roll'; }
+  if (motion) jolt(frame);
+  return 'hit';
+}

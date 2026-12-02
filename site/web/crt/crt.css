@@ -166,7 +166,7 @@ html:not(.crt-persistence) .guru-box { animation: none; }
 }
 @media print {
   .screen, .input-area { background-image: none !important; box-shadow: none !important; }
-  .screen::after, .afterimage, .prompt-phosphor, .crt-beam, .tube-glass, .crt-degauss, .crt-boot, .crt-off, .crt-dot, .guru, .fx-toggle, .tty { display: none !important; }
+  .screen::after, .afterimage, .prompt-phosphor, .crt-beam, .tube-glass, .crt-degauss, .crt-sync, .crt-vroll, .crt-boot, .crt-off, .crt-dot, .guru, .fx-toggle, .tty { display: none !important; }
   html.js.textmode .frame { position: static; opacity: 1; }
   html.boot body::after { display: none !important; }
   .output, .sidebar, .input-area { text-shadow: none !important; }
@@ -208,3 +208,9 @@ html.textmode .tube-glass { display: none; }
 /* degauss: a ring of distortion sweeping out from the middle */
 .crt-degauss { position: fixed; left: 50%; top: 50%; z-index: 92; width: 60vmax; height: 60vmax; margin: -30vmax 0 0 -30vmax; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, transparent 52%, rgba(121, 255, 170, .09) 60%, rgba(185, 245, 201, .14) 63%, rgba(0, 0, 0, .18) 67%, transparent 74%); mix-blend-mode: screen; }
+
+/* bang: sync lines rolling through the jolt, and the blanking bar when vertical hold is lost. */
+.crt-sync { position: fixed; inset: 0; z-index: 92; pointer-events: none; opacity: 0;
+  background: repeating-linear-gradient(to bottom, transparent 0 56px, rgba(121, 255, 170, .14) 56px 59px, transparent 59px 90px); }
+.crt-vroll { position: fixed; left: 0; right: 0; top: 0; height: 9vh; z-index: 92; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, #000 25%, #000 75%, transparent); }

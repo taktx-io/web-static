@@ -101,8 +101,17 @@ function bootSound(signal) {
   let ctx;
   try { ctx = new Ctx(); } catch { return null; }
   const out = ctx.createGain(); out.gain.value = 1; out.connect(ctx.destination);
-  const stop = () => { out.gain.setTargetAtTime(0, ctx.currentTime, 0.02); setTimeout(() => ctx.close().catch(() => {}), 200); };
-  signal.addEventListener('abort', stop, { once: true });
+  // When the real screen shows (or the boot is skipped) the machine does not go silent at once: the
+  // fan and the disk fade out over a few seconds, the whine sinking a little as they go.
+  let stopped = false; const running = [];
+  const stop = (fade = 1.4) => {
+    if (stopped) return; stopped = true;
+    const now = ctx.currentTime;
+    out.gain.cancelScheduledValues(now); out.gain.setValueAtTime(out.gain.value, now); out.gain.setTargetAtTime(0, now, fade);
+    for (const f of running) { f.cancelScheduledValues(now); f.setValueAtTime(f.value, now); f.exponentialRampToValueAtTime(Math.max(1, f.value * 0.6), now + fade * 4); }
+    setTimeout(() => ctx.close().catch(() => {}), fade * 5000 + 200);
+  };
+  signal.addEventListener('abort', () => stop(0.5), { once: true });
   // white noise, reused for the clicks
   const noise = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.05), ctx.sampleRate);
   const nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
@@ -126,15 +135,32 @@ function bootSound(signal) {
       g.gain.setValueAtTime(0.05, t + 0.17); g.gain.linearRampToValueAtTime(0, t + 0.19);
       osc.connect(g); g.connect(out); osc.start(t); osc.stop(t + 0.2);
     },
-    /** The disk motor spinning up and settling into a soft hum for `seconds`. */
-    spin(seconds) {
+    /**
+     * The machine running: the power supply's fan (filtered noise, a steady whoosh) from the start,
+     * and the hard disk spinning up — a low motor note and a faint whine rising over a few seconds —
+     * then holding steady until the boot is over (`done` fades it all out).
+     */
+    spin() {
       const t = ctx.currentTime + 0.02;
-      const o = ctx.createOscillator(); const lp = ctx.createBiquadFilter(); const g = ctx.createGain();
-      o.type = 'sawtooth'; o.frequency.setValueAtTime(30, t); o.frequency.exponentialRampToValueAtTime(118, t + 1.1);
-      lp.type = 'lowpass'; lp.frequency.value = 420;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.022, t + 0.5);
-      g.gain.setValueAtTime(0.022, t + seconds - 0.4); g.gain.linearRampToValueAtTime(0, t + seconds);
-      o.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + seconds + 0.05);
+      const len = ctx.sampleRate * 2; const buf = ctx.createBuffer(1, len, ctx.sampleRate); const d = buf.getChannelData(0);
+      let b = 0; for (let i = 0; i < len; i++) { b = 0.985 * b + 0.015 * (Math.random() * 2 - 1); d[i] = b * 6; } // brown-ish noise
+      const fan = ctx.createBufferSource(); fan.buffer = buf; fan.loop = true;
+      const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 650;
+      const fb = ctx.createBiquadFilter(); fb.type = 'peaking'; fb.frequency.value = 180; fb.gain.value = 6; fb.Q.value = 1.5; // fan blade rumble
+      const fg = ctx.createGain(); fg.gain.setValueAtTime(0, t); fg.gain.linearRampToValueAtTime(0.05, t + 0.8);
+      fan.connect(fl); fl.connect(fb); fb.connect(fg); fg.connect(out); fan.start(t);
+      // disk motor: 3600 rpm → a 60 Hz note with harmonics, softened
+      const motor = ctx.createOscillator(); motor.type = 'triangle';
+      motor.frequency.setValueAtTime(8, t + 0.6); motor.frequency.exponentialRampToValueAtTime(60, t + 4.5);
+      const ml = ctx.createBiquadFilter(); ml.type = 'lowpass'; ml.frequency.value = 300;
+      const mg = ctx.createGain(); mg.gain.setValueAtTime(0, t + 0.6); mg.gain.linearRampToValueAtTime(0.03, t + 3); mg.gain.linearRampToValueAtTime(0.018, t + 6);
+      motor.connect(ml); ml.connect(mg); mg.connect(out); motor.start(t + 0.6);
+      // the whine of the platters and bearings, rising with the motor
+      const whine = ctx.createOscillator(); whine.type = 'sine';
+      whine.frequency.setValueAtTime(120, t + 0.6); whine.frequency.exponentialRampToValueAtTime(1440, t + 4.5);
+      const wg = ctx.createGain(); wg.gain.setValueAtTime(0, t + 0.6); wg.gain.linearRampToValueAtTime(0.006, t + 3.5); wg.gain.linearRampToValueAtTime(0.0035, t + 6);
+      whine.connect(wg); wg.connect(out); whine.start(t + 0.6);
+      running.push(motor.frequency, whine.frequency, fl.frequency);
     },
     /** Seek clicks at irregular intervals for `seconds`: the rattle of a disk being read. */
     rattle(seconds) {
@@ -145,7 +171,7 @@ function bootSound(signal) {
         t += burst ? 0.018 + Math.random() * 0.02 : 0.04 + Math.random() * 0.11;
       }
     },
-    done() { if (!signal.aborted) setTimeout(stop, 300); },
+    done() { if (!signal.aborted) stop(1.4); },
   };
 }
 

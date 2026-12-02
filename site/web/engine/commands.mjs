@@ -514,6 +514,13 @@ const DEFS = [
     summary: { nl: '', en: '' }, description: { nl: '', en: '' }, examples: [],
     run(ctx) { return { effect: 'degauss', lines: [line(span(msg(ctx.lang, 'degaussed'), { c: 'meta' }))] }; },
   },
+  // Easter egg: banging on the side of the set. The CRT layer decides what happens (a jolt, now and
+  // then a rolling picture) and the terminal picks the message.
+  ...['bang', 'whack', 'slap', 'klap', 'mep'].map((name) => ({
+    name, synopsis: name, pipe: 'none', hidden: true,
+    summary: { nl: '', en: '' }, description: { nl: '', en: '' }, examples: [],
+    run() { return { effect: 'bang', lines: [] }; },
+  })),
   {
     name: 'guru', synopsis: 'guru', pipe: 'none', hidden: true,
     summary: { nl: '', en: '' }, description: { nl: '', en: '' }, examples: [],

@@ -531,6 +531,7 @@ export async function initTerminal({ crt = null } = {}) {
   let queue = Promise.resolve();
   const enqueue = (fn) => (queue = queue.then(fn, fn));
   const run = (cmd, opts) => enqueue(() => runNow(cmd, opts));
+  document.addEventListener('crt:bang', () => run('bang', { source: 'gesture' }));
 
   async function runNow(cmd, opts) {
     try {
@@ -549,8 +550,16 @@ export async function initTerminal({ crt = null } = {}) {
     const line = cmd.trim();
     if (!line) return;
     if (!(await ready)) { say(msg(lang, 'notFound', { cmd: line.split(/\s+/)[0] }), 'error'); return; }
-    remember(line);
+    if (source !== 'gesture') remember(line);
     const result = execute(line, session, env);
+    if (result.effect === 'bang') {
+      const what = crt ? crt.bang(source === 'typed') : 'hit';
+      appendBlock(line, [what === 'many'
+        ? [{ t: `${msg(lang, 'bang_many')} `, c: 'meta' }, { t: 'degauss', cmd: 'degauss' }, { t: '.', c: 'meta' }]
+        : [{ t: msg(lang, `bang_${what}`), c: 'meta' }]]);
+      resetStatus();
+      return;
+    }
     if (result.effect === 'clear') { closePager(false); emit('beforechange'); output.replaceChildren(); emit('changed'); resetStatus(); return; }
     if (result.effect === 'guru') {
       closePager(false);

@@ -294,3 +294,22 @@ test('the glass over the screen switches with display glass; degauss is a hidden
   await type(page, 'help');
   await expect(page.locator('#output')).not.toContainText('degauss ');
 });
+
+test('banging on the set: a jolt, sometimes a rolling picture that the next bang fixes; a triple click on the bezel bangs too', async ({ page }) => {
+  await page.evaluate(() => { Math.random = () => 0.9; }); // no roll on the first bang
+  await page.locator('.terminal-bar').dispatchEvent('click', { detail: 3 });
+  await expect(page.locator('#output')).toContainText('The picture jumps and settles');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('taktx.history') ?? '[]'))).not.toContain('bang');
+  await page.evaluate(() => { Math.random = () => 0.1; });
+  await type(page, 'bang');
+  await expect(page.locator('#output')).toContainText('Now the picture rolls');
+  await expect(page.locator('.crt-vroll')).toBeAttached();
+  await type(page, 'whack');
+  await expect(page.locator('#output')).toContainText('Picture locked');
+  await expect(page.locator('.crt-vroll')).toHaveCount(0);
+  await type(page, 'klap');
+  await expect(page.locator('#output')).toContainText('Banging rarely helps');
+  await expect(page.locator('#output [data-cmd="degauss"]').last()).toBeVisible();
+  await type(page, 'help');
+  await expect(page.locator('#output')).not.toContainText('bang ');
+});
