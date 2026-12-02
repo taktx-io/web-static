@@ -36,6 +36,18 @@ export function initCrt() {
     for (const name of ['beam-hdr.png', 'dot-hdr.png']) new Image().src = `/assets/crt/${name}`;
   }
 
+  // In mode 80x25 the glass sits over the text screen instead of the (invisible) page, and degauss
+  // and bang shake that screen.
+  const glass = shell?.querySelector('.tube-glass'); // kept: leaving 80x25 removes the text screen with it inside
+  const placeGlass = () => {
+    if (!glass) return;
+    const target = textMode.screen() ?? shell;
+    if (target && glass.parentElement !== target) target.append(glass);
+  };
+  document.addEventListener('crt:textmode', placeGlass);
+  placeGlass();
+  const tube = () => textMode.screen() ?? frame;
+
   initCursor({ input, field, settings });
   initAfterglow({ screen, output, settings });
   startUp(frame, settings);
@@ -79,8 +91,8 @@ export function initCrt() {
     settings,
     textMode,
     reboot: (reset) => reboot(frame, settings, reset),
-    degauss: () => degauss(frame, settings),
-    bang: (typed) => { if (typed && matchMedia('(pointer: coarse)').matches) listenForShake(); return bang(frame, settings); },
+    degauss: () => degauss(tube(), settings),
+    bang: (typed) => { if (typed && matchMedia('(pointer: coarse)').matches) listenForShake(); return bang(tube(), settings); },
     guru: (code, label) => showGuru({ screen: textMode.screen() ?? screen, input, code, label }),
   };
 }

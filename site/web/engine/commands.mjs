@@ -440,6 +440,7 @@ const DEFS = [
       if (args.length === 0) {
         const lines = KEYS.map((k) => line(span(k.padEnd(13)), span(word(current[k]), { c: current[k] ? 'strong' : 'meta' })));
         if (current.reducedMotion) lines.push(line(span(msg(ctx.lang, 'reducedMotion'), { c: 'meta' })));
+        if (current.profile === '80x25') lines.push(line(span(msg(ctx.lang, 'displayTextmode'), { c: 'meta' })));
         return { lines };
       }
       if (args.length !== 2 || !KEYS.includes(args[0]) || !['on', 'off'].includes(args[1])) {

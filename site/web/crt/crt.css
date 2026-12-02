@@ -203,7 +203,6 @@ html.crt-glass .tube-glass .hum {
 @keyframes crt-grain { 0% { transform: translate(0, 0); } 20% { transform: translate(-17px, 11px); } 40% { transform: translate(13px, -19px); } 60% { transform: translate(-9px, -7px); } 80% { transform: translate(21px, 15px); } 100% { transform: translate(0, 0); } }
 @keyframes crt-hum { to { transform: translateY(570%); } }
 @media (prefers-reduced-motion: reduce) { html.crt-glass .tube-glass::before { animation: none; } html.crt-glass .tube-glass .hum { display: none; } }
-html.textmode .tube-glass { display: none; }
 
 /* degauss: a ring of distortion sweeping out from the middle */
 .crt-degauss { position: fixed; left: 50%; top: 50%; z-index: 92; width: 60vmax; height: 60vmax; margin: -30vmax 0 0 -30vmax; border-radius: 50%; pointer-events: none;

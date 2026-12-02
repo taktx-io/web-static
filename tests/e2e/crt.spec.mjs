@@ -314,3 +314,27 @@ test('banging on the set: a jolt, sometimes a rolling picture that the next bang
   await expect(page.locator('#output')).toContainText('Bang on the side of the monitor');
   await expect(page.locator('#output')).not.toContainText('whack');
 });
+
+test('mode 80x25 has its own display settings, all on by default; the glass and bang move to the text screen', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'no room for 80×25 on a phone');
+  await type(page, 'display effects off');
+  await expect.poll(() => htmlClass(page)).not.toMatch(/\bcrt\b/);
+  await type(page, 'mode 80x25');
+  await expect(page.locator('.tty')).toBeVisible();
+  await expect.poll(() => htmlClass(page)).toMatch(/\bcrt\b.*crt-glass|crt-glass.*\bcrt\b/);
+  await expect(page.locator('.tty .tube-glass')).toBeAttached();
+  await type(page, 'display');
+  await expect(page.locator('.tty')).toContainText('settings of mode 80x25');
+  await page.evaluate(() => { Math.random = () => 0.9; });
+  await type(page, 'bang');
+  await expect(page.locator('.tty')).toContainText('The picture jumps and settles');
+  await type(page, 'display glow off');
+  await expect.poll(() => htmlClass(page)).not.toContain('crt-glow');
+  await type(page, 'mode auto');
+  await expect(page.locator('.tty')).toHaveCount(0);
+  await expect.poll(() => htmlClass(page)).not.toMatch(/\bcrt\b/);
+  await expect(page.locator('.shell .tube-glass')).toBeAttached();
+  await type(page, 'mode 80x25');
+  await expect.poll(() => htmlClass(page)).toMatch(/\bcrt\b/);
+  await expect.poll(() => htmlClass(page)).not.toContain('crt-glow');
+});

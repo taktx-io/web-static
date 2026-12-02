@@ -34,6 +34,7 @@ export function createTextMode({ root = document.documentElement } = {}) {
     font = measure();
     const on = mode === '80x25' && font >= MIN_FONT;
     const was = root.classList.contains('textmode') ? root.style.getPropertyValue('--tm-font') : '';
+    const changed = root.classList.contains('textmode') !== on;
     root.classList.toggle('textmode', on);
     if (on) root.style.setProperty('--tm-font', `${font}px`); else root.style.removeProperty('--tm-font');
     // The prompt's block cursor and glows measure the font: tell them it changed.
@@ -41,6 +42,7 @@ export function createTextMode({ root = document.documentElement } = {}) {
     const p = parts();
     if (on && !tty && p.input && p.output && p.promptLabel) tty = createTty(p);
     if (!on && tty) { tty.destroy(); tty = null; }
+    if (changed) document.dispatchEvent(new CustomEvent('crt:textmode', { detail: { on } }));
   };
 
   window.addEventListener('resize', apply);
