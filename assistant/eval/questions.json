@@ -482,6 +482,61 @@
       "answer": [
         "portfolio"
       ]
+    },
+    {
+      "id": "principles-microservices",
+      "lang": "nl",
+      "q": "Wat vindt TaktX van microservices?",
+      "sources": [
+        "principles.md"
+      ],
+      "answer": [
+        "eenvoud|eenvoudig|monoli"
+      ]
+    },
+    {
+      "id": "principles-vibe",
+      "lang": "en",
+      "q": "What is the difference between vibe coding and agentic engineering?",
+      "sources": [
+        "principles.md"
+      ],
+      "answer": [
+        "prototype|production"
+      ]
+    },
+    {
+      "id": "principles-trust",
+      "lang": "en",
+      "q": "What does TaktX want people to remember?",
+      "sources": [
+        "principles.md"
+      ],
+      "answer": [
+        "trust"
+      ]
+    },
+    {
+      "id": "about-cto",
+      "lang": "nl",
+      "q": "Ziet Eric zichzelf als CTO of als CEO?",
+      "sources": [
+        "about.md"
+      ],
+      "answer": [
+        "CTO"
+      ]
+    },
+    {
+      "id": "babbl-why",
+      "lang": "en",
+      "q": "Why did TaktX build Babbl?",
+      "sources": [
+        "products/babbl/README.md"
+      ],
+      "answer": [
+        "talk|conversation"
+      ]
     }
   ]
 }

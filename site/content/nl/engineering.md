@@ -27,6 +27,8 @@ Eigenaarschap verschuift van code naar systeem: minder vragen als "wie heeft dez
 
 Meer autonomie is niet per definitie beter. Een agent die meer zelf beslist, heeft betere kaders, evaluaties en terugvalopties nodig. En soms is gewone, deterministische software gewoon de betere keuze: goedkoper, sneller, voorspelbaar en beter te testen.
 
+De principes erachter, van eenvoud tot autonomie naar risico: zie [Uitgangspunten](/principles.md).
+
 ## Voorbeelden uit eigen werk
 
 vroemmm, Babbl en Terra Formata zijn volledig met agentic AI gebouwd, onder menselijke regie. TaktX Flow en GOESB laten de architectuurkant zien.

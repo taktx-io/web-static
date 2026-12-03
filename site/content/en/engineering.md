@@ -27,6 +27,8 @@ Ownership shifts from code to system: fewer questions like "who wrote this line"
 
 More autonomy is not better by definition. An agent that decides more on its own needs better boundaries, evaluations and fallbacks. And sometimes ordinary, deterministic software is simply the better choice: cheaper, faster, predictable and easier to test.
 
+The principles behind it, from simplicity to autonomy by risk: see [Principles](/principles.md).
+
 ## Examples from our own work
 
 vroemmm, Babbl and Terra Formata were built entirely with agentic AI, under human direction. TaktX Flow and GOESB show the architecture side.
