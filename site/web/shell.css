@@ -462,11 +462,19 @@ html.js.stage-mode:not(.textmode) .ai-question.long { max-width: 44ch; font-size
 .talk-item { display: block; width: 100%; padding: 11px 8px; border: 0; border-top: 1px solid var(--rule); background: none; color: var(--reading); font: 14px/1.45 var(--mono); text-align: left; cursor: pointer; }
 .talk-item:hover { background: var(--hover); color: var(--phosphor); }
 .talk-empty { color: var(--meta); font-size: 14px; }
+/* The calm home on the stage (2026-12-03): the headline, one line, the three actions and two example
+   questions; the second paragraph, the other questions and the Flow note are in Verkennen and without JS. */
+html.js.stage-mode:not(.textmode) .page.home > .lead + p,
+html.js.stage-mode:not(.textmode) .page.home > blockquote,
+html.js.stage-mode:not(.textmode) .page.home .ask-example:nth-child(n+3) { display: none; }
+html.js.stage-mode:not(.textmode) .page.home > .ctas { margin-top: 26px; }
 @media (max-width: 700px) {
   html.js:not(.textmode) .top { flex-wrap: wrap; row-gap: 6px; }
   html.js:not(.textmode) .top .modes { order: 3; flex-basis: 100%; justify-content: center; border: 0; border-top: 1px solid var(--rule); padding: 5px 0 0; }
   .modes .mode { padding: 5px 14px; font-size: 12px; }
   html.js.stage-mode:not(.textmode) .output { padding: 20px 15px 30px; }
+  html.js.stage-mode:not(.textmode) .page.home .cta { padding-block: 9px; }
+  html.js.stage-mode:not(.textmode) .page.home .cta-cmd { display: none; }
   .related-row { grid-template-columns: 1fr auto; gap: 4px 10px; }
   .related-row .rr-desc { grid-column: 1 / -1; grid-row: 2; font-size: 14px; }
   .stage-nav { top: 8px; right: 10px; }

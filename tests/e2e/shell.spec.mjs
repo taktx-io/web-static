@@ -19,7 +19,7 @@ test('the three home actions are visible in the first screen and run the same co
   const ctas = page.locator('.page .ctas a.cta');
   await expect(ctas).toHaveCount(3);
   expect(await ctas.evaluateAll((as) => as.map((a) => a.dataset.cmd))).toEqual(['ls products', 'ls expertise', 'contact']);
-  if (info.project.name !== 'mobile') for (let i = 0; i < 3; i++) await expect(ctas.nth(i)).toBeInViewport();
+  for (let i = 0; i < 3; i++) await expect(ctas.nth(i)).toBeInViewport();
   await expect(page.locator('.page .cta.primary')).toHaveText(/Let's talk/);
   await ctas.nth(0).click();
   await expect(page.locator('.term-block').last()).toContainText('ls products');
@@ -29,6 +29,19 @@ test('the three home actions are visible in the first screen and run the same co
   await page.locator('.page .cta.primary').click();
   await expect(page).toHaveURL('/en/contact/');
   await expect(page.locator('.output h1')).toBeVisible();
+});
+
+test('the home page on the stage is calm; Explore shows all of it', async ({ page }) => {
+  await page.goto('/en/');
+  const home = page.locator('.page.home');
+  await expect(home.locator('.lead')).toBeVisible();
+  await expect(home.locator('.lead + p')).toBeHidden();
+  await expect(home.locator('blockquote')).toBeHidden();
+  await expect(home.locator('.ask-example:visible')).toHaveCount(2);
+  await page.locator('.modes .mode').nth(1).click();
+  await expect(home.locator('.lead + p')).toBeVisible();
+  await expect(home.locator('blockquote')).toContainText('TaktX Flow');
+  await expect(home.locator('.ask-example:visible')).toHaveCount(4);
 });
 
 test('the prompt invites questions and help; example questions are one click', async ({ page }) => {

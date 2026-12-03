@@ -183,7 +183,7 @@ ${sidebar(site, doc.path)}
 <div class="stage-nav" hidden><button class="stage-back" type="button" hidden>← ${e(strings.back)}</button><button class="talk-toggle" type="button" aria-expanded="false" aria-controls="talk" hidden>${e(strings.talk)}</button></div>
 <div class="output" id="output" tabindex="0" role="region" aria-label="${e(strings.outputAria)}">
 <p class="executed"><span class="prompt-user">visitor@taktx</span> <span class="prompt">${e(tildePath(cwd))}$</span> <span class="cmd">${e(cmd)}</span></p>
-<article class="page" lang="${lang}">
+<article class="page${doc.path === 'README.md' ? ' home' : ''}" lang="${lang}">
 <p class="kicker">// ${e(displayName(doc.path) === 'help' ? 'help' : doc.path)}</p>
 ${article}${dirListing}${externalLinks(doc, strings)}${nextSteps(site, doc)}
 </article>
