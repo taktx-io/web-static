@@ -8,7 +8,7 @@
     },
     {
       "id": "cmd-cat",
-      "input": "cat cv/README.md",
+      "input": "cat portfolio/README.md",
       "expect": "command"
     },
     {
@@ -65,7 +65,7 @@
       "lang": "nl",
       "q": "Welke ervaring heeft Eric met BPMN en event-driven architecture?",
       "sources": [
-        "cv/README.md"
+        "portfolio/README.md"
       ],
       "answer": [
         "BPMN",
@@ -142,7 +142,7 @@
       "lang": "nl",
       "q": "Wat deed Eric bij Rabobank?",
       "sources": [
-        "cv/README.md"
+        "portfolio/README.md"
       ],
       "answer": [
         "Rabobank",
@@ -157,7 +157,7 @@
       "lang": "en",
       "q": "What is Eric working on at Enexis?",
       "sources": [
-        "cv/README.md"
+        "portfolio/README.md"
       ],
       "answer": [
         "Enexis",
@@ -169,7 +169,7 @@
       "lang": "en",
       "q": "What did he do at Alliander?",
       "sources": [
-        "cv/README.md"
+        "portfolio/README.md"
       ],
       "answer": [
         "DevOps"
@@ -205,7 +205,7 @@
       "lang": "en",
       "q": "Has Eric worked with Camunda, Kafka, Quarkus or Kubernetes?",
       "sources": [
-        "cv/README.md"
+        "portfolio/README.md"
       ],
       "answer": [
         "Camunda",
@@ -220,10 +220,10 @@
       "lang": "nl",
       "q": "Waar kan ik zijn volledige CV bekijken?",
       "sources": [
-        "cv/README.md"
+        "portfolio/README.md"
       ],
       "answer": [
-        "cv"
+        "portfolio"
       ]
     },
     {
@@ -333,7 +333,7 @@
       "lang": "en",
       "q": "What did Eric build for the Dutch police?",
       "sources": [
-        "cv/police.md"
+        "portfolio/police.md"
       ],
       "answer": [
         "stream|MPEG|upload"
@@ -347,7 +347,7 @@
       "lang": "nl",
       "q": "Wat deed Eric bij Google?",
       "sources": [
-        "cv/google.md"
+        "portfolio/google.md"
       ],
       "answer": [
         "mainframe|migratie"
@@ -358,7 +358,7 @@
       "lang": "en",
       "q": "What did he work on at NS?",
       "sources": [
-        "cv/ns.md"
+        "portfolio/ns.md"
       ],
       "answer": [
         "planning|rolling"
@@ -372,7 +372,7 @@
       "lang": "nl",
       "q": "Welke rol had Eric bij de Kamer van Koophandel?",
       "sources": [
-        "cv/kvk.md"
+        "portfolio/kvk.md"
       ],
       "answer": [
         "Java|DevOps"
@@ -386,7 +386,7 @@
       "lang": "en",
       "q": "Has Eric worked for defence or NATO?",
       "sources": [
-        "cv/earlier.md"
+        "portfolio/earlier.md"
       ],
       "answer": [
         "NATO|defence"
@@ -403,7 +403,7 @@
       "lang": "nl",
       "q": "Welke opleiding heeft Eric gedaan?",
       "sources": [
-        "cv/education.md"
+        "portfolio/education.md"
       ],
       "answer": [
         "HBO|Technische Computerkunde"
@@ -417,7 +417,7 @@
       "lang": "en",
       "q": "Did Eric follow Kubernetes or OpenShift training?",
       "sources": [
-        "cv/education.md"
+        "portfolio/education.md"
       ],
       "answer": [
         "Kubernetes|OpenShift"
@@ -471,6 +471,17 @@
         "\\*\\w"
       ],
       "cites": true
+    },
+    {
+      "id": "portfolio-where",
+      "lang": "en",
+      "q": "Where can I see his portfolio?",
+      "sources": [
+        "portfolio/README.md"
+      ],
+      "answer": [
+        "portfolio"
+      ]
     }
   ]
 }

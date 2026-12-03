@@ -248,7 +248,7 @@ test('honeypot: ls -a at home shows a decoy .env; cat, less, head and tail revea
   assert.ok(!text(run('ls')).includes('.env'), 'hidden without -a');
   assert.ok(!text(run('ls -a products')).includes('.env'), 'only in home');
   assert.equal(run('cat .env', session('products/')).error, true, 'relative to another directory it does not exist');
-  for (const [cmd, cwd] of [['cat .env', ''], ['cat ~/.env', 'products/'], ['less .env', ''], ['head ~/.env', 'cv/'], ['tail -n 2 ~/.env', 'products/']]) {
+  for (const [cmd, cwd] of [['cat .env', ''], ['cat ~/.env', 'products/'], ['less .env', ''], ['head ~/.env', 'portfolio/'], ['tail -n 2 ~/.env', 'products/']]) {
     const r = run(cmd, session(cwd));
     assert.equal(r.honeypot, true, cmd);
     assert.match(text(r).join('\n'), /nice-try/);

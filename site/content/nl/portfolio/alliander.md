@@ -26,4 +26,4 @@ Ontwikkeling en beheer van bedrijfskritische IT-systemen voor het midden- en laa
 
 Java 17/21, Kotlin, Spring Boot 3, Spring Security, JWT, REST, OpenAPI, GraphQL, Kafka, Node.js, Angular, Docker, OpenShift, Amazon EKS, AWS, ArgoCD, Tekton, Camunda 7/8, DocumentDB, MongoDB, Scrum, Kanban
 
-Terug naar het [CV](/cv/README.md).
+Terug naar het [portfolio](/portfolio/README.md).

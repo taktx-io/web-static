@@ -23,4 +23,4 @@ Work on a business-critical system through which government bodies, financial in
 
 Java, Java EE, WildFly, REST, DB2, Jenkins, Maven, SonarQube, Git, TestNG, Mockito, continuous integration, Agile, Scrum
 
-Back to the [CV](/cv/README.md).
+Back to the [portfolio](/portfolio/README.md).

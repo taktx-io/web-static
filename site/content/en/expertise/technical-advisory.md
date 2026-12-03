@@ -25,4 +25,4 @@ Advice is not a review that has already taken place: a judgement follows only af
 
 ## Background
 
-Experience across domains including energy, financial services, public organisations and mobility, see the [CV](/cv/README.md).
+Experience across domains including energy, financial services, public organisations and mobility, see the [portfolio](/portfolio/README.md).

@@ -25,4 +25,4 @@ Advies is geen review die al heeft plaatsgevonden: een oordeel volgt pas na het 
 
 ## Achtergrond
 
-Ervaring in uiteenlopende domeinen, waaronder energie, financiële dienstverlening, publieke organisaties en mobiliteit, zie het [CV](/cv/README.md).
+Ervaring in uiteenlopende domeinen, waaronder energie, financiële dienstverlening, publieke organisaties en mobiliteit, zie het [portfolio](/portfolio/README.md).

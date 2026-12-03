@@ -29,7 +29,7 @@ Designing the agent architecture, integrating it with existing systems and proce
 
 ## Background and evidence
 
-- Experience with process orchestration and BPMN in large organisations, see the [CV](/cv/README.md).
+- Experience with process orchestration and BPMN in large organisations, see the [portfolio](/portfolio/README.md).
 - [TaktX Flow](/products/flow/README.md): a distributed process engine of our own.
 - [Babbl](/products/babbl/README.md): a product where talking is the main way in.
 - This website: the prompt at the bottom is an ordinary terminal; an AI assistant that only uses public content is coming.

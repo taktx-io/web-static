@@ -76,7 +76,7 @@ function nextSteps(site, doc) {
   const p = doc.path;
   const key = p.startsWith('expertise/') ? 'expertise' : p === 'engineering.md' ? 'engineering'
     : p === 'products/README.md' ? 'products' : p.startsWith('products/') ? 'product'
-    : p.startsWith('insights/') ? 'insights' : p === 'cv/README.md' ? 'cvHome' : p.startsWith('cv/') ? 'cv'
+    : p.startsWith('insights/') ? 'insights' : p === 'portfolio/README.md' ? 'portfolioHome' : p.startsWith('portfolio/') ? 'portfolio'
     : p === 'about.md' ? 'about' : null;
   const items = key && strings.next?.[key];
   if (!items?.length) return '';

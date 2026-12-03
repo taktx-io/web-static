@@ -54,8 +54,8 @@ next:
   products: [{ label: "Let's talk", cmd: contact, primary: true }, { label: "Explore TaktX expertise", cmd: "ls ~/expertise" }]
   product: [{ label: "More from TaktX", cmd: "ls ~/products" }, { label: "Discuss this product", cmd: contact, primary: true }]
   insights: [{ label: "Discuss this topic", cmd: contact, primary: true }, { label: "Explore TaktX expertise", cmd: "ls ~/expertise" }]
-  cv: [{ label: "Get in touch", cmd: contact, primary: true }, { label: "Back to the CV", cmd: "cd ~/cv" }]
-  cvHome: [{ label: "Get in touch", cmd: contact, primary: true }, { label: "See what TaktX builds", cmd: "ls ~/products" }]
+  portfolio: [{ label: "Get in touch", cmd: contact, primary: true }, { label: "Back to the portfolio", cmd: "cd ~/portfolio" }]
+  portfolioHome: [{ label: "Get in touch", cmd: contact, primary: true }, { label: "See what TaktX builds", cmd: "ls ~/products" }]
   about: [{ label: "Let's talk", cmd: contact, primary: true }, { label: "See what TaktX builds", cmd: "ls ~/products" }]
 askShortcut: Ask TaktX
 promptPlaceholder: "Command or question… (help)"

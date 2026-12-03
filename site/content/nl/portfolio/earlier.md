@@ -27,4 +27,4 @@ Van onderhoud bij Ericsson en medische systemen bij Vitatron, via defensie en de
 | 1997 – 2000 | Vitatron Medical | System engineer | – |
 | 1995 – 1997 | Ericsson Telecommunicatie | Maintenance engineer | – |
 
-Terug naar het [CV](/cv/README.md).
+Terug naar het [portfolio](/portfolio/README.md).

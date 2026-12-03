@@ -23,4 +23,4 @@ Work on a business-critical planning system for timetables and rolling-stock pla
 
 Java, Java EE, Spring Boot, Apache Ignite, Eclipse RCP, WebLogic, MyBatis, REST, Jenkins, Gradle, SonarQube, Git, Bitbucket, JIRA, JUnit, Cucumber, Mockito
 
-Back to the [CV](/cv/README.md).
+Back to the [portfolio](/portfolio/README.md).

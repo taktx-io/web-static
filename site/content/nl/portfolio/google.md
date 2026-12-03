@@ -23,4 +23,4 @@ In een internationaal programma werk aan een platform voor de geautomatiseerde m
 
 Java, Spring Boot, Angular, TypeScript, Node.js, HTML5, CSS, Kafka, Maven, Git, JUnit, Mockito, Nginx, Google Cloud Platform, CI/CD
 
-Terug naar het [CV](/cv/README.md).
+Terug naar het [portfolio](/portfolio/README.md).

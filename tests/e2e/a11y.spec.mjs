@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { test, expect } from './fixtures.mjs';
 
 const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
-const PAGES = ['/', '/en/', '/en/products/flow/', '/en/cv/', '/en/help/', '/en/privacy/', '/en/expertise/', '/en/contact/', '/en/about/', '/en/insights/'];
+const PAGES = ['/', '/en/', '/en/products/flow/', '/en/portfolio/', '/en/help/', '/en/privacy/', '/en/expertise/', '/en/contact/', '/en/about/', '/en/insights/'];
 const type = async (page, cmd) => { await page.locator('#cmd').fill(cmd); await page.locator('#cmd').press('Enter'); };
 
 async function axe(page) {
@@ -69,7 +69,7 @@ test('reflow: at 320 px wide nothing scrolls sideways, with and without JavaScri
     const context = await browser.newContext({ viewport: { width: 320, height: 640 } });
     if (!js) await withoutScripts(context);
     const page = await context.newPage();
-    for (const url of ['/en/', '/en/products/flow/', '/en/cv/', '/en/help/']) {
+    for (const url of ['/en/', '/en/products/flow/', '/en/portfolio/', '/en/help/']) {
       await page.goto(url);
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(over, `${url} js=${js}`).toBeLessThanOrEqual(0);
@@ -95,7 +95,7 @@ test('200% zoom (a 640 × 400 px viewport): the page itself does not scroll; out
 
 test('keyboard: skip link first, visible focus, the output region is reachable and scrolls', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'keyboard navigation on desktop');
-  await page.goto('/en/cv/');
+  await page.goto('/en/portfolio/');
   await page.keyboard.press('Tab');
   await expect(page.locator('.skip')).toBeFocused();
   await expect(page.locator('.skip')).toBeInViewport();

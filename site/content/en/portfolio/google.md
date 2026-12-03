@@ -23,4 +23,4 @@ In an international programme, work on a platform for the automated migration of
 
 Java, Spring Boot, Angular, TypeScript, Node.js, HTML5, CSS, Kafka, Maven, Git, JUnit, Mockito, Nginx, Google Cloud Platform, CI/CD
 
-Back to the [CV](/cv/README.md).
+Back to the [portfolio](/portfolio/README.md).

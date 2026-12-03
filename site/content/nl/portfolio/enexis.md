@@ -16,4 +16,4 @@ Automatisering van bedrijfsprocessen bij netbeheerder Enexis, met Flowable als p
 
 Flowable, TypeScript
 
-Terug naar het [CV](/cv/README.md).
+Terug naar het [portfolio](/portfolio/README.md).

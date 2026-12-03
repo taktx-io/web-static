@@ -1,30 +1,32 @@
 ---
-title: "CV — Eric Hendriks"
-label: "CV"
-description: "Het professionele CV van Eric Hendriks, oprichter van TaktX."
+title: "Portfolio — Eric Hendriks"
+label: "Portfolio"
+description: "Het portfolio van Eric Hendriks, oprichter van TaktX: opdrachten, ervaring en opleiding."
 order: 60
 nav: true
 updated: 2026-11-30
 ---
 
-# CV
+# Portfolio
 
 Eric Hendriks, oprichter van TaktX. Senior engineer en softwarearchitect die graag hands-on bouwt aan robuuste systemen in complexe, bedrijfskritische omgevingen: backend services, procesorkestratie met BPMN, event-driven architectuur, Kubernetes en CI/CD. BPMN gebruikt hij als gedeelde taal tussen business en IT, zodat proceslogica voor beide kanten helder en uitvoerbaar wordt. De afgelopen jaren werkte hij veel in de energiesector en andere domeinen waar betrouwbaarheid, security en continuïteit centraal staan; tegenwoordig ligt de nadruk ook op agentic AI en AI-native development.
+
+Dit portfolio vervangt een klassiek cv: opdrachten, ervaring en opleiding, met een eigen pagina per opdracht.
 
 ## Recente opdrachten
 
 | Periode | Opdrachtgever | Rol |
 |---|---|---|
-| mrt 2026 – nu | [Enexis](/cv/enexis.md) | Business process automation engineer |
+| mrt 2026 – nu | [Enexis](/portfolio/enexis.md) | Business process automation engineer |
 | jan 2025 – nu | [TaktX](/products/flow/README.md) | Oprichter en ontwikkelaar (eigen BPMN-platform) |
-| jan 2025 – feb 2026 | [Rabobank](/cv/rabobank.md) | Java & BPMN principal engineer |
-| sep 2022 – dec 2024 | [Alliander](/cv/alliander.md) | Senior DevOps engineer |
-| sep 2021 – aug 2022 | [Politie Nederland](/cv/police.md) | Senior Java-ontwikkelaar |
-| jun 2020 – aug 2021 | [Google](/cv/google.md) | Senior Java-ontwikkelaar |
-| feb 2018 – 2020 | [Nederlandse Spoorwegen](/cv/ns.md) | Senior Java-ontwikkelaar |
-| jun 2014 – jan 2018 | [Kamer van Koophandel](/cv/kvk.md) | Senior Java-ontwikkelaar / DevOps engineer |
+| jan 2025 – feb 2026 | [Rabobank](/portfolio/rabobank.md) | Java & BPMN principal engineer |
+| sep 2022 – dec 2024 | [Alliander](/portfolio/alliander.md) | Senior DevOps engineer |
+| sep 2021 – aug 2022 | [Politie Nederland](/portfolio/police.md) | Senior Java-ontwikkelaar |
+| jun 2020 – aug 2021 | [Google](/portfolio/google.md) | Senior Java-ontwikkelaar |
+| feb 2018 – 2020 | [Nederlandse Spoorwegen](/portfolio/ns.md) | Senior Java-ontwikkelaar |
+| jun 2014 – jan 2018 | [Kamer van Koophandel](/portfolio/kvk.md) | Senior Java-ontwikkelaar / DevOps engineer |
 
-Daarvoor onder meer RIGD-LOXIA, defensie en NAVO, Thales, NXP, Vitatron en Ericsson: zie [eerdere opdrachten](/cv/earlier.md). Opleiding, certificeringen en cursussen: zie [opleiding](/cv/education.md).
+Daarvoor onder meer RIGD-LOXIA, defensie en NAVO, Thales, NXP, Vitatron en Ericsson: zie [eerdere opdrachten](/portfolio/earlier.md). Opleiding, certificeringen en cursussen: zie [opleiding](/portfolio/education.md).
 
 ## Expertise
 

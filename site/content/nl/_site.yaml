@@ -54,8 +54,8 @@ next:
   products: [{ label: "Laten we praten", cmd: contact, primary: true }, { label: "Bekijk de expertise", cmd: "ls ~/expertise" }]
   product: [{ label: "Meer van TaktX", cmd: "ls ~/products" }, { label: "Bespreek dit product", cmd: contact, primary: true }]
   insights: [{ label: "Bespreek dit onderwerp", cmd: contact, primary: true }, { label: "Bekijk de expertise", cmd: "ls ~/expertise" }]
-  cv: [{ label: "Neem contact op", cmd: contact, primary: true }, { label: "Terug naar het CV", cmd: "cd ~/cv" }]
-  cvHome: [{ label: "Neem contact op", cmd: contact, primary: true }, { label: "Bekijk wat TaktX bouwt", cmd: "ls ~/products" }]
+  portfolio: [{ label: "Neem contact op", cmd: contact, primary: true }, { label: "Terug naar het portfolio", cmd: "cd ~/portfolio" }]
+  portfolioHome: [{ label: "Neem contact op", cmd: contact, primary: true }, { label: "Bekijk wat TaktX bouwt", cmd: "ls ~/products" }]
   about: [{ label: "Laten we praten", cmd: contact, primary: true }, { label: "Bekijk wat TaktX bouwt", cmd: "ls ~/products" }]
 askShortcut: Vraag TaktX
 promptPlaceholder: "Commando of vraag… (help)"

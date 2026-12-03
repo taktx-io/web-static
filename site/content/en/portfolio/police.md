@@ -23,4 +23,4 @@ Within the investigation department, work on a business-critical system for reco
 
 Java 11, Spring (Web, Security), Jakarta EE, REST, RabbitMQ, Oracle, PostgreSQL, WebLogic, JBoss, Maven, Git, JUnit, Mockito, Nginx, XL Deploy
 
-Back to the [CV](/cv/README.md).
+Back to the [portfolio](/portfolio/README.md).

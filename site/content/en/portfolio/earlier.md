@@ -27,4 +27,4 @@ From maintenance at Ericsson and medical systems at Vitatron, through defence an
 | 1997 – 2000 | Vitatron Medical | System engineer | – |
 | 1995 – 1997 | Ericsson Telecommunicatie | Maintenance engineer | – |
 
-Back to the [CV](/cv/README.md).
+Back to the [portfolio](/portfolio/README.md).

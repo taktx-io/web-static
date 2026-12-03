@@ -29,7 +29,7 @@ Ontwerp van de agentarchitectuur, de integratie met bestaande systemen en proces
 
 ## Achtergrond en bewijs
 
-- Ervaring met procesorkestratie en BPMN in grote organisaties, zie het [CV](/cv/README.md).
+- Ervaring met procesorkestratie en BPMN in grote organisaties, zie het [portfolio](/portfolio/README.md).
 - [TaktX Flow](/products/flow/README.md): een eigen gedistribueerde procesengine.
 - [Babbl](/products/babbl/README.md): een product waarin praten de hoofdingang is.
 - Deze website: de prompt onderaan is een gewone terminal; een AI-assistent die alleen publieke inhoud gebruikt, volgt.

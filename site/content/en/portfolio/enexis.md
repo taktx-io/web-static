@@ -16,4 +16,4 @@ Automating business processes at grid operator Enexis, with Flowable as the proc
 
 Flowable, TypeScript
 
-Back to the [CV](/cv/README.md).
+Back to the [portfolio](/portfolio/README.md).

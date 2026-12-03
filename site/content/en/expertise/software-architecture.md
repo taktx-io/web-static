@@ -29,4 +29,4 @@ Architecture design for new systems, modernisation of existing ones, and working
 ## Background and evidence
 
 - [TaktX Flow](/products/flow/README.md): a BPMN engine that runs entirely on Kafka.
-- Assignments at Enexis, Rabobank and Alliander, among others, see the [CV](/cv/README.md).
+- Assignments at Enexis, Rabobank and Alliander, among others, see the [portfolio](/portfolio/README.md).

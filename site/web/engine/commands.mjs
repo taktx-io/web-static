@@ -200,7 +200,7 @@ const DEFS = [
       en: 'Searches literally for term (no regular expressions) in path, by default the current directory and everything below it. With -i case-insensitive. In a pipe grep filters the input lines. At most 50 results.',
     },
     optionHelp: [['-i', { nl: 'hoofdletterongevoelig', en: 'ignore case' }]],
-    examples: ['grep Kafka', 'grep -i bpmn ~/cv', 'ls products | grep a', 'cat engineering.md | grep -i agent'],
+    examples: ['grep Kafka', 'grep -i bpmn ~/portfolio', 'ls products | grep a', 'cat engineering.md | grep -i agent'],
     run(ctx, args) {
       const { o, fail } = opts(ctx, this, args); if (fail) return fail;
       const [term, where, ...rest] = o.operands;
@@ -301,7 +301,7 @@ const DEFS = [
     summary: { nl: 'Toon de laatste regels', en: 'Show the last lines' },
     description: { nl: 'Toont de laatste N regels (standaard 10) van een document of van de invoer.', en: 'Shows the last N lines (default 10) of a document or of the input.' },
     optionHelp: [['-n N', { nl: 'aantal regels', en: 'number of lines' }]],
-    examples: ['tail contact.md', 'tail -n 3 cv/README.md'],
+    examples: ['tail contact.md', 'tail -n 3 portfolio/README.md'],
     run(ctx, args) {
       const { o, fail } = opts(ctx, this, args); if (fail) return fail;
       if (o.operands.some((x) => isHoneypot(ctx, x))) return honeypot(ctx);

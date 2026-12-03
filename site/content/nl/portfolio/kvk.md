@@ -23,4 +23,4 @@ Werk aan een bedrijfskritisch systeem waarmee overheidsinstanties, financiële i
 
 Java, Java EE, WildFly, REST, DB2, Jenkins, Maven, SonarQube, Git, TestNG, Mockito, continuous integration, Agile, Scrum
 
-Terug naar het [CV](/cv/README.md).
+Terug naar het [portfolio](/portfolio/README.md).

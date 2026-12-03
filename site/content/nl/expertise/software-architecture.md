@@ -29,4 +29,4 @@ Architectuurontwerp voor nieuwe systemen, modernisering van bestaande, en het me
 ## Achtergrond en bewijs
 
 - [TaktX Flow](/products/flow/README.md): een BPMN-engine die volledig op Kafka draait.
-- Opdrachten bij onder meer Enexis, Rabobank en Alliander, zie het [CV](/cv/README.md).
+- Opdrachten bij onder meer Enexis, Rabobank en Alliander, zie het [portfolio](/portfolio/README.md).

@@ -14,16 +14,16 @@ test('a plain question streams an answer under taktx.ai, marked as mock, with so
   await expect(block.locator('.ai-label')).toContainText('taktx.ai');
   await expect(block).toContainText('MOCK PROVIDER');
   // on the podium the sources are rows with the document's own title and description
-  const row = block.locator('.related-row[data-vpath="cv/README.md"]');
+  const row = block.locator('.related-row[data-vpath="portfolio/README.md"]');
   await expect(row).toBeVisible({ timeout: 10_000 });
   await expect(row.locator('.rr-desc')).not.toBeEmpty();
   await expect(block.locator('.ai-question')).toHaveText('What did Eric do at Rabobank?');
   // in Explore the same answer shows the terminal source line; both are real links into the site
   await page.locator('.mode[data-mode="explore"]').click();
-  await expect(block.locator('.ai-meta')).toContainText('cv/README.md');
+  await expect(block.locator('.ai-meta')).toContainText('portfolio/README.md');
   await expect(block.locator('.ai-question')).toBeHidden();
-  await block.locator('.ai-meta a', { hasText: 'cv/README.md' }).click();
-  await expect(page).toHaveURL('/en/cv/');
+  await block.locator('.ai-meta a', { hasText: 'portfolio/README.md' }).click();
+  await expect(page).toHaveURL('/en/portfolio/');
 });
 
 test('commands never call the assistant; questions do, once, only after Enter', async ({ page }) => {

@@ -287,9 +287,9 @@ test('mode 80x25 is a bare 80×25 terminal: text only, prompt after the output, 
 test('less in mode 80x25 pages by rows with a reverse-video status line', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', '80×25 does not fit a phone in portrait');
   await type(page, 'mode 80x25');
-  await type(page, 'less cv/README.md');
+  await type(page, 'less portfolio/README.md');
   await expect(page.locator('.tty-bar')).toBeVisible();
-  await expect(page.locator('.tty-bar')).toContainText('less: cv/README.md');
+  await expect(page.locator('.tty-bar')).toContainText('less: portfolio/README.md');
   const before = await page.locator('.tty-scroll').evaluate((e) => e.scrollTop);
   await page.keyboard.press(' ');
   expect(await page.locator('.tty-scroll').evaluate((e) => e.scrollTop)).toBeGreaterThan(before);

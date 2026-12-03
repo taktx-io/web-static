@@ -50,8 +50,8 @@ export function createIndex(items, { k1 = 1.2, b = 0.75 } = {}) {
   for (const d of docs) for (const t of d.tf.keys()) df.set(t, (df.get(t) ?? 0) + 1);
   const N = docs.length; const avg = docs.reduce((a, d) => a + d.len, 0) / Math.max(1, N);
   const vocab = [...df.keys()];
-  // Folders with an overview page (cv/README.md, products/README.md, …): a question that names the
-  // folder ("waar staat zijn CV?") favours that overview over pages that merely mention the word.
+  // Folders with an overview page (portfolio/README.md, products/README.md, …): a question that names the
+  // folder ("waar staat zijn portfolio?") favours that overview over pages that merely mention the word.
   const folders = new Map(items.filter((it) => /^[^/]+\/README\.md$/.test(it.path)).map((it) => [stem(it.path.split('/')[0].toLowerCase()), it.path]));
   const idf = (t) => Math.log(1 + (N - (df.get(t) ?? 0) + 0.5) / ((df.get(t) ?? 0) + 0.5));
   return {

@@ -25,4 +25,4 @@ A new architecture for developing customer journeys: business logic that used to
 
 Java 21, Spring Boot, OpenAPI, Camunda 8, Azure DevOps, Docker, microservices, Git
 
-Back to the [CV](/cv/README.md).
+Back to the [portfolio](/portfolio/README.md).

@@ -23,4 +23,4 @@ Werk aan een bedrijfskritisch planningssysteem voor dienstregeling en materieelp
 
 Java, Java EE, Spring Boot, Apache Ignite, Eclipse RCP, WebLogic, MyBatis, REST, Jenkins, Gradle, SonarQube, Git, Bitbucket, JIRA, JUnit, Cucumber, Mockito
 
-Terug naar het [CV](/cv/README.md).
+Terug naar het [portfolio](/portfolio/README.md).

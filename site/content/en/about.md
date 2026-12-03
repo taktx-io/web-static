@@ -27,6 +27,6 @@ Consultancy assignments run through [The Future Group](https://the-future-group.
 
 ## Further reading
 
-- [Professional CV](/cv/README.md)
+- [Portfolio](/portfolio/README.md)
 - [LinkedIn](https://www.linkedin.com/in/taktx/)
 - [GitHub](https://github.com/taktx-io)

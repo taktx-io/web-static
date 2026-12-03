@@ -60,7 +60,7 @@ test('content pages end with contextual next steps', async ({ page }) => {
   await expect(next.first()).toBeAttached();
   const cmds = await next.evaluateAll((as) => as.map((a) => a.dataset.cmd));
   expect(cmds).toContain('contact');
-  await page.goto('/en/cv/rabobank/');
+  await page.goto('/en/portfolio/rabobank/');
   await expect(page.locator('.page .next-steps a.cta')).not.toHaveCount(0);
 });
 
@@ -92,7 +92,7 @@ test('clicking through every navigation entry works and marks the current locati
   await page.goto('/');
   await page.locator('.mode[data-mode="explore"]').click(); // the menu is part of Explore; the choice is kept in this tab
   const hrefs = await page.locator('.side-main a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-  expect(hrefs).toEqual(['/', '/expertise/', '/engineering/', '/products/', '/insights/', '/about/', '/cv/', '/contact/']);
+  expect(hrefs).toEqual(['/', '/expertise/', '/engineering/', '/products/', '/insights/', '/about/', '/portfolio/', '/contact/']);
   for (const href of hrefs) {
     await page.goto('/');
     await page.locator(`.side-main a[href="${href}"]`).click();
@@ -139,7 +139,7 @@ test('deep links load directly', async ({ page }) => {
 
 test('mobile: navigation scrolls sideways, prompt stays on screen', async ({ page }, testInfo) => {
   test.skip(!isMobile(testInfo), 'mobile only');
-  await page.goto('/cv/');
+  await page.goto('/portfolio/');
   const nav = page.locator('.side-main');
   expect(await nav.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   await expect(page.locator('.side-main a[aria-current]')).toBeInViewport();

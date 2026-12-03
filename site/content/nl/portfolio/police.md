@@ -23,4 +23,4 @@ Binnen de productielijn Opsporing werk aan een bedrijfskritisch systeem voor het
 
 Java 11, Spring (Web, Security), Jakarta EE, REST, RabbitMQ, Oracle, PostgreSQL, WebLogic, JBoss, Maven, Git, JUnit, Mockito, Nginx, XL Deploy
 
-Terug naar het [CV](/cv/README.md).
+Terug naar het [portfolio](/portfolio/README.md).

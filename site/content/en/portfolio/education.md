@@ -39,4 +39,4 @@ updated: 2026-11-30
 | 2015 | AngularJS |
 | 2011 | Eclipse Rich Client Platform development |
 
-Back to the [CV](/cv/README.md).
+Back to the [portfolio](/portfolio/README.md).

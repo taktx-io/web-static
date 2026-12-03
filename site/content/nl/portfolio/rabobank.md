@@ -25,4 +25,4 @@ Voor het ontwikkelen van customer journeys is een nieuwe architectuur gerealisee
 
 Java 21, Spring Boot, OpenAPI, Camunda 8, Azure DevOps, Docker, microservices, Git
 
-Terug naar het [CV](/cv/README.md).
+Terug naar het [portfolio](/portfolio/README.md).
