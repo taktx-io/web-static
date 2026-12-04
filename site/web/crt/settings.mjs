@@ -8,18 +8,19 @@
 //   cursor       blinking block cursor and glow on typed / erased characters
 //   persistence  afterglow on screen change, scroll and Enter; also power-on / reboot animation
 //   glass        curved glass: darker corners, a faint reflection, fine grain and a slow hum bar
+//   interference now and then a short disturbance: sync slip, static, a brightness dip, a rolling band
 //
 // mode 80x25 keeps its own settings (taktx.display.80x25), all on by default: switching the effects
 // off in the normal layout does not make the bare terminal bare of its tube as well, and `display`
 // typed in 80x25 changes the 80x25 settings only. textmode.mjs announces the switch (crt:textmode).
 //
-// prefers-reduced-motion turns off everything that moves (cursor blink, persistence, power-on),
+// prefers-reduced-motion turns off everything that moves (cursor blink, persistence, power-on, interference),
 // whatever the stored setting says. Static effects (scanlines, glow, glass) stay as set; the glass's
 // moving parts (hum bar, grain) stop with reduced motion in CSS.
 
 const KEYS = { normal: 'taktx.display', '80x25': 'taktx.display.80x25' };
-const DEFAULTS = { effects: true, scanlines: true, glow: true, cursor: true, persistence: true, glass: true };
-const MOVING = ['cursor', 'persistence'];
+const DEFAULTS = { effects: true, scanlines: true, glow: true, cursor: true, persistence: true, glass: true, interference: true };
+const MOVING = ['cursor', 'persistence', 'interference'];
 
 const read = (key) => {
   try { return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(key)) ?? {}) }; } catch { return { ...DEFAULTS }; }
@@ -46,7 +47,7 @@ export function createSettings(root = document.documentElement) {
   const apply = () => {
     const a = active();
     root.classList.toggle('crt', a.effects);
-    for (const k of ['scanlines', 'glow', 'cursor', 'persistence', 'glass']) root.classList.toggle(`crt-${k}`, a[k]);
+    for (const k of ['scanlines', 'glow', 'cursor', 'persistence', 'glass', 'interference']) root.classList.toggle(`crt-${k}`, a[k]);
     for (const fn of listeners) fn(a);
   };
 

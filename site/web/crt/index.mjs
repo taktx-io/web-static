@@ -8,6 +8,7 @@ import { initAfterglow } from './afterglow.mjs';
 import { startUp, reboot, degauss, bang } from './power.mjs';
 import { showGuru } from './guru.mjs';
 import { createTextMode } from './textmode.mjs';
+import { initInterference } from './interference.mjs';
 
 export function initCrt() {
   const frame = document.querySelector('.frame');
@@ -51,6 +52,7 @@ export function initCrt() {
   initCursor({ input, field, settings });
   initAfterglow({ screen, output, settings });
   startUp(frame, settings);
+  initInterference({ tube, settings });
 
   // A visible, persistent switch for everyone who does not want to type `display effects off`.
   const toggle = document.querySelector('.fx-toggle');

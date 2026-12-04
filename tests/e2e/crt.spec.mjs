@@ -198,7 +198,30 @@ test.describe('reduced motion', () => {
     await type(page, 'reboot');
     await expect(page).toHaveURL('/en/');
     await expect(page.locator('.crt-dot')).toHaveCount(0);
+    expect(await htmlClass(page)).not.toContain('crt-interference');
+    await page.evaluate(() => document.dispatchEvent(new CustomEvent('crt:interfere', { detail: 'snow' })));
+    await expect(page.locator('.crt-snow')).toHaveCount(0);
   });
+});
+
+test('interference: short disturbances that clean up after themselves; display interference off stops them', async ({ page }) => {
+  await expect.poll(() => htmlClass(page)).toContain('crt-interference');
+  const interfere = (kind) => page.evaluate((k) => document.dispatchEvent(new CustomEvent('crt:interfere', { detail: k })), kind);
+  for (const [kind, sel] of [['tear', '.crt-tear'], ['snow', '.crt-snow'], ['band', '.crt-band']]) {
+    await interfere(kind);
+    await expect(page.locator(sel)).toHaveCount(1);
+    expect(await page.locator(sel).evaluate((el) => [el.getAttribute('aria-hidden'), getComputedStyle(el).pointerEvents])).toEqual(['true', 'none']);
+    await expect(page.locator(sel)).toHaveCount(0, { timeout: 3000 });
+  }
+  await interfere('dip');
+  await expect(page.locator('html')).toHaveAttribute('data-interference', 'dip');
+  await expect(page.locator('html')).not.toHaveAttribute('data-interference', /./, { timeout: 2000 });
+  await type(page, 'display interference off');
+  await expect.poll(() => htmlClass(page)).not.toContain('crt-interference');
+  await interfere('snow');
+  await expect(page.locator('.crt-snow')).toHaveCount(0);
+  await type(page, 'display');
+  await expect(page.locator('.term-block').last()).toContainText('interference');
 });
 
 test('any key skips the boot screen, and the key does not reach the prompt', async ({ page }) => {
