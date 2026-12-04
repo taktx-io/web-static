@@ -27,4 +27,4 @@ How does AI-native software development work in practice?
 How does TaktX approach the use of AI agents?
 ```
 
-> **Looking for the TaktX BPMN platform?** The engine is now called TaktX Flow and has its own place on this site, with documentation, quickstart and benchmarks: [taktx.io/flow](/flow/).
+> **Looking for TaktX Flow?** Flow has its own place on this site, with documentation, quickstart and benchmarks: [taktx.io/flow](/flow/).

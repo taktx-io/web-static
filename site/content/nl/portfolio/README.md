@@ -18,7 +18,7 @@ Dit portfolio vervangt een klassiek cv: opdrachten, ervaring en opleiding, met e
 | Periode | Opdrachtgever | Rol |
 |---|---|---|
 | mrt 2026 – nu | [Enexis](/portfolio/enexis.md) | Business process automation engineer |
-| jan 2025 – nu | [TaktX](/products/flow/README.md) | Oprichter en ontwikkelaar (eigen BPMN-platform) |
+| jan 2025 – nu | [TaktX](/products/flow/README.md) | Oprichter en ontwikkelaar van TaktX Flow |
 | jan 2025 – feb 2026 | [Rabobank](/portfolio/rabobank.md) | Java & BPMN principal engineer |
 | sep 2022 – dec 2024 | [Alliander](/portfolio/alliander.md) | Senior DevOps engineer |
 | sep 2021 – aug 2022 | [Politie Nederland](/portfolio/police.md) | Senior Java-ontwikkelaar |
