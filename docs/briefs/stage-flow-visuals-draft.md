@@ -1,6 +1,6 @@
 # TaktX Flow: diagram and charts (draft for approval)
 
-**Status:** draft, 2026-12-04. Waiting for Eric's approval. Nothing here is on the site yet.
+**Status:** approved by Eric, 2026-12-04 (decisions below). Not on the site yet: it goes in with phase 1.
 **Part of:** the TaktX Stage plan, phase 0. In phase 1 these become catalogue items the assistant may *show*.
 It shows them; it does not make them.
 **Preview:** open `stage-flow-visuals-draft.html` in a browser.
@@ -79,11 +79,11 @@ about maximum or raw throughput.
 Doc links: checked in the built site. The architecture page and both benchmark pages open
 (`/flow/documentation/<section>/<subsection>`).
 
-## Questions for Eric
+## Decisions (Eric, 2026-12-04)
 
-1. **"Millions of concurrent long-running process instances"** (conclusion, section 10) does not match
-   the measured >200k. Should the Flow docs be corrected? The draft uses >200k.
-2. **Date:** the docs were published in October 2025 (image file names 2025-10-27). Is "published
-   Oct 2025" right for the captions, or is the measurement date different?
-3. Is the diagram wording approved as it is? It is in English only for now; the Dutch version comes
-   with phase 1.
+1. **Concurrent instances:** the stage shows the measured ">200k". The sentence "millions of concurrent
+   long-running process instances" in the Flow docs' conclusion (section 10) gets corrected in the
+   Flow docs editor (Eric's to do; `src/` is not edited from here).
+2. **Date:** the captions say "Published Oct 2025".
+3. **Diagram:** the wording is approved as it is. The Dutch version comes with phase 1.
+4. **Name:** everything BPMN-related is TaktX Flow or Flow.
