@@ -150,6 +150,28 @@ test.describe('with a speech service (stubbed)', () => {
     await expect(page.locator('.term-block').last()).toContainText('voice off');
   });
 
+  test('the stop button ends the conversation: while it speaks and while it listens, the microphone stays closed', async ({ page }) => {
+    const seen = await stub(page);
+    await quick(page);
+    await page.goto('/en/');
+    const mic = page.locator('.mic');
+    await mic.click();
+    await expect(page.locator('#status')).toContainText('speaking', { timeout: 10_000 });
+    await expect(mic).toHaveText('■ stop');
+    await mic.click();
+    await expect(mic).toHaveText('talk');
+    await page.waitForTimeout(1500);
+    await expect(page.locator('#status')).not.toContainText('Listening');
+    expect(seen.asks.length).toBe(1);
+    // and while listening: no half sentence is sent
+    await mic.click();
+    await expect(page.locator('#status')).toContainText('Listening', { timeout: 5000 });
+    await mic.click();
+    await expect(mic).toHaveText('talk');
+    await page.waitForTimeout(1500);
+    expect(seen.asks.length).toBe(1);
+  });
+
   test('a refused microphone gives a calm message and the terminal keeps working', async ({ browser }) => {
     const context = await browser.newContext({ permissions: [] });
     const page = await context.newPage();

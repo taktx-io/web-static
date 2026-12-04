@@ -377,13 +377,16 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
   const api = {
     get state() { return m.state; },
     loadCaps,
-    /** The mic button: start a conversation; while listening end the turn now; while speaking interrupt. */
+    /**
+     * The mic button: start a conversation, or, while one runs ("■ stop"), end it, exactly like Esc:
+     * microphone closed, voice silent, an answer still streaming stopped. A turn ends by itself at a
+     * pause (or with Enter); the button never sends half a sentence and never reopens the microphone.
+     */
     async toggle() {
-      const s = m.state;
-      if (s === 'listening') return endTurn();
-      if (s === 'speaking') return stopAudio();
-      if (s === 'permission' || s === 'transcribing' || s === 'generating') return cancel();
-      return start();
+      if (!m.conversing) return start();
+      cancel();
+      document.querySelector('.ai-stop')?.click();
+      return undefined;
     },
     /** The visitor typed a line and pressed Enter: typing takes over from the conversation. */
     submitted() {
