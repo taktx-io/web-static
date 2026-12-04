@@ -14,6 +14,7 @@ import { msg } from '../engine/messages.mjs';
 const ENDPOINT = '/api/assistant/voice';
 const MUTE_KEY = 'taktx.voice.muted';
 const CAPS_KEY = 'taktx.voice.caps';
+const HINT_KEY = 'taktx.voice.hinted';
 const HEDGE_MS = 1200;
 
 /** The first successful result of `first` or, if it takes longer than `after` ms, of a backup. */
@@ -61,12 +62,27 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
   }
 
   // ----- UI -----
+  // Once the server says voice works: the prompt and the hint under it say you can talk, and the
+  // button glows a few times (once per tab, not with reduced motion). Nothing else changes.
+  let announced = false;
+  function announceVoice() {
+    if (announced) return;
+    announced = true;
+    document.documentElement.classList.add('voice-ready');
+    if (input?.dataset.voicePlaceholder) input.placeholder = input.dataset.voicePlaceholder;
+    if (document.getElementById('status')?.dataset.idle) resetStatus();
+    let seen = false;
+    try { seen = sessionStorage.getItem(HINT_KEY) === '1'; sessionStorage.setItem(HINT_KEY, '1'); } catch { /* glow anyway */ }
+    if (!seen && mic) { mic.classList.add('hint'); mic.addEventListener('animationend', () => mic.classList.remove('hint'), { once: true }); }
+  }
   function render() {
     const s = m.state;
     if (mic) {
       mic.hidden = s === 'unavailable';
       const busy = s === 'listening' || s === 'speaking';
-      mic.textContent = s === 'listening' || s === 'speaking' ? '■ stop' : s === 'transcribing' || s === 'permission' ? '…' : 'mic';
+      const label = mic.querySelector('.mic-label') ?? mic;
+      label.textContent = s === 'listening' || s === 'speaking' ? '■ stop' : s === 'transcribing' || s === 'permission' ? '…' : mic.dataset.talk || 'mic';
+      if (s !== 'unavailable') announceVoice();
       mic.setAttribute('aria-pressed', String(busy));
       mic.classList.toggle('on', busy);
       mic.setAttribute('aria-label', busy ? mic.dataset.stop : mic.dataset.label);

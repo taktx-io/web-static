@@ -10,6 +10,7 @@ test.use({ launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake
 
 const ANSWER = 'TaktX Flow is a BPMN engine that runs on Kafka [1]. It needs no separate database for its state. ';
 const CUT = ANSWER.indexOf('It needs');
+const SHOWN = ANSWER.replace(' [1]', '').trim(); // source markers are not shown
 function tone(seconds) {
   const n = Math.round(24000 * seconds); const b = Buffer.alloc(n * 2);
   for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.sin((2 * Math.PI * 220 * i) / 24000) * 3000), i * 2);
@@ -42,5 +43,5 @@ test('talking over the answer stops it, shows the whole text and starts the next
   expect(turns[1]).toBeGreaterThan(16000 * 2 * 0.8); // the start of what they said was kept
   await expect(page.locator('.term-block .executed', { hasText: 'ask What is TaktX Flow?' })).toHaveCount(1);
   const firstAnswer = page.locator('.term-block', { hasText: 'ask What is TaktX Flow?' }).locator('.ai-text');
-  await expect(firstAnswer).toHaveText(ANSWER.trim());
+  await expect(firstAnswer).toHaveText(SHOWN);
 });

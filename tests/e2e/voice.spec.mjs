@@ -37,6 +37,8 @@ test.describe('without a speech service', () => {
     const block = page.locator('.term-block').last();
     await expect(block).toContainText('Voice is not available; type your question in the terminal.');
     await expect(page.locator('.mic')).toBeHidden();
+    await expect(page.locator('#cmd')).toHaveAttribute('placeholder', 'Command or question… (help)');
+    await expect(page.locator('#status')).not.toContainText('out loud');
     await type(page, 'voice on');
     await expect(page.locator('.term-block').last()).toContainText('Voice is not available');
     await type(page, 'mute');
@@ -84,6 +86,11 @@ test.describe('with a speech service (stubbed)', () => {
     const mic = page.locator('.mic');
     await expect(mic).toBeVisible();
     await expect(mic).toHaveAttribute('aria-label', 'Ask a question with your voice');
+    // Visible that you can talk: the button says so, and so do the prompt and the hint under it.
+    await expect(mic).toHaveText('talk');
+    await expect(page.locator('html')).toHaveClass(/voice-ready/);
+    await expect(page.locator('#cmd')).toHaveAttribute('placeholder', 'Command or question, or talk… (help)');
+    await expect(page.locator('#status')).toContainText('ask out loud');
     await mic.click();
     await expect(page.locator('#status')).toContainText('Listening');
     // live text while speaking: the turn so far types itself into the prompt
@@ -107,7 +114,7 @@ test.describe('with a speech service (stubbed)', () => {
     // the conversation goes on: listening again, then a long silence pauses it
     await expect(page.locator('#status')).toContainText('Listening', { timeout: 5000 });
     await expect(page.locator('#status')).toContainText('paused', { timeout: 8000 });
-    await expect(mic).toHaveText('mic');
+    await expect(mic).toHaveText('talk');
     expect(seen.asks.length).toBe(1);
   });
 
@@ -120,7 +127,7 @@ test.describe('with a speech service (stubbed)', () => {
     await page.locator('#cmd').press('Escape');
     const block = page.locator('.term-block').last();
     await expect(block.locator('.ai-text')).toHaveText(SHOWN, { timeout: 1500 });
-    await expect(page.locator('.mic')).toHaveText('mic');
+    await expect(page.locator('.mic')).toHaveText('talk');
     await page.waitForTimeout(1500);
     expect(seen.asks.length).toBe(1);
     await expect(page.locator('#status')).not.toContainText('Listening');
@@ -137,7 +144,7 @@ test.describe('with a speech service (stubbed)', () => {
     await expect(page.locator('#status')).toContainText('Listening');
     await page.locator('#cmd').press('Escape');
     await expect(page.locator('#status')).toContainText('stopped');
-    await expect(page.locator('.mic')).toHaveText('mic');
+    await expect(page.locator('.mic')).toHaveText('talk');
     expect(seen.audio).toBeNull();
     await type(page, 'voice off');
     await expect(page.locator('.term-block').last()).toContainText('voice off');
@@ -152,7 +159,7 @@ test.describe('with a speech service (stubbed)', () => {
     await page.goto('/en/');
     await page.locator('.mic').click();
     await expect(page.locator('#status')).toContainText('No access to the microphone');
-    await expect(page.locator('.mic')).toHaveText('mic');
+    await expect(page.locator('.mic')).toHaveText('talk');
     await type(page, 'ls');
     await expect(page.locator('.term-block').last()).toContainText('products/');
     await context.close();

@@ -56,8 +56,10 @@ export async function initTerminal({ crt = null } = {}) {
     return env;
   }).catch(() => null);
 
-  const say = (text, kind = '') => { status.textContent = text; status.className = kind; };
-  const resetStatus = () => say(defaultStatus);
+  const say = (text, kind = '') => { status.textContent = text; status.className = kind; delete status.dataset.idle; };
+  // The hint under the prompt; once voice turns out to work it also says you can talk.
+  const resetStatus = () => { say(document.documentElement.classList.contains('voice-ready') && status.dataset.voice ? status.dataset.voice : defaultStatus); status.dataset.idle = '1'; };
+  status.dataset.idle = '1';
   const urlOf = (vpath) => vpathToUrl(vpath, lang);
   // The CRT layer listens to these; the terminal does not know or care whether it is there.
   const emit = (name, detail) => document.dispatchEvent(new CustomEvent(`terminal:${name}`, { detail }));

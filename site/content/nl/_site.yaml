@@ -31,6 +31,9 @@ dirType: map
 conceptImage: Conceptbeeld, geen foto van een bestaand product.
 links: Links
 micAria: Stel een vraag met je stem
+micLabel: praat
+statusVoice: "Nieuwsgierig? Vraag het TaktX: typ een commando of een vraag, of klik op praat en vraag het hardop."
+promptPlaceholderVoice: "Commando of vraag, of praat… (help)"
 micStop: Stop
 audioOn: "♪ aan"
 audioOff: "♪ uit"

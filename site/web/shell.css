@@ -162,6 +162,14 @@ code, kbd, pre { font-family: var(--mono); }
 .mic:focus-visible, .voice-audio:focus-visible, .run:focus-visible { outline: 1px solid var(--phosphor); outline-offset: 2px; }
 .mic.on { border-color: var(--phosphor); background: var(--current); color: var(--phosphor); }
 .mic[hidden], .voice-audio[hidden] { display: none; }
+/* voice: the mic is a labelled button in phosphor, not a footnote; a short glow the first time it appears */
+.mic { display: inline-flex; align-items: center; gap: 6px; border-color: var(--frame); color: var(--phosphor); }
+.mic:hover { color: var(--phosphor); border-color: var(--phosphor); }
+.mic-icon { flex: none; }
+.mic.on .mic-icon { display: none; }
+.mic.hint { animation: mic-hint 1.6s ease-in-out 3; }
+@keyframes mic-hint { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 3px var(--current), 0 0 14px var(--phosphor); border-color: var(--phosphor); } }
+@media (prefers-reduced-motion: reduce) { .mic.hint { animation: none; } }
 .prompt-hint .listening { color: var(--phosphor); }
 .prompt-hint { display: flex; justify-content: space-between; gap: 10px; min-height: 1.3em; margin-top: 6px; color: var(--meta); font-size: 12px; }
 .prompt-hint .error { color: var(--error); }

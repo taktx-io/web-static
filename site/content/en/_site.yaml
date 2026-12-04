@@ -31,6 +31,9 @@ dirType: dir
 conceptImage: Concept image, not a photo of an existing product.
 links: Links
 micAria: Ask a question with your voice
+micLabel: talk
+statusVoice: "Curious? Ask TaktX: type a command or a question, or click talk and just ask out loud."
+promptPlaceholderVoice: "Command or question, or talk… (help)"
 micStop: Stop
 audioOn: "♪ on"
 audioOff: "♪ off"
