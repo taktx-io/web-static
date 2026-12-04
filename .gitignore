@@ -33,3 +33,6 @@ npm-debug.log*
 
 # Python bytecode (tools/logo-variants.py)
 __pycache__/
+
+# Packages of the old manual deploy (runbook §3, before tools/deploy.sh)
+/release
