@@ -122,10 +122,22 @@ if [ "$DRY" = 0 ]; then
     || die "cannot reach $HOST, or $DIR/.env or docker is missing there (runbook §2, §3)"
 fi
 
-# 3. Build and test
+# 3. Build and test (the server runs Node 22; another major locally can make the tests disagree)
+node_major="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo '?')"
+[ "$node_major" = 22 ] || say "note: local Node is $(node -v 2>/dev/null); the server and the tests use Node 22 (e.g. nvm use 22)"
 say "Installing dependencies"; npm ci --no-audit --no-fund --loglevel=error
 say "Building (site, /flow/, Caddy snippet)"; npm run --silent build
-if [ "$TESTS" = 1 ]; then say "Unit tests"; npm run --silent test:site >/dev/null || die "unit tests failed (npm run test:site)"; fi
+if [ "$TESTS" = 1 ]; then
+  say "Unit tests"
+  LOG="$(mktemp)"
+  if ! npm run --silent test:site >"$LOG" 2>&1; then
+    # Show what failed, not the whole run: each failing test with its error.
+    grep -n -A 14 '^ *not ok' "$LOG" | grep -v -E '^[0-9]+-\s*(duration_ms|type|location|\.\.\.|---)' | head -n 80 >&2
+    printf '   full output: %s\n' "$LOG" >&2
+    die "unit tests failed (npm run test:site)"
+  fi
+  rm -f "$LOG"
+fi
 
 # 4. Package
 STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
