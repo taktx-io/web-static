@@ -553,6 +553,17 @@ const DEFS = [
       return { effect: 'ask', question: args.join(' '), lines: [] };
     },
   },
+  ...['match', 'opdracht'].map((name) => ({
+    // The assignment check (ADR 0009): handled by the engine before parsing, like ask.
+    name, synopsis: `${name} [text]`, pipe: 'none', hidden: name !== 'match',
+    summary: { nl: 'Past jouw opdracht bij TaktX?', en: 'Does your assignment fit TaktX?' },
+    description: {
+      nl: 'Plak een opdrachtomschrijving of upload een bestand (.txt, .md, .docx of .pdf, of sleep het op de terminal). De TaktX Assistant vergelijkt de opdracht met het openbare portfolio en zegt eerlijk of en waar TaktX past, met bronnen, en wat er nog te bespreken is. Het bestand wordt in je browser gelezen; alleen de tekst gaat, eenmalig, naar de assistent en wordt niet bewaard. Laat vertrouwelijke gegevens en namen van personen weg. Beschikbaarheid en tarieven bespreek je via contact.',
+      en: 'Paste an assignment description or upload a file (.txt, .md, .docx or .pdf, or drop it on the terminal). The TaktX Assistant compares the assignment with the public portfolio and says honestly whether and where TaktX fits, with sources, and what is left to discuss. The file is read in your browser; only the text goes, once, to the assistant and is not kept. Leave out confidential details and names of people. Availability and rates are for a conversation via contact.',
+    },
+    examples: ['match', 'opdracht'],
+    run(ctx, args) { return { effect: 'match', text: args.join(' '), lines: [] }; },
+  })),
   {
     // Voice (follow-up brief §5.2): the terminal's voice controller does the work and prints the
     // status; the engine only checks the words.

@@ -3,7 +3,7 @@ title: Privacy — TaktX
 label: Privacy
 description: Wat taktx.io en de TaktX Assistant verwerken, waarom, waar en hoe lang.
 order: 90
-updated: 2026-11-30
+updated: 2026-12-04
 ---
 
 # Privacy
@@ -30,6 +30,14 @@ De assistent is een AI die vragen beantwoordt met alleen de openbare inhoud van 
 - **Wie het verwerkt:** de vraag gaat naar Mistral AI, dat het taalmodel draait. Standaard verwerkt Mistral API-verzoeken in de Europese Economische Ruimte. Volgens de voorwaarden van Mistral worden API-invoer en -uitvoer tot 30 dagen bewaard om misbruik te kunnen opsporen en daarna verwijderd.
 - **Wat TaktX bewaart:** niets van het gesprek. De assistentdienst slaat vragen en antwoorden niet op en logt ze niet. Voor de limiet per bezoeker telt hij verzoeken met een code die van je IP-adres is afgeleid, alleen in het geheugen bestaat en dagelijks verandert, en hij houdt een lopend totaal bij van de geschatte kosten van de maand.
 - **Geen acties namens jou:** de assistent kan een pagina of de contactgegevens voorstellen; hij kan geen e-mail, formulieren of iets anders versturen.
+
+## Opdracht laten matchen (`match`)
+
+Met `match` kun je een opdrachtomschrijving laten vergelijken met het openbare portfolio.
+
+- **Wat er wordt verstuurd:** alleen de tekst in het invoerveld, eenmalig, als je op de knop drukt. Een bestand dat je kiest of op de terminal sleept (.txt, .md, .docx, .pdf) wordt in je eigen browser gelezen; het bestand zelf gaat nergens heen. Laat vertrouwelijke gegevens en namen of contactgegevens van personen weg.
+- **Wie het verwerkt:** Mistral AI, onder dezelfde voorwaarden als de vragen (zie hierboven).
+- **Wat TaktX bewaart:** niets. De tekst en de beoordeling worden niet opgeslagen of gelogd, en ze komen niet in het gesprek van dit tabblad.
 
 ## Spraak (als die beschikbaar is)
 

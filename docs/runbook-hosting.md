@@ -168,6 +168,12 @@ Configuration in `/opt/taktx/.env` (see `deploy/.env.example`); after a change:
 - **Limits** (defaults): 8 questions per minute and 100 per day per visitor, 60 per minute and 1000 per
   day for the whole site, 8 at once, questions up to 500 characters, answers up to 500 tokens, the last
   6 turns of history, 30 s timeout.
+- **Assignment match** (`match`, ADR 0009): its own limits, `MATCH_RATE_PER_MINUTE` (3),
+  `MATCH_RATE_PER_DAY` (20) per visitor, `MATCH_GLOBAL_PER_MINUTE` (20), `MATCH_GLOBAL_PER_DAY` (300),
+  `MATCH_MAX_CONCURRENT` (4); texts of `MATCH_MIN_CHARS` (80) to `MATCH_MAX_CHARS` (15000) characters,
+  answers up to `MATCH_ANSWER_TOKENS` (600). One match costs about EUR 0.001 with mistral-small (some
+  4000 tokens in, 400 out) and counts towards `MONTHLY_BUDGET`. Files are read in the browser (pdf.js
+  for PDF); the server only receives the text, and logs neither the text nor the verdict.
 - **Data:** Mistral processes API requests in the EEA by default and keeps API inputs and outputs for
   up to 30 days for abuse monitoring; zero data retention can be requested from Mistral. The site's
   privacy statement (`/privacy/`) describes this; update it if the provider or its terms change.

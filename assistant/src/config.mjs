@@ -66,6 +66,18 @@ export function loadConfig(env = process.env) {
       globalPerDay: num(env.VOICE_GLOBAL_PER_DAY, 2000),
       timeoutMs: num(env.VOICE_TIMEOUT_MS, 20000),
     },
+    // Assignment match (ADR 0009): longer input, fewer requests, the same monthly budget.
+    match: {
+      chars: num(env.MATCH_MAX_CHARS, 15000),
+      minChars: num(env.MATCH_MIN_CHARS, 80),
+      answerTokens: num(env.MATCH_ANSWER_TOKENS, 600),
+      sources: num(env.MATCH_SOURCES, 9),
+      concurrent: num(env.MATCH_MAX_CONCURRENT, 4),
+      perMinute: num(env.MATCH_RATE_PER_MINUTE, 3),
+      perDay: num(env.MATCH_RATE_PER_DAY, 20),
+      globalPerMinute: num(env.MATCH_GLOBAL_PER_MINUTE, 20),
+      globalPerDay: num(env.MATCH_GLOBAL_PER_DAY, 300),
+    },
     limits: {
       questionChars: num(env.MAX_QUESTION_CHARS, 500),
       answerTokens: num(env.MAX_ANSWER_TOKENS, 500),

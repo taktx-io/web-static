@@ -3,7 +3,7 @@ title: Privacy — TaktX
 label: Privacy
 description: What taktx.io and the TaktX Assistant process, why, where and for how long.
 order: 90
-updated: 2026-11-30
+updated: 2026-12-04
 ---
 
 # Privacy
@@ -30,6 +30,14 @@ The assistant is an AI that answers questions using only the public content of t
 - **Who processes it:** the question goes to Mistral AI, which runs the language model. By default Mistral processes API requests in the European Economic Area. According to Mistral's terms, API inputs and outputs are kept for up to 30 days to detect abuse and are then deleted.
 - **What TaktX keeps:** nothing of the conversation. The assistant service does not store or log questions or answers. It counts requests per visitor for rate limiting using a code derived from your IP address that only exists in memory and changes daily, and it keeps a running total of the month's estimated costs.
 - **No actions on your behalf:** the assistant can suggest a page or the contact details; it cannot send e-mail, forms or anything else.
+
+## Matching an assignment (`match`)
+
+With `match` you can have an assignment description compared with the public portfolio.
+
+- **What is sent:** only the text in the input field, once, when you press the button. A file you choose or drop on the terminal (.txt, .md, .docx, .pdf) is read in your own browser; the file itself goes nowhere. Leave out confidential details and names or contact details of people.
+- **Who processes it:** Mistral AI, under the same terms as the questions (see above).
+- **What TaktX keeps:** nothing. The text and the assessment are not stored or logged, and they do not become part of this tab's conversation.
 
 ## Voice (when available)
 

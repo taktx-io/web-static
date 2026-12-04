@@ -13,7 +13,8 @@ import { createStage } from './stage.mjs';
 import { msg } from '../engine/messages.mjs';
 import { guruResult } from '../engine/commands.mjs';
 import { classify } from '../engine/router.mjs';
-import { ask as askAssistant, available as assistantAvailable, chat, forgetHealth } from './assistant.mjs';
+import { ask as askAssistant, match as matchAssistant, available as assistantAvailable, chat, forgetHealth } from './assistant.mjs';
+import { extractText, kindOf, MAX_FILE } from './extract.mjs';
 
 const HISTORY_KEY = 'taktx.history';
 const HISTORY_MAX = 100;
@@ -511,6 +512,160 @@ export async function initTerminal({ crt = null } = {}) {
     add([{ t: `${msg(lang, 'intrusionCalm')} ` }, { t: '→ privacy', v: 'privacy.md' }]);
     add([{ t: `${msg(lang, 'intrusionInvite')} ` }, { t: '→ contact', cmd: 'contact' }]);
   }
+
+  // ---------- Assignment check (match, ADR 0009) ----------
+  // A form in the transcript: paste the text or choose (or drop) a file, which is read here, in the
+  // browser. Only the text is sent, once, on submit. The verdict is shown as a label above the
+  // answer; sources and suggestions are checked against the public catalogue as for ask.
+  const MATCH = { min: 80, max: 15000 };
+  let droppedFile = null;
+  function runMatch(cmdLine, prefill = '') {
+    const block = appendBlock(cmdLine, []);
+    block.classList.add('match-block');
+    block.append(questionHeading(msg(lang, 'matchTitle')));
+    podium(block);
+    const f = document.createElement('form');
+    f.className = 'match-form';
+    f.noValidate = true;
+    f.innerHTML = '<p class="match-intro"></p><textarea class="match-text" rows="9" spellcheck="false"></textarea>'
+      + '<div class="match-row"><label class="match-file"><input type="file"><span class="match-file-label"></span></label>'
+      + '<span class="match-drop"></span><span class="match-count" aria-hidden="true"></span></div>'
+      + '<p class="match-status" role="status"></p><p class="match-privacy"></p>'
+      + '<div class="match-actions"><button type="submit" class="cta primary match-submit"><span class="cta-label"></span></button>'
+      + '<button type="button" class="linklike match-cancel"></button></div>';
+    const area = f.querySelector('.match-text');
+    const file = f.querySelector('input[type=file]');
+    const status = f.querySelector('.match-status');
+    const count = f.querySelector('.match-count');
+    f.querySelector('.match-intro').textContent = msg(lang, 'matchIntro');
+    area.placeholder = msg(lang, 'matchPlaceholder');
+    area.setAttribute('aria-label', msg(lang, 'matchPlaceholder'));
+    area.maxLength = MATCH.max;
+    area.value = prefill;
+    file.accept = '.txt,.md,.markdown,.docx,.pdf,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    f.querySelector('.match-file-label').textContent = msg(lang, 'matchFile');
+    f.querySelector('.match-drop').textContent = msg(lang, 'matchDrop');
+    f.querySelector('.match-privacy').textContent = msg(lang, 'matchPrivacy');
+    f.querySelector('.match-submit .cta-label').textContent = msg(lang, 'matchSubmit');
+    const cancel = f.querySelector('.match-cancel');
+    cancel.textContent = `[${msg(lang, 'matchCancel')}]`;
+    const setCount = () => { count.textContent = msg(lang, 'matchCount', { chars: area.value.length, max: MATCH.max }); };
+    area.addEventListener('input', setCount); setCount();
+    const load = async (picked) => {
+      if (!picked) return;
+      const name = picked.name;
+      if (!kindOf(name)) { status.textContent = msg(lang, 'matchFileType', { name }); return; }
+      if (picked.size > MAX_FILE) { status.textContent = msg(lang, 'matchFileBig', { name }); return; }
+      status.textContent = msg(lang, 'matchReading');
+      try {
+        const text = await extractText(picked);
+        area.value = text.slice(0, MATCH.max); setCount();
+        status.textContent = msg(lang, 'matchRead', { name, chars: text.length });
+      } catch (e) {
+        status.textContent = msg(lang, e?.code === 'empty' && kindOf(name) === 'pdf' ? 'matchPdfEmpty' : 'matchFileError', { name });
+      }
+    };
+    file.addEventListener('change', () => load(file.files?.[0]));
+    f.load = load;
+    cancel.addEventListener('click', () => { f.remove(); block.append(renderLines([[{ t: msg(lang, 'matchAgain'), c: 'meta' }]])); emit('changed'); input.focus({ preventScroll: true }); });
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = area.value.trim();
+      if (text.length < MATCH.min) { status.textContent = msg(lang, 'matchTooShort', { min: MATCH.min }); area.focus(); return; }
+      if (text.length > MATCH.max) { status.textContent = msg(lang, 'matchTooLong', { max: MATCH.max }); area.focus(); return; }
+      f.remove();
+      await streamMatch(block, text);
+      resetStatus();
+    });
+    block.append(f);
+    emit('changed');
+    if (droppedFile) { const d = droppedFile; droppedFile = null; load(d); }
+    area.focus({ preventScroll: true });
+  }
+
+  async function streamMatch(block, text) {
+    const box = document.createElement('div');
+    box.className = 'ai match';
+    box.innerHTML = '<p class="ai-label"></p><p class="match-verdict" hidden></p><div class="ai-text" aria-live="polite"></div><div class="ai-meta"></div>';
+    box.querySelector('.ai-label').textContent = msg(lang, 'aiLabel');
+    const verdictEl = box.querySelector('.match-verdict');
+    const textEl = box.querySelector('.ai-text');
+    const metaEl = box.querySelector('.ai-meta');
+    const stop = document.createElement('button');
+    stop.type = 'button'; stop.className = 'linklike ai-stop'; stop.textContent = `[${msg(lang, 'aiStop')}]`;
+    box.querySelector('.ai-label').append(' ', stop);
+    block.append(box);
+    if (!(await assistantAvailable()).available) { textEl.textContent = msg(lang, 'assistantUnavailable'); stop.remove(); emit('changed'); return; }
+    textEl.textContent = msg(lang, 'aiWaiting'); textEl.classList.add('waiting');
+    emit('changed');
+    const ctl = new AbortController();
+    streaming = ctl;
+    stop.addEventListener('click', () => ctl.abort());
+    let answer = ''; let meta = null; let failed = null; let failInfo = {}; const actions = [];
+    try {
+      await matchAssistant({
+        text, lang, signal: ctl.signal,
+        on: (event, data) => {
+          if (event === 'meta') { meta = data; if (data.mock) box.insertBefore(renderLines([[{ t: msg(lang, 'aiMock'), c: 'meta' }]]), verdictEl); }
+          else if (event === 'verdict' && ['strong', 'partial', 'weak'].includes(data.verdict)) {
+            verdictEl.dataset.verdict = data.verdict; verdictEl.textContent = msg(lang, `matchVerdict_${data.verdict}`); verdictEl.hidden = false; emit('changed');
+          } else if (event === 'delta' && typeof data.t === 'string') {
+            if (textEl.classList.contains('waiting')) { textEl.textContent = ''; textEl.classList.remove('waiting'); }
+            answer += data.t; textEl.append(data.t); emit('changed');
+          } else if (event === 'action') actions.push(data);
+          else if (event === 'error') failed = data.code ?? 'provider';
+        },
+      });
+    } catch (e) {
+      if (e?.name !== 'AbortError') { failed = e?.code ?? 'network'; failInfo = e; }
+    } finally { streaming = null; stop.remove(); }
+    textEl.classList.remove('waiting');
+    if (!answer) textEl.textContent = '';
+    if (ctl.signal.aborted) textEl.append(` ${msg(lang, 'aiStopped')}`);
+    if (failed) {
+      if (failed === 'unavailable') forgetHealth();
+      const key = { rate: 'aiRate', budget: 'aiBudget', busy: 'aiBusy', 'too-long': 'matchTooLong', 'too-short': 'matchTooShort', unavailable: 'assistantUnavailable', filtered: 'aiFiltered' }[failed] ?? 'aiError';
+      metaEl.append(renderLines([[{ t: msg(lang, key, { max: failInfo.max ?? MATCH.max, min: failInfo.min ?? MATCH.min }), c: 'meta' }]]));
+    }
+    const sources = (meta?.sources ?? []).filter((x) => env.vfs.isFile(x.path));
+    const refs = new Set([...answer.matchAll(/\[(\d+(?:\s*,\s*\d+)*)\]/g)].flatMap((m) => m[1].split(',').map(Number)));
+    const cited = sources.filter((x) => refs.has(x.n));
+    const lines = [];
+    if (answer && cited.length) lines.push([{ t: `${msg(lang, 'aiSources')} `, c: 'meta' }, ...cited.flatMap((x, i) => [...(i ? [{ t: '  ' }] : []), { t: `[${x.n}] `, c: 'meta' }, { t: x.path, v: x.path }])]);
+    const sugg = actions.map((a) => {
+      if (a.name === 'suggest_contact') return { t: 'contact', cmd: 'contact' };
+      if (a.name === 'open_document' && env.vfs.isFile(a.path)) return { t: commandForVpath(a.path, session.cwd), cmd: commandForVpath(a.path, session.cwd) };
+      return null;
+    }).filter(Boolean);
+    if (sugg.length) lines.push([{ t: `${msg(lang, 'aiSuggest')} `, c: 'meta' }, ...sugg.flatMap((x, i) => [...(i ? [{ t: '  ' }] : []), { t: `→ ${x.t}`, cmd: x.cmd }])]);
+    lines.push([{ t: msg(lang, 'matchAgain'), c: 'meta' }]);
+    const rendered = renderLines(lines);
+    if (answer && cited.length) rendered.querySelector('.term-line')?.classList.add('ai-sources');
+    metaEl.append(rendered);
+    if (answer && cited.length) box.after(relatedRows(cited.map((x) => x.path)));
+    emit('changed');
+  }
+
+  // Drop a file anywhere on the terminal: it goes into the open assignment form, or opens one.
+  const hasFiles = (e) => [...(e.dataTransfer?.types ?? [])].includes('Files');
+  const blocked = () => pager || document.querySelector('dialog[open], .guru, .crt-boot, .game') || document.documentElement.classList.contains('textmode');
+  document.addEventListener('dragover', (e) => {
+    if (!hasFiles(e) || blocked()) return;
+    e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+    document.documentElement.classList.add('dropping');
+  });
+  document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.documentElement.classList.remove('dropping'); });
+  document.addEventListener('drop', (e) => {
+    document.documentElement.classList.remove('dropping');
+    if (!hasFiles(e) || blocked()) return;
+    e.preventDefault();
+    const picked = e.dataTransfer.files?.[0];
+    if (!picked) return;
+    const open = [...output.querySelectorAll('.match-form')].pop();
+    if (open?.load) { open.load(picked); return; }
+    droppedFile = picked;
+    run('match', { source: 'gesture' });
+  });
   const stopAnswer = () => { if (streaming) { streaming.abort(); return true; } return false; };
 
   // ---------- run ----------
@@ -550,7 +705,8 @@ export async function initTerminal({ crt = null } = {}) {
     const line = cmd.trim();
     if (!line) return;
     if (!(await ready)) { say(msg(lang, 'notFound', { cmd: line.split(/\s+/)[0] }), 'error'); return; }
-    if (source !== 'gesture') remember(line);
+    // An assignment pasted after match is not kept in the command history; match itself is.
+    if (source !== 'gesture') remember(/^(match|opdracht)\b/i.test(line) ? line.split(/\s+/)[0] : line);
     const result = execute(line, session, env);
     if (result.effect === 'bang') {
       const what = crt ? crt.bang(source === 'typed') : 'hit';
@@ -581,6 +737,7 @@ export async function initTerminal({ crt = null } = {}) {
       return;
     }
     if (result.effect === 'askReset') { chat.clear(); }
+    if (result.effect === 'match') { closePager(false); runMatch('match', result.text ?? ''); return; }
     if (result.effect === 'ask') { closePager(false); const answered = await runAsk(line, result.question); resetStatus(); voice.answered(answered); return; }
     if (result.effect === 'voice') { appendBlock(line, await voice.command(result.voice)); return; }
     if (result.effect === 'play') {

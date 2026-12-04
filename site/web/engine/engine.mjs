@@ -26,6 +26,9 @@ export function execute(input, session, env) {
     if (!rest) return { kind: 'command', error: true, lines: [line({ t: msg(lang, 'missingOperand', { cmd: 'ask', usage: 'ask <question>' }), c: 'err' })] };
     return { kind: 'question', effect: 'ask', question: rest, lines: [] };
   }
+  // match (alias opdracht) opens the assignment check; text after it is taken verbatim into the form.
+  const matched = /^(?:match|opdracht)(?:\s+([\s\S]*))?$/i.exec(String(input).trim());
+  if (matched) return { kind: 'command', effect: 'match', text: (matched[1] ?? '').trim(), lines: [] };
   if (route.kind === 'destructive') {
     const g = guruResult(route.text, 'destructive');
     return { kind: 'destructive', ...g, lines: [line({ t: msg(lang, 'readOnly'), c: 'meta' })] };

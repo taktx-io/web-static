@@ -15,6 +15,7 @@ export function loadKnowledge(siteDir) {
     const items = passages(corpus.docs);
     k[lang] = {
       index: createIndex(items),
+      items,
       docs: new Map(vfs.docs.map((d) => [d.path, d])),
       dirs: new Set(vfs.docs.filter((d) => d.path.endsWith('README.md')).map((d) => d.path.replace(/README\.md$/, ''))),
     };

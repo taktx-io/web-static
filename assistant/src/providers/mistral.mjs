@@ -27,14 +27,14 @@ export function createMistral({ apiKey, model, url, fetchImpl = fetch }) {
   return {
     name: 'mistral', mock: false, model,
     /**
-     * @param {{messages, maxTokens, signal, onText, onTool}} req
+     * @param {{messages, maxTokens, signal, onText, onTool, tools?: boolean}} req  tools: false sends none (the assignment match)
      * @returns {Promise<{promptTokens, completionTokens}>}
      */
-    async stream({ messages, maxTokens, signal, onText, onTool }) {
+    async stream({ messages, maxTokens, signal, onText, onTool, tools = true }) {
       const res = await fetchImpl(url, {
         method: 'POST', signal,
         headers: { 'content-type': 'application/json', accept: 'text/event-stream', authorization: `Bearer ${apiKey}` },
-        body: JSON.stringify({ model, messages, stream: true, max_tokens: maxTokens, temperature: 0.2, tools: TOOLS, tool_choice: 'auto', safe_prompt: true }),
+        body: JSON.stringify({ model, messages, stream: true, max_tokens: maxTokens, temperature: 0.2, ...(tools ? { tools: TOOLS, tool_choice: 'auto' } : {}), safe_prompt: true }),
       });
       if (!res.ok || !res.body) {
         const err = new Error(`provider status ${res.status}`); err.status = res.status; throw err;

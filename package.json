@@ -54,6 +54,7 @@
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
     "marked": "^15.0.12",
+    "pdfjs-dist": "6.5.438",
     "pngjs": "7.0.0",
     "postcss": "^8.4.31",
     "tailwindcss": "^3.3.5",

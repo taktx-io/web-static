@@ -17,7 +17,7 @@ export default defineConfig({
   use: { baseURL: external ?? `http://localhost:${port}`, trace: 'off' },
   webServer: external ? undefined : [
     { command: `node assistant/src/server.mjs`, port: assistantPort, reuseExistingServer: false,
-      env: { ASSISTANT_PROVIDER: 'mock', SITE_DIR: dir, STATE_DIR: '.assistant-state', PORT: String(assistantPort), RATE_PER_MINUTE: '1000', RATE_PER_DAY: '100000', GLOBAL_PER_MINUTE: '100000' } },
+      env: { ASSISTANT_PROVIDER: 'mock', SITE_DIR: dir, STATE_DIR: '.assistant-state', PORT: String(assistantPort), RATE_PER_MINUTE: '1000', RATE_PER_DAY: '100000', GLOBAL_PER_MINUTE: '100000', MATCH_RATE_PER_MINUTE: '1000', MATCH_RATE_PER_DAY: '100000', MATCH_GLOBAL_PER_MINUTE: '100000', MATCH_GLOBAL_PER_DAY: '100000' } },
     { command: `node tools/serve.mjs ${dir} ${port}`, port, reuseExistingServer: false, env: { ASSISTANT_URL: `http://localhost:${assistantPort}` } },
   ],
   projects: [

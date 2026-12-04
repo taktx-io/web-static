@@ -22,3 +22,9 @@ Een kennismaking kan over van alles gaan: softwarearchitectuur, AI, productontwi
 | Locatie | Nederland |
 
 Een bericht via LinkedIn of e-mail is de snelste weg. Consultancyopdrachten lopen via The Future Group; voor vragen over TaktX Flow is GitHub de beste plek.
+
+Een opdracht in gedachten? Laat de TaktX Assistant eerst kijken of ze bij TaktX past: plak de omschrijving of upload het bestand, en je krijgt een eerlijk beeld met bronnen uit het portfolio.
+
+```actions
+Past mijn opdracht? | match | primary
+```

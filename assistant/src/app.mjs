@@ -3,6 +3,7 @@
 //   POST /api/assistant/ask     → text/event-stream of: meta, delta, action, done | error
 //   GET  /api/assistant/voice   → what speech input/output this server offers (voice/routes.mjs)
 //   POST /api/assistant/voice/transcribe; with `speak: true` an answer is also streamed as audio
+//   POST /api/assistant/match   → whether and where TaktX fits an assignment description (match.mjs)
 // The request carries the question, the page language and path, and a short history; the answer is
 // grounded in retrieved public passages. Nothing of the conversation is stored or logged.
 
@@ -10,9 +11,11 @@ import { detectLang, LANGS } from './knowledge.mjs';
 import { validateAction } from './actions.mjs';
 import { buildMessages, trimHistory } from './prompt.mjs';
 import { normalizeQuestion, screen, refusal, createOutputGuard, createSigner } from './guard.mjs';
+import { createRateLimiter } from './limits.mjs';
 import { json, sameSite, clientAddress, readJson as readJsonBody } from './http.mjs';
 import { createVoice } from './voice/routes.mjs';
 import { createSpeechPipeline } from './voice/pipeline.mjs';
+import { createMatch } from './match.mjs';
 
 const MAX_BODY = 16 * 1024;
 const readJson = (req) => readJsonBody(req, MAX_BODY);
@@ -26,7 +29,7 @@ const readJson = (req) => readJsonBody(req, MAX_BODY);
  * @param {{exhausted, add}} o.budget
  * @param {(entry: object) => void} [o.log]          gets only outcome, timing and token counts
  */
-export function createApp({ config, knowledge, provider, rate, budget, log = () => {}, signer = createSigner(), voice: voiceDeps = {} }) {
+export function createApp({ config, knowledge, provider, rate, matchRate, budget, log = () => {}, signer = createSigner(), voice: voiceDeps = {} }) {
   let active = 0;
   let warnedMonth = '';
   const L = config.limits;
@@ -137,6 +140,10 @@ export function createApp({ config, knowledge, provider, rate, budget, log = () 
     }
   }
 
+  const M = config.match;
+  const match = createMatch({ config, knowledge, provider, budget, log,
+    rate: matchRate ?? createRateLimiter({ perMinute: M.perMinute, perDay: M.perDay, globalPerMinute: M.globalPerMinute, globalPerDay: M.globalPerDay }) });
+
   const voice = createVoice({ config, signer, log, budget, assistantOn: () => !!provider && !budget.exhausted(), ...voiceDeps });
 
   return async function handle(req, res) {
@@ -145,6 +152,10 @@ export function createApp({ config, knowledge, provider, rate, budget, log = () 
       return json(res, 200, { available: !!provider && !budget.exhausted(), provider: provider?.name ?? 'off', mock: !!provider?.mock });
     }
     if (url.pathname === '/api/assistant/voice' || url.pathname.startsWith('/api/assistant/voice/')) return voice(req, res, url);
+    if (url.pathname === '/api/assistant/match') {
+      if (req.method !== 'POST') { res.writeHead(405, { allow: 'POST' }); return res.end(); }
+      return match(req, res);
+    }
     if (url.pathname === '/api/assistant/ask') {
       if (req.method !== 'POST') { res.writeHead(405, { allow: 'POST' }); return res.end(); }
       return ask(req, res);

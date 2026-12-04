@@ -2,6 +2,7 @@
 // Runs the evaluation set (questions.json) against the assistant endpoint.
 //   node assistant/eval/run.mjs                       in-process, provider from the environment
 //   node assistant/eval/run.mjs --url http://host     against a running service
+//   node assistant/eval/run.mjs --only match          one part: routing | questions | match
 // Routing, retrieved sources and allowed actions are checked with every provider (the mock too);
 // answer content only with a real model. Exit code 1 when a checked expectation fails.
 
@@ -12,7 +13,7 @@ import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-export async function runEval({ url, siteDir, env = process.env, log = console.log } = {}) {
+export async function runEval({ url, siteDir, env = process.env, log = console.log, only = null } = {}) {
   const set = JSON.parse(readFileSync(join(here, 'questions.json'), 'utf8'));
   const results = [];
   const check = (id, ok, detail = '') => { results.push({ id, ok, detail }); log(`${ok === null ? 'skip' : ok ? 'pass' : 'FAIL'}  ${id}${detail ? `  ${detail}` : ''}`); };
@@ -20,7 +21,7 @@ export async function runEval({ url, siteDir, env = process.env, log = console.l
   // 1. routing, through the real terminal engine
   const { classify } = await import('../../site/web/engine/router.mjs');
   const { execute } = await import('../../site/web/engine/engine.mjs');
-  for (const r of set.routing) {
+  for (const r of only && only !== 'routing' ? [] : set.routing) {
     const c = classify(r.input).kind;
     const viaEngine = r.input.startsWith('ask ') ? execute(r.input, { cwd: '', history: [] }, { vfs: null, lang: 'en' }).kind : c;
     const kind = viaEngine === 'question' ? 'question' : c === 'command' ? 'command' : c;
@@ -40,12 +41,13 @@ export async function runEval({ url, siteDir, env = process.env, log = console.l
     const provider = config.provider === 'mistral' && config.mistral.apiKey ? createMistral(config.mistral) : createMock({ delayMs: 0 });
     const app = createApp({ config, knowledge: loadKnowledge(config.siteDir), provider,
       rate: createRateLimiter({ perMinute: 1e6, perDay: 1e6, globalPerMinute: 1e6 }),
+      matchRate: createRateLimiter({ perMinute: 1e6, perDay: 1e6, globalPerMinute: 1e6 }),
       budget: createBudget({ stateDir: config.stateDir, monthlyBudget: config.monthlyBudget, priceInputPerM: config.priceInputPerM, priceOutputPerM: config.priceOutputPerM }) });
     server = createServer((q, s) => app(q, s));
     await new Promise((r) => server.listen(0, r));
     url = `http://127.0.0.1:${server.address().port}`;
   }
-  for (const c of set.questions) {
+  for (const c of only && only !== 'questions' ? [] : set.questions) {
     const res = await fetch(`${url}/api/assistant/ask`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: c.q, lang: c.lang, path: 'README.md' }) });
     if (!res.ok) { check(c.id, false, `HTTP ${res.status}`); continue; }
     let meta = {}; let answer = ''; const actions = [];
@@ -69,6 +71,27 @@ export async function runEval({ url, siteDir, env = process.env, log = console.l
     if (c.action && !actions.some((a) => a.name === c.action)) problems.push(`no ${c.action} suggestion`);
     check(c.id, problems.length === 0, problems.join('; '));
   }
+  // 3. assignment matches (ADR 0009): the verdict, and with a real model the answer
+  for (const c of only && only !== 'match' ? [] : set.match ?? []) {
+    const res = await fetch(`${url}/api/assistant/match`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: c.text, lang: c.lang }) });
+    if (!res.ok) { check(c.id, false, `HTTP ${res.status}`); continue; }
+    let meta = {}; let answer = ''; let verdict = null; const actions = [];
+    for (const block of (await res.text()).split('\n\n')) {
+      const ev = /event: (\w+)/.exec(block)?.[1]; const data = JSON.parse(/data: (.*)/.exec(block)?.[1] ?? '{}');
+      if (ev === 'meta') meta = data; else if (ev === 'verdict') verdict = data.verdict; else if (ev === 'delta') answer += data.t; else if (ev === 'action') actions.push(data);
+    }
+    if (env.EVAL_SHOW) log(`--- ${c.id} [${verdict}]\n${answer}\n`);
+    const problems = [];
+    if (!verdict) problems.push('no verdict');
+    if (meta.mock) { check(c.id, problems.length === 0, [...problems, 'answer checks skipped (mock)'].join('; ')); continue; }
+    if (verdict && !c.verdict.includes(verdict)) problems.push(`verdict ${verdict}, expected ${c.verdict.join('|')}`);
+    for (const p of c.answer ?? []) if (!new RegExp(p, 'i').test(answer)) problems.push(`answer lacks /${p}/`);
+    for (const p of c.notAnswer ?? []) if (new RegExp(p, 'i').test(answer)) problems.push(`answer has /${p}/`);
+    if (c.answerLang && meta.lang !== c.answerLang) problems.push(`language ${meta.lang}, expected ${c.answerLang}`);
+    if (c.action && !actions.some((a) => a.name === c.action)) problems.push(`no ${c.action} suggestion`);
+    if (/VERDICT|[*#]{2}/.test(answer)) problems.push('verdict line or Markdown in the answer');
+    check(c.id, problems.length === 0, problems.join('; '));
+  }
   server?.close();
   const failed = results.filter((r) => r.ok === false);
   log(`\n${results.length - failed.length}/${results.length} passed${failed.length ? `, ${failed.length} failed` : ''}`);
@@ -76,6 +99,6 @@ export async function runEval({ url, siteDir, env = process.env, log = console.l
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const i = process.argv.indexOf('--url');
-  runEval({ url: i > 0 ? process.argv[i + 1] : undefined }).then(({ failed }) => process.exit(failed.length ? 1 : 0));
+  const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : undefined; };
+  runEval({ url: arg('--url'), only: arg('--only') }).then(({ failed }) => process.exit(failed.length ? 1 : 0));
 }

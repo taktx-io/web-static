@@ -6,7 +6,7 @@
 //   sitemap.xml, robots.txt, 404.html, the stylesheet and the terminal script.
 // See CLAUDE.md for the module layout.
 
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,6 +45,12 @@ export async function buildSite({ outDir = out, log = console.log } = {}) {
     outdir: join(outDir, 'assets'), chunkNames: 'chunks/[name]-[hash]', legalComments: 'none', logLevel: 'warning',
   });
   const js = readFileSync(join(outDir, 'assets', 'terminal.js'));
+  // pdf.js reads an assignment PDF in the browser (ADR 0009): its worker is a file of its own, loaded
+  // only when a PDF is chosen; Apache-2.0, so its licence travels with it.
+  const pdfjs = join(root, 'node_modules', 'pdfjs-dist');
+  copyFileSync(join(pdfjs, 'build', 'pdf.worker.min.mjs'), join(outDir, 'assets', 'pdf.worker.min.js'));
+  mkdirSync(join(outDir, 'assets', 'licenses'), { recursive: true });
+  copyFileSync(join(pdfjs, 'LICENSE'), join(outDir, 'assets', 'licenses', 'pdfjs-LICENSE.txt'));
   const version = createHash('sha256').update(css).update(js).digest('hex').slice(0, 10);
 
   // Phosphor versions of all product images, once per source (both languages share them).

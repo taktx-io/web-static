@@ -25,15 +25,24 @@ export const forgetHealth = () => { health = null; };
  * @param {{question: string, lang: string, path: string, history: Array, signal: AbortSignal,
  *          on: (event: string, data: object) => void}} req
  */
-export async function ask({ question, lang, path, history, signal, on, speak = false }) {
-  const res = await fetch(`${ENDPOINT}/ask`, {
+export function ask({ question, lang, path, history, signal, on, speak = false }) {
+  return stream('ask', { question, lang, path, history, ...(speak ? { speak: true } : {}) }, signal, on);
+}
+
+/** The assignment check (ADR 0009): the text, never a file, sent once. */
+export function match({ text, lang, signal, on }) {
+  return stream('match', { text, lang }, signal, on);
+}
+
+async function stream(route, payload, signal, on) {
+  const res = await fetch(`${ENDPOINT}/${route}`, {
     method: 'POST', signal,
     headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
-    body: JSON.stringify({ question, lang, path, history, ...(speak ? { speak: true } : {}) }),
+    body: JSON.stringify(payload),
   });
   if (!res.ok || !res.body) {
     const body = await res.json().catch(() => ({}));
-    throw Object.assign(new Error(body.code ?? 'http'), { code: body.code ?? (res.status === 404 ? 'unavailable' : 'http'), status: res.status });
+    throw Object.assign(new Error(body.code ?? 'http'), { code: body.code ?? (res.status === 404 ? 'unavailable' : 'http'), status: res.status, min: body.min, max: body.max });
   }
   const reader = res.body.getReader();
   const decoder = new TextDecoder();

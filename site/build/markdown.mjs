@@ -173,6 +173,8 @@ export function ctaHtml(items, { vfs, lang, cwd = '', aria = '', cls = '' }, err
 function commandTarget(cmd, vfs, cwd, lang) {
   const r = execute(cmd, { cwd, history: [] }, { vfs, text: () => '', lang });
   if (r.open) return { vpath: r.open.vpath, url: vpathToUrl(r.open.vpath, lang) };
+  // The assignment check needs JavaScript; without it the link explains the command on the help page.
+  if (r.effect === 'match') return { vpath: 'help.md', url: `${vpathToUrl('help.md', lang)}#cmd-match` };
   // Listing commands print output in the terminal; without JavaScript the link shows the directory.
   const [name, ...args] = cmd.trim().split(/\s+/);
   if (!r.error && (name === 'ls' || name === 'tree')) {

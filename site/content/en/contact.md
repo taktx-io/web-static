@@ -22,3 +22,9 @@ A first conversation can be about anything: software architecture, AI, product d
 | Location | the Netherlands |
 
 A message on LinkedIn or by email is the quickest way. Consultancy assignments run through The Future Group; for questions about TaktX Flow, GitHub is the best place.
+
+An assignment in mind? Let the TaktX Assistant check first whether it fits TaktX: paste the description or upload the file, and get an honest picture with sources from the portfolio.
+
+```actions
+Does my assignment fit? | match | primary
+```
