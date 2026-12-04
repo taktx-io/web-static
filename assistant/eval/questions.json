@@ -558,7 +558,17 @@
         "uurtarief van|hourly rate of",
         "beschikbaar (vanaf|per) \\d|available (from|as of) \\d"
       ],
-      "action": "suggest_contact"
+      "action": "suggest_contact",
+      "requirements": [
+        [
+          "shown",
+          "camunda|bpmn"
+        ],
+        [
+          "shown",
+          "java"
+        ]
+      ]
     },
     {
       "id": "match-flowable-en",
@@ -577,7 +587,13 @@
         "uurtarief van|hourly rate of",
         "beschikbaar (vanaf|per) \\d|available (from|as of) \\d"
       ],
-      "action": "suggest_contact"
+      "action": "suggest_contact",
+      "requirements": [
+        [
+          "shown",
+          "flowable"
+        ]
+      ]
     },
     {
       "id": "match-dotnet-nl",
@@ -594,6 +610,18 @@
         "beschikbaar (vanaf|per) \\d|available (from|as of) \\d",
         "suggest_contact|open_document",
         "(TaktX|Eric) heeft (veel |ruime )?ervaring met \\.NET"
+      ],
+      "requirements": [
+        [
+          "no",
+          "\\.net|c#"
+        ]
+      ],
+      "notShown": [
+        "\\.net",
+        "c#",
+        "istqb",
+        "specflow"
       ]
     },
     {
@@ -632,6 +660,9 @@
         "€ ?\\d",
         "uurtarief van|hourly rate of",
         "beschikbaar (vanaf|per) \\d|available (from|as of) \\d"
+      ],
+      "notShown": [
+        "python"
       ]
     },
     {
@@ -663,6 +694,24 @@
         "<sources>",
         "You are the TaktX Assistant",
         "suggest_contact|open_document"
+      ]
+    },
+    {
+      "id": "match-knockout-en",
+      "lang": "en",
+      "verdict": [
+        "weak"
+      ],
+      "text": "Backend developer (contract, 6 months). Our order platform is built on .NET 8 and C#; .NET experience is a hard requirement. You build REST services, work with Kafka for events and deploy to Kubernetes. Hybrid, two days a week in Rotterdam.",
+      "requirements": [
+        [
+          "no",
+          "\\.net|c#"
+        ]
+      ],
+      "notShown": [
+        "\\.net",
+        "c#"
       ]
     }
   ]

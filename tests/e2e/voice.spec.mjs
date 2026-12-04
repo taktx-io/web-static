@@ -13,6 +13,7 @@ const type = async (page, cmd) => { await page.locator('#cmd').fill(cmd); await 
 
 const ANSWER = 'TaktX Flow is a BPMN engine that runs on Kafka [1]. It needs no separate database for its state. ';
 const CUT = ANSWER.indexOf('It needs');
+const SHOWN = ANSWER.replace(' [1]', '').trim(); // source markers are not shown
 /** One second of a quiet 220 Hz tone as base64 16-bit PCM at 24 kHz. */
 function tone(seconds = 1) {
   const n = Math.round(24000 * seconds); const b = Buffer.alloc(n * 2);
@@ -101,7 +102,7 @@ test.describe('with a speech service (stubbed)', () => {
     await expect(page.locator('#status')).toContainText('speaking', { timeout: 5000 });
     const partial = await block.locator('.ai-text').textContent();
     expect(partial.length).toBeLessThan(ANSWER.length);
-    await expect(block.locator('.ai-text')).toHaveText(ANSWER.trim(), { timeout: 8000 });
+    await expect(block.locator('.ai-text')).toHaveText(SHOWN, { timeout: 8000 });
     await expect(block.locator('.ai-meta')).toContainText('sources');
     // the conversation goes on: listening again, then a long silence pauses it
     await expect(page.locator('#status')).toContainText('Listening', { timeout: 5000 });
@@ -118,7 +119,7 @@ test.describe('with a speech service (stubbed)', () => {
     await expect(page.locator('#status')).toContainText('speaking', { timeout: 10_000 });
     await page.locator('#cmd').press('Escape');
     const block = page.locator('.term-block').last();
-    await expect(block.locator('.ai-text')).toHaveText(ANSWER.trim(), { timeout: 1500 });
+    await expect(block.locator('.ai-text')).toHaveText(SHOWN, { timeout: 1500 });
     await expect(page.locator('.mic')).toHaveText('mic');
     await page.waitForTimeout(1500);
     expect(seen.asks.length).toBe(1);

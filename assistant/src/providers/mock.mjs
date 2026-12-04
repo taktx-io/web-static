@@ -35,16 +35,22 @@ export function createMock({ delayMs = 25 } = {}) {
 
 // The mock's assignment match: a fixed keyword rule, no understanding, labelled as a mock. Only so
 // the verdict, streaming and actions can be tested end to end.
-async function mockMatch({ q, signal, onText, onTool, sources, lang, delayMs }) {
-  const core = /\b(java|camunda|flowable|bpmn|kafka|backend|agentic|kubernetes)\b/i.test(q);
-  const off = /(\.net|\bc#|\bdotnet\b)/i.test(q);
-  const verdict = core && !off ? 'strong' : core ? 'partial' : 'weak';
-  const head = lang === 'nl'
+async function mockMatch({ q, signal, onText, sources, lang, delayMs }) {
+  // A fixed keyword rule, labelled as such; the header has the same shape as a real model's.
+  const core = q.match(/\b(java|camunda|flowable|bpmn|kafka|backend|agentic|kubernetes)\b/i)?.[1];
+  const off = q.match(/(\.net|\bc#|\bdotnet\b)/i)?.[1];
+  const verdict = core ? 'strong' : 'weak';
+  const nl = lang === 'nl';
+  const head = nl
     ? 'MOCK-PROVIDER (alleen voor ontwikkeling en tests): er is geen AI-model aangeroepen; het oordeel komt uit een vaste trefwoordregel.'
     : 'MOCK PROVIDER (development and tests only): no AI model was called; the verdict comes from a fixed keyword rule.';
-  const text = `VERDICT: ${verdict}\n${head}\n${sources.slice(0, 2).map((s, i) => `- ${s.title} [${i + 1}]`).join('\n')}`;
+  const reqs = [
+    ...(core ? [`REQ: must | shown | ${core} | 1`] : []),
+    ...(off ? [`REQ: must | no | ${off} | `] : []),
+    `REQ: wish | verify | ${nl ? 'Beschikbaarheid en locatie' : 'Availability and location'} | `,
+  ];
+  const text = `VERDICT: ${verdict}\nROLE: ${nl ? 'Opdracht (mock)' : 'Assignment (mock)'}\n${reqs.join('\n')}\n\n${head}\n${sources.slice(0, 2).map((s, i) => `- ${s.title} [${i + 1}]`).join('\n')}`;
   const words = text.split(/(\s+)/);
   for (let i = 0; i < words.length; i += 6) { await wait(delayMs, signal); onText(words.slice(i, i + 6).join('')); }
-  if (verdict !== 'weak') onTool('suggest_contact', '{}');
   return { promptTokens: 0, completionTokens: 0 };
 }

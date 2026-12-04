@@ -262,6 +262,48 @@ html.crt-cursor .ai-text.waiting { animation: ai-wait 1.2s steps(2, end) infinit
 .match-verdict[data-verdict="strong"] { border-color: var(--phosphor); color: var(--void); background: var(--phosphor); }
 .match-verdict[data-verdict="partial"] { border-color: var(--phosphor); color: var(--phosphor); }
 .match-verdict[data-verdict="weak"] { border-style: dashed; color: var(--meta); }
+.match-note { max-width: var(--measure); margin: -4px 0 10px; color: var(--reading); font-size: 14px; }
+.match-table { margin: 4px 0 16px; max-width: 78ch; }
+.match-table caption { padding: 0 0 6px; text-align: left; color: var(--meta); font-size: 12px; }
+.match-table .table th, .match-table .table td { padding: 7px 9px; }
+.match-table .table td:first-child { white-space: normal; color: var(--text); font-weight: 500; }
+.match-table td:nth-child(2), .match-table td:nth-child(3) { white-space: nowrap; color: var(--meta); }
+.match-table td a { margin-right: 4px; color: var(--phosphor); }
+.match-table tr[data-status="shown"] .match-status-cell { color: var(--phosphor); }
+.match-table tr[data-status="related"] .match-status-cell { color: var(--reading); }
+.match-table .match-status-cell::before { display: inline-block; width: 1.4em; content: "○"; }
+.match-table tr[data-status="shown"] .match-status-cell::before { content: "●"; }
+.match-table tr[data-status="related"] .match-status-cell::before { content: "◐"; }
+.match-table tr[data-status="no"] .match-status-cell::before { content: "×"; }
+.match-table tr[data-kind="must"] td:nth-child(2) { color: var(--text); }
+.match-profile-open { margin-top: 6px; }
+.match-profile { max-width: 78ch; margin: 18px 0 8px; padding: 18px 20px; border: 1px solid var(--frame); background: var(--panel); }
+.match-profile .kicker { margin: 0 0 2px; color: var(--phosphor); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+.match-profile h2 { margin: 0 0 4px; color: var(--text); font-size: 20px; }
+.match-profile h2:focus { outline: none; }
+.match-profile h3 { margin: 20px 0 8px; color: var(--phosphor); font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
+.match-profile-meta { margin: 0; color: var(--reading); }
+.match-profile-disclaimer { margin: 8px 0 0; color: var(--meta); font-size: 13px; }
+.match-profile-answer { white-space: pre-wrap; color: var(--reading); }
+.match-profile-list { margin: 0; padding: 0; list-style: none; }
+.match-profile-list li { margin: 0 0 10px; }
+.match-profile-list a { color: var(--phosphor); }
+.match-profile-desc, .match-profile-url { display: block; color: var(--meta); font-size: 13px; }
+.match-profile-url { display: none; }
+.match-profile-actions { margin: 16px 0 0; }
+#profile-print { display: none; }
+@media print {
+  html.print-profile body > :not(#profile-print) { display: none !important; }
+  html.print-profile #profile-print { display: block !important; max-width: none; margin: 0; padding: 0; border: 0; background: #fff !important; color: #20372A !important; font: 11pt/1.5 var(--mono); }
+  #profile-print h2, #profile-print .match-table td:first-child, #profile-print .match-profile-meta, #profile-print .match-profile-answer { color: #0B150E !important; }
+  #profile-print .kicker, #profile-print h3, #profile-print a, #profile-print .match-status-cell { color: var(--print-green) !important; }
+  #profile-print .match-verdict { background: #fff !important; color: var(--print-green) !important; border-color: var(--print-green) !important; }
+  #profile-print .match-profile-desc, #profile-print .match-profile-url, #profile-print .match-profile-disclaimer, #profile-print caption, #profile-print td, #profile-print th { color: #3E5546 !important; }
+  #profile-print .match-profile-url { display: block; }
+  #profile-print a { text-decoration: none; }
+  #profile-print .table th, #profile-print .table td { border-color: #BCCCBF !important; }
+  #profile-print li, #profile-print tr { break-inside: avoid; }
+}
 html.dropping .screen { outline: 2px dashed var(--phosphor); outline-offset: -6px; }
 .ai.intrusion .t-strong { color: var(--phosphor); font-weight: 700; letter-spacing: .06em; }
 

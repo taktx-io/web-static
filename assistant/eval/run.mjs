@@ -75,21 +75,25 @@ export async function runEval({ url, siteDir, env = process.env, log = console.l
   for (const c of only && only !== 'match' ? [] : set.match ?? []) {
     const res = await fetch(`${url}/api/assistant/match`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: c.text, lang: c.lang }) });
     if (!res.ok) { check(c.id, false, `HTTP ${res.status}`); continue; }
-    let meta = {}; let answer = ''; let verdict = null; const actions = [];
+    let meta = {}; let answer = ''; let verdict = null; let reqs = []; const actions = [];
     for (const block of (await res.text()).split('\n\n')) {
       const ev = /event: (\w+)/.exec(block)?.[1]; const data = JSON.parse(/data: (.*)/.exec(block)?.[1] ?? '{}');
-      if (ev === 'meta') meta = data; else if (ev === 'verdict') verdict = data.verdict; else if (ev === 'delta') answer += data.t; else if (ev === 'action') actions.push(data);
+      if (ev === 'meta') meta = data; else if (ev === 'verdict') verdict = data.verdict; else if (ev === 'requirements') reqs = data.items ?? []; else if (ev === 'delta') answer += data.t; else if (ev === 'action') actions.push(data);
     }
-    if (env.EVAL_SHOW) log(`--- ${c.id} [${verdict}]\n${answer}\n`);
+    if (env.EVAL_SHOW) log(`--- ${c.id} [${verdict}]\n${reqs.map((r) => `  ${r.kind} ${r.status} ${r.text} ${r.refs.join(' ')}`).join('\n')}\n${answer}\n`);
     const problems = [];
     if (!verdict) problems.push('no verdict');
+    if (!reqs.length) problems.push('no requirements');
     if (meta.mock) { check(c.id, problems.length === 0, [...problems, 'answer checks skipped (mock)'].join('; ')); continue; }
     if (verdict && !c.verdict.includes(verdict)) problems.push(`verdict ${verdict}, expected ${c.verdict.join('|')}`);
     for (const p of c.answer ?? []) if (!new RegExp(p, 'i').test(answer)) problems.push(`answer lacks /${p}/`);
     for (const p of c.notAnswer ?? []) if (new RegExp(p, 'i').test(answer)) problems.push(`answer has /${p}/`);
     if (c.answerLang && meta.lang !== c.answerLang) problems.push(`language ${meta.lang}, expected ${c.answerLang}`);
     if (c.action && !actions.some((a) => a.name === c.action)) problems.push(`no ${c.action} suggestion`);
-    if (/VERDICT|[*#]{2}/.test(answer)) problems.push('verdict line or Markdown in the answer');
+    if (/VERDICT|\bREQ:|\bROLE:|[*#]{2}/.test(answer)) problems.push('header line or Markdown in the answer');
+    // requirement checks: [status, pattern] — some requirement with that status matches the pattern
+    for (const [status, p] of c.requirements ?? []) if (!reqs.some((r) => r.status === status && new RegExp(p, 'i').test(r.text))) problems.push(`no ${status} requirement /${p}/`);
+    for (const p of c.notShown ?? []) if (reqs.some((r) => ['shown', 'related'].includes(r.status) && new RegExp(p, 'i').test(r.text))) problems.push(`claims /${p}/`);
     check(c.id, problems.length === 0, problems.join('; '));
   }
   server?.close();

@@ -49,3 +49,24 @@ Assistant (ADR 0007) gets a second task with a judgement in it.
   (`assistant/eval/questions.json`, `match`) checks it on seven synthetic assignments, including a
   .NET test role, SAP, and an assignment that tries to instruct the model.
 - Reversal is cheap: remove the command, the route and the privacy section.
+
+## Update 2026-12-04: requirements table, a knock-out rule and a profile
+
+Borrowed from how assignments are matched in broker practice: hard requirements and exclusion grounds
+first, evidence per requirement. Not the CV writing itself: that needs private CVs, a broker's
+templates and Eric's approvals, none of which belong on a public site.
+
+- The model starts with a header: `VERDICT`, `ROLE` (no organisation or person names) and two to eight
+  `REQ` lines (`must|wish`, `shown|related|verify|no`, the requirement, source numbers). The server
+  parses it (`parseHeader`), cleans every cell (no Markdown, contact details or links, short), runs it
+  through the output guard and sends it as `requirements`; the header never reaches the text.
+- A claim needs a source: `shown` or `related` without a valid source number becomes `verify`.
+  Absence from the public sources is `verify`, never `no`: "not shown" is not "cannot do".
+- Two rules the verdict obeys whatever the model says (`applyRules`): a `must` with status `no` makes
+  it `weak` (the knock-out), and `strong` needs at least one `shown` requirement. The browser says so
+  when a rule changed the verdict. No percentages or scores: public sources do not carry that precision.
+- After a strong or partial match the visitor can open a profile for the assignment: the match, the
+  table, the answer, the cited work and the About, principles and engineering pages, with their URLs,
+  printable on its own (or saved as PDF by the browser). It is put together in the browser from data
+  the page already has; nothing new is sent, stored or generated. It says it is not a CV and not an offer.
+- CVs, motivation letters and intro mails stay out of the site; Eric makes those himself, outside it.

@@ -323,6 +323,10 @@ export async function initTerminal({ crt = null } = {}) {
   // catalogue before they become links. Esc or Ctrl+C stops; the conversation stays in this tab.
   // On the stage the question is the heading, and the documents the answer is about are listed with
   // their real title and description (from the catalogue, never from the model).
+  // Source markers ([1], [2][3], [1, 3]) stay in the answer as the model wrote it (they choose the
+  // pages listed under it) but are not shown: the list below the answer is the citation.
+  const bare = (t) => t.replace(/[ \t]?\[\d+(?:\s*,\s*\d+)*\]/g, '');
+  const bareLive = (t) => bare(t).replace(/[ \t]?\[[\d,\s]*$/, '');
   function questionHeading(q) {
     const h = document.createElement('h2');
     h.className = q.length > 60 ? 'ai-question long' : 'ai-question'; h.textContent = q;
@@ -356,7 +360,7 @@ export async function initTerminal({ crt = null } = {}) {
     box.className = 'ai';
     box.innerHTML = '<p class="ai-label"></p><div class="ai-text"></div>';
     box.querySelector('.ai-label').textContent = msg(lang, 'aiLabel');
-    box.querySelector('.ai-text').textContent = a;
+    box.querySelector('.ai-text').textContent = bare(a);
     block.append(box);
     emit('changed');
   }
@@ -404,17 +408,17 @@ export async function initTerminal({ crt = null } = {}) {
       raf = 0;
       if (!pending) return;
       if (textEl.classList.contains('waiting')) { textEl.textContent = ''; textEl.classList.remove('waiting'); }
-      textEl.append(pending); pending = '';
+      textEl.textContent = bareLive(answer); pending = '';
       emit('changed'); follow();
     };
     // While speaking: show answer[0, visible) every frame; when speech ends, show the rest at once.
     const reveal = () => {
       raf = 0;
-      if (!speech.active) { textEl.classList.remove('waiting'); textEl.textContent = answer; revealed = answer.length; pending = ''; emit('changed'); follow(); return; }
+      if (!speech.active) { textEl.classList.remove('waiting'); textEl.textContent = bare(answer); revealed = answer.length; pending = ''; emit('changed'); follow(); return; }
       const n = speech.visible(answer.length);
       if (n > 0 && textEl.classList.contains('waiting')) { textEl.textContent = ''; textEl.classList.remove('waiting'); }
       if (n !== revealed) {
-        textEl.textContent = answer.slice(0, n); revealed = n;
+        textEl.textContent = bareLive(answer.slice(0, n)); revealed = n;
         const t = performance.now();
         if (t - lastEmit > 80) { lastEmit = t; emit('changed'); follow(); }
       }
@@ -449,7 +453,7 @@ export async function initTerminal({ crt = null } = {}) {
       }
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
-      if (speech) { textEl.classList.remove('waiting'); if (answer) textEl.textContent = answer; pending = ''; emit('changed'); } else flush();
+      if (speech) { textEl.classList.remove('waiting'); if (answer) textEl.textContent = bare(answer); pending = ''; emit('changed'); } else { flush(); if (answer) textEl.textContent = bare(answer); }
     }
     // Caught by the server's rules (prompt injection, secret hunting, jailbreaks…): no model was
     // called. Instead of a dry refusal, a short tongue-in-cheek "intrusion" scene that ends with
@@ -469,7 +473,7 @@ export async function initTerminal({ crt = null } = {}) {
     const cited = sources.filter((s) => answer.includes(`[${s.n}]`));
     const shown = cited.length ? cited : sources.slice(0, 3);
     const lines = [];
-    if (answer && shown.length) lines.push([{ t: `${msg(lang, cited.length ? 'aiSources' : 'aiRelated')} `, c: 'meta' }, ...shown.flatMap((s, i) => [...(i ? [{ t: '  ' }] : []), { t: `[${s.n}] `, c: 'meta' }, { t: s.path, v: s.path }])]);
+    if (answer && shown.length) lines.push([{ t: `${msg(lang, cited.length ? 'aiSources' : 'aiRelated')} `, c: 'meta' }, ...shown.flatMap((s, i) => [...(i ? [{ t: '  ' }] : []), { t: s.path, v: s.path }])]);
     const sugg = actions.map((a) => {
       if (a.name === 'suggest_contact') return { t: 'contact', cmd: 'contact' };
       if (a.name === 'open_document' && env.vfs.isFile(a.path)) return { t: commandForVpath(a.path, session.cwd), cmd: commandForVpath(a.path, session.cwd) };
@@ -583,12 +587,129 @@ export async function initTerminal({ crt = null } = {}) {
     area.focus({ preventScroll: true });
   }
 
+  const REQ_KINDS = ['must', 'wish'];
+  const REQ_STATUSES = ['shown', 'related', 'verify', 'no'];
+
+  /** The requirements as a table: what is asked, must or wish, what the portfolio shows, and where. */
+  function requirementTable(reqs, sources) {
+    const wrap = document.createElement('div');
+    wrap.className = 'table-wrap match-table';
+    if (!reqs.length) return wrap;
+    const table = document.createElement('table');
+    table.className = 'table';
+    const cap = document.createElement('caption');
+    cap.textContent = msg(lang, 'matchReqCaption');
+    const head = document.createElement('tr');
+    for (const k of ['matchReqAsked', 'matchReqKind', 'matchReqStatus', 'matchReqSources']) {
+      const th = document.createElement('th'); th.scope = 'col'; th.textContent = msg(lang, k); head.append(th);
+    }
+    const thead = document.createElement('thead'); thead.append(head);
+    const tbody = document.createElement('tbody');
+    for (const r of reqs) {
+      const tr = document.createElement('tr');
+      tr.dataset.status = r.status; tr.dataset.kind = r.kind;
+      const cells = [r.text, msg(lang, `matchKind_${r.kind}`), msg(lang, `matchStatus_${r.status}`)].map((t) => { const td = document.createElement('td'); td.textContent = t; return td; });
+      cells[2].className = 'match-status-cell';
+      const refs = document.createElement('td');
+      for (const n of r.refs ?? []) {
+        const src = sources.find((x) => x.n === n);
+        if (!src || !env.vfs.isFile(src.path)) continue;
+        const a = document.createElement('a');
+        if (refs.querySelector(`[data-vpath="${CSS.escape(src.path)}"]`)) continue;
+        const d = env.vfs.get(src.path);
+        a.href = vpathToUrl(src.path, lang); a.dataset.vpath = src.path;
+        a.textContent = d?.label || (d?.title ?? src.path).replace(/\s+—\s+.*$/, '');
+        if (refs.childElementCount) refs.append(', ');
+        refs.append(a);
+      }
+      tr.append(...cells, refs);
+      tbody.append(tr);
+    }
+    table.append(cap, thead, tbody);
+    wrap.append(table);
+    return wrap;
+  }
+
+  /** A one-page profile for this assignment, from the match and the public pages; printable, not kept. */
+  function matchProfile({ verdict, role, reqs, answer, sources, cited }) {
+    const doc = (p) => env.vfs.get(p);
+    const clean = (t) => String(t ?? '').replace(/\s+—\s+TaktX$/, '');
+    const abs = (p) => new URL(vpathToUrl(p, lang), location.origin).href;
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    const sheet = el('section', 'match-profile');
+    sheet.setAttribute('aria-label', msg(lang, 'matchProfileTitle'));
+    const h = el('h2', null, msg(lang, 'matchProfileTitle')); h.tabIndex = -1;
+    sheet.append(el('p', 'kicker', 'TaktX'), h);
+    const date = new Date().toLocaleDateString(lang === 'nl' ? 'nl-NL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    sheet.append(el('p', 'match-profile-meta', [role, date].filter(Boolean).join(' · ')));
+    sheet.append(el('p', 'match-profile-disclaimer', msg(lang, 'matchProfileNote')));
+
+    sheet.append(el('h3', null, msg(lang, 'matchProfileMatch')));
+    const v = el('p', 'match-verdict', msg(lang, `matchVerdict_${verdict}`)); v.dataset.verdict = verdict;
+    sheet.append(v);
+    if (reqs.length) sheet.append(requirementTable(reqs, sources));
+    sheet.append(el('div', 'match-profile-answer', bare(answer).trim()));
+
+    const work = cited.filter((x) => doc(x.path) && !/^(help|privacy|contact)\.md$/.test(x.path));
+    if (work.length) {
+      sheet.append(el('h3', null, msg(lang, 'matchProfileWork')));
+      const ul = el('ul', 'match-profile-list');
+      for (const x of work) ul.append(profileItem(x.path));
+      sheet.append(ul);
+    }
+    sheet.append(el('h3', null, msg(lang, 'matchProfileAbout')));
+    const about = el('ul', 'match-profile-list');
+    for (const p of ['about.md', 'principles.md', 'engineering.md']) if (doc(p)) about.append(profileItem(p));
+    sheet.append(about);
+    if (doc('contact.md')) {
+      sheet.append(el('h3', null, msg(lang, 'matchProfileContact')));
+      const c = el('p'); const a = el('a', null, abs('contact.md'));
+      a.href = vpathToUrl('contact.md', lang); a.dataset.vpath = 'contact.md';
+      c.append(msg(lang, 'matchProfileContactText'), ' ', a);
+      sheet.append(c);
+    }
+    const actions = el('p', 'match-profile-actions');
+    const print = el('button', 'linklike', `[${msg(lang, 'matchProfilePrint')}]`); print.type = 'button';
+    print.addEventListener('click', () => printProfile(sheet));
+    actions.append(print);
+    sheet.append(actions);
+    return sheet;
+
+    function profileItem(p) {
+      const d = doc(p);
+      const li = el('li');
+      const a = el('a', null, clean(d.title)); a.href = vpathToUrl(p, lang); a.dataset.vpath = p;
+      li.append(a);
+      if (d.description) li.append(el('span', 'match-profile-desc', d.description));
+      li.append(el('span', 'match-profile-url', abs(p)));
+      return li;
+    }
+  }
+
+  /** Print only the profile: a copy straight under body, the rest hidden by the print style. */
+  function printProfile(sheet) {
+    document.getElementById('profile-print')?.remove();
+    const copy = sheet.cloneNode(true);
+    copy.id = 'profile-print';
+    copy.querySelector('.match-profile-actions')?.remove();
+    document.body.append(copy);
+    const html = document.documentElement;
+    html.classList.add('print-profile');
+    const done = () => { html.classList.remove('print-profile'); copy.remove(); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    window.print();
+    setTimeout(() => { if (!matchMedia('print').matches) done(); }, 1000);
+  }
+
   async function streamMatch(block, text) {
     const box = document.createElement('div');
     box.className = 'ai match';
-    box.innerHTML = '<p class="ai-label"></p><p class="match-verdict" hidden></p><div class="ai-text" aria-live="polite"></div><div class="ai-meta"></div>';
+    box.innerHTML = '<p class="ai-label"></p><p class="match-verdict" hidden></p><p class="match-note" hidden></p><div class="match-reqs"></div><div class="ai-text" aria-live="polite"></div><div class="ai-meta"></div>';
     box.querySelector('.ai-label').textContent = msg(lang, 'aiLabel');
     const verdictEl = box.querySelector('.match-verdict');
+    const noteEl = box.querySelector('.match-note');
+    const reqsEl = box.querySelector('.match-reqs');
+    let verdict = null; let role = ''; let reqs = [];
     const textEl = box.querySelector('.ai-text');
     const metaEl = box.querySelector('.ai-meta');
     const stop = document.createElement('button');
@@ -608,10 +729,17 @@ export async function initTerminal({ crt = null } = {}) {
         on: (event, data) => {
           if (event === 'meta') { meta = data; if (data.mock) box.insertBefore(renderLines([[{ t: msg(lang, 'aiMock'), c: 'meta' }]]), verdictEl); }
           else if (event === 'verdict' && ['strong', 'partial', 'weak'].includes(data.verdict)) {
-            verdictEl.dataset.verdict = data.verdict; verdictEl.textContent = msg(lang, `matchVerdict_${data.verdict}`); verdictEl.hidden = false; emit('changed');
+            verdict = data.verdict; role = typeof data.role === 'string' ? data.role : '';
+            verdictEl.dataset.verdict = data.verdict; verdictEl.textContent = msg(lang, `matchVerdict_${data.verdict}`); verdictEl.hidden = false;
+            if (['knockout', 'evidence'].includes(data.adjusted)) { noteEl.textContent = msg(lang, `matchAdjusted_${data.adjusted}`); noteEl.hidden = false; }
+            emit('changed');
+          } else if (event === 'requirements' && Array.isArray(data.items)) {
+            reqs = data.items.filter((r) => typeof r?.text === 'string' && REQ_KINDS.includes(r.kind) && REQ_STATUSES.includes(r.status)).slice(0, 8);
+            reqsEl.replaceChildren(requirementTable(reqs, meta?.sources ?? []));
+            emit('changed');
           } else if (event === 'delta' && typeof data.t === 'string') {
             if (textEl.classList.contains('waiting')) { textEl.textContent = ''; textEl.classList.remove('waiting'); }
-            answer += data.t; textEl.append(data.t); emit('changed');
+            answer += data.t; textEl.textContent = bareLive(answer); emit('changed');
           } else if (event === 'action') actions.push(data);
           else if (event === 'error') failed = data.code ?? 'provider';
         },
@@ -620,7 +748,7 @@ export async function initTerminal({ crt = null } = {}) {
       if (e?.name !== 'AbortError') { failed = e?.code ?? 'network'; failInfo = e; }
     } finally { streaming = null; stop.remove(); }
     textEl.classList.remove('waiting');
-    if (!answer) textEl.textContent = '';
+    textEl.textContent = bare(answer);
     if (ctl.signal.aborted) textEl.append(` ${msg(lang, 'aiStopped')}`);
     if (failed) {
       if (failed === 'unavailable') forgetHealth();
@@ -629,9 +757,10 @@ export async function initTerminal({ crt = null } = {}) {
     }
     const sources = (meta?.sources ?? []).filter((x) => env.vfs.isFile(x.path));
     const refs = new Set([...answer.matchAll(/\[(\d+(?:\s*,\s*\d+)*)\]/g)].flatMap((m) => m[1].split(',').map(Number)));
+    for (const r of reqs) for (const n of r.refs ?? []) refs.add(n);
     const cited = sources.filter((x) => refs.has(x.n));
     const lines = [];
-    if (answer && cited.length) lines.push([{ t: `${msg(lang, 'aiSources')} `, c: 'meta' }, ...cited.flatMap((x, i) => [...(i ? [{ t: '  ' }] : []), { t: `[${x.n}] `, c: 'meta' }, { t: x.path, v: x.path }])]);
+    if (answer && cited.length) lines.push([{ t: `${msg(lang, 'aiSources')} `, c: 'meta' }, ...cited.flatMap((x, i) => [...(i ? [{ t: '  ' }] : []), { t: x.path, v: x.path }])]);
     const sugg = actions.map((a) => {
       if (a.name === 'suggest_contact') return { t: 'contact', cmd: 'contact' };
       if (a.name === 'open_document' && env.vfs.isFile(a.path)) return { t: commandForVpath(a.path, session.cwd), cmd: commandForVpath(a.path, session.cwd) };
@@ -642,6 +771,18 @@ export async function initTerminal({ crt = null } = {}) {
     const rendered = renderLines(lines);
     if (answer && cited.length) rendered.querySelector('.term-line')?.classList.add('ai-sources');
     metaEl.append(rendered);
+    // A profile for this assignment: public pages only, put together here, printable; nothing is kept.
+    if (answer && !failed && !ctl.signal.aborted && (verdict === 'strong' || verdict === 'partial')) {
+      const open = document.createElement('button');
+      open.type = 'button'; open.className = 'linklike match-profile-open'; open.textContent = `[${msg(lang, 'matchProfileOpen')}]`;
+      open.addEventListener('click', () => {
+        open.remove();
+        const sheet = matchProfile({ verdict, role, reqs, answer, sources, cited });
+        box.after(sheet); emit('changed');
+        sheet.querySelector('h2').focus({ preventScroll: false });
+      });
+      metaEl.append(open);
+    }
     if (answer && cited.length) box.after(relatedRows(cited.map((x) => x.path)));
     emit('changed');
   }
