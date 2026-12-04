@@ -55,15 +55,20 @@ runs the unit tests, uploads the build as `/opt/taktx/releases/<time>-<commit>/`
 `releases/current` at it, rebuilds the assistant image and recreates the containers, then smoke-tests
 `/`, `/en/`, `/flow/` and `/api/assistant/health` on the server. The last five releases are kept.
 
-**By hand** (from a checkout on your own machine, with a `Host taktx-preview` entry in `~/.ssh/config`
-that names the server, user `deploy` and the key):
+**By hand, in one command** (from a checkout on your own machine, with a `Host taktx-preview` entry in
+`~/.ssh/config` that names the server, user `deploy` and the key):
 
 ```bash
-npm ci && npm run build
-R="$(date -u +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)"; mkdir -p "release/$R" release/app && cp -r dist/pages "release/$R/site" && cp -r dist/caddy "release/$R/caddy" && cp deploy/Caddyfile deploy/compose.yaml release/app/ && cp -r deploy/modes release/app/modes && cp -r assistant release/app/assistant
-rsync -az --chmod=Da+rx,Fa+r "release/$R/" "taktx-preview:/opt/taktx/releases/$R/" && rsync -az --chmod=Da+rx,Fa+r release/app/ taktx-preview:/opt/taktx/
-ssh taktx-preview "cd /opt/taktx && ln -sfn $R releases/current && docker compose up -d --build --force-recreate"
+tools/deploy.sh
 ```
+
+It refuses uncommitted changes and a checkout behind `origin`, checks that the server is reachable,
+then runs `npm ci`, `npm run build` and `npm run test:site`, uploads the release, switches
+`releases/current`, rebuilds and restarts the containers, and smoke-tests `/`, `/en/`, `/flow/` (200,
+or 401 in `preview-locked`) and the assistant's health. If the smoke test fails, the server switches
+back to the previous release by itself. The last five releases are kept. Options: `--rollback` (back
+to the previous release), `--dry-run` (build and package, send nothing), `--skip-tests`,
+`--host <ssh host>`, `--dir <path>`, `--allow-dirty`. The server's `.env` is never touched.
 
 `--chmod` matters: a checkout on a Mac can have owner-only files, and the assistant runs as an
 unprivileged user that must read its code and the site's corpus.

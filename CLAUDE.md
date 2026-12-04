@@ -24,6 +24,7 @@ npm run assistant:dev  # assistant service on :8787 with the labelled MOCK provi
 ASSISTANT_URL=http://localhost:8787 npm run serve -- dist/site 8080   # site + assistant, like production
 npm run eval:assistant # evaluation set; answer checks need ASSISTANT_PROVIDER=mistral + MISTRAL_API_KEY
 tools/local-stack.sh up   # the production stack (Caddy + assistant) in Docker on :8080, after npm run build
+tools/deploy.sh           # Eric, from his own machine: build, test, upload, switch, smoke test, auto-rollback (--rollback, --dry-run)
 E2E_BASE_URL=http://localhost:8080 E2E_DIR=dist/pages npx playwright test   # e2e against that stack
 npm run logo           # regenerate logo variants (needs Python + Pillow)
 node tools/hdr-assets.mjs   # regenerate the HDR (BT.2020/PQ) beam and dot PNGs in site/assets/crt/
