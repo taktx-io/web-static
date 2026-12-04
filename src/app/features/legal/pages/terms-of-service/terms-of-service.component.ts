@@ -13,7 +13,7 @@ import { SeoService } from '@core/services/seo.service';
 export class TermsOfServiceComponent {
   constructor(private readonly seo: SeoService) {
     this.seo.update({
-      title: 'Terms of Service — TaktX',
+      title: 'Terms of Service — TaktX Flow',
       description: 'Read the TaktX terms of service governing use of the platform, software, and related services.',
       url: '/terms'
     });

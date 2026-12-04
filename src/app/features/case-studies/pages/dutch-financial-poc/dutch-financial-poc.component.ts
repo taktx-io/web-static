@@ -14,7 +14,7 @@ export class DutchFinancialPocComponent {
   constructor(private readonly seo: SeoService) {
     this.seo.update({
       title: 'Case Study: Camunda 8 Migration at Dutch Financial Institution',
-      description: 'How a leading Dutch financial institution migrated from Camunda 8 to TaktX, achieving horizontal scalability and eliminating Kafka partition limits.',
+      description: 'How a leading Dutch financial institution migrated from Camunda 8 to TaktX Flow, achieving horizontal scalability and eliminating Kafka partition limits.',
       url: '/case-studies/dutch-financial-poc'
     });
   }

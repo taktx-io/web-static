@@ -26,7 +26,7 @@ export class CookiePolicyComponent implements OnInit {
 
   constructor(private cookieService: CookieService, private readonly seo: SeoService) {
     this.seo.update({
-      title: 'Cookie Policy — TaktX',
+      title: 'Cookie Policy — TaktX Flow',
       description: 'Read the TaktX cookie policy. Manage your cookie preferences and learn how we use essential, functional, and analytics cookies.',
       url: '/cookies'
     });

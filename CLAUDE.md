@@ -84,6 +84,9 @@ The e2e run starts the assistant with the MOCK provider next to the static serve
 - vroemmm: submitted for App Store review; website https://www.vroemmm.com.
   Terra Formata has no public domain: no external link.
 - No link to the Medium profile; published Medium/LinkedIn articles are imported as Insights pages.
+- Naming (Eric, 2026-12-04): TaktX is the company; the BPMN product is **TaktX Flow** or **Flow**, its parts
+  **Flow Engine** and **Flow Community Console**. Never call the product "TaktX", on this site or in `/flow/`
+  (pages and `src/assets/docs/`); "TaktX" stays where the company is meant (logo, copyright, legal "we").
 - `aliases: [...]` in front matter names a document for the assistant (products, clients, `principles.md`):
   a question that names one gets that document first. Names of three letters or fewer match only as written.
 - Concept images (e.g. Babbl) carry `concept: true` and a visible "concept image" caption.

@@ -2,19 +2,19 @@
   <div class="container mx-auto px-4">
     <h1 class="text-4xl font-extrabold text-center mb-4">Features</h1>
     <p class="text-center text-gray-300 mb-10 max-w-3xl mx-auto">
-      TaktX is built for performance, reliability and developer productivity. Here are the core capabilities.
+      Flow is built for performance, reliability and developer productivity. Here are the core capabilities.
     </p>
 
     <!-- Product tier comparison -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto mb-16">
-      <!-- TaktX Engine -->
+      <!-- Flow Engine -->
       <div class="bg-gray-900 rounded-xl border border-gray-700 p-6 flex flex-col">
         <div class="flex items-center gap-3 mb-4">
           <div class="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center border border-primary/30 flex-shrink-0">
             <span class="material-symbols-outlined text-primary">settings</span>
           </div>
           <div>
-            <h3 class="text-lg font-bold text-white">TaktX Engine</h3>
+            <h3 class="text-lg font-bold text-white">Flow Engine</h3>
             <span class="text-xs text-primary font-medium">Apache 2.0 · Free</span>
           </div>
         </div>
@@ -117,7 +117,7 @@
       <div>
         <p class="text-sm font-semibold text-white mb-1">Works with any Kafka-compatible broker</p>
         <p class="text-sm text-gray-400">
-          TaktX is built on the Kafka protocol — not tied to a specific vendor.
+          Flow is built on the Kafka protocol — not tied to a specific vendor.
           Use <span class="text-gray-200">Apache Kafka</span>,
           <span class="text-gray-200">Confluent Platform</span>,
           <span class="text-gray-200">Redpanda</span>,
@@ -133,7 +133,7 @@
     <section id="camunda-migration" class="mt-20">
       <h2 class="text-3xl font-bold text-center mb-3">Migrating from Camunda 8</h2>
       <p class="text-center text-gray-300 mb-3 max-w-3xl mx-auto">
-        TaktX reads the same BPMN 2.0 XML produced by Camunda Desktop Modeler. Worker migration requires just two changes.
+        Flow reads the same BPMN 2.0 XML produced by Camunda Desktop Modeler. Worker migration requires just two changes.
       </p>
       <p class="text-center text-gray-400 text-sm mb-10 max-w-2xl mx-auto">
         Swap the import package names from <code class="text-gray-300">io.camunda.zeebe.*</code> to <code class="text-gray-300">io.taktx.*</code>, and replace <code class="text-gray-300">ActivatedJob</code> with <code class="text-gray-300">ExternalTaskTriggerDTO</code>. The annotation, parameter annotations and return type remain unchanged.
@@ -150,7 +150,7 @@
         </div>
         <div class="bg-gray-900 border border-primary/30 rounded-xl shadow-lg overflow-hidden">
           <div class="px-4 py-3 text-sm border-b border-primary/20 flex items-center justify-between">
-            <span class="text-primary font-medium">TaktX</span>
+            <span class="text-primary font-medium">Flow</span>
             <span class="text-xs text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/30">After</span>
           </div>
           <pre class="p-4 overflow-auto text-xs leading-6"><code class="taktx-code font-mono whitespace-pre" [innerHTML]="taktxWorkerSnippet | javaHighlight"></code></pre>
@@ -181,7 +181,7 @@
     <section id="developer-experience" class="mt-16">
       <h2 class="text-3xl font-bold text-center mb-4">Developer experience</h2>
       <p class="text-center text-gray-300 mb-8 max-w-3xl mx-auto">
-        Workers are plain Java classes. Annotate a method with <code class="text-gray-100">&#64;JobWorker</code>, declare your variables with <code class="text-gray-100">&#64;Variable</code>, and return a map — TaktX handles the rest.
+        Workers are plain Java classes. Annotate a method with <code class="text-gray-100">&#64;JobWorker</code>, declare your variables with <code class="text-gray-100">&#64;Variable</code>, and return a map — Flow handles the rest.
         This example shows a multi-instance process: one worker builds the collection, another processes each item in parallel.
       </p>
       <div class="bg-gray-900 border border-gray-700 rounded-xl shadow-lg overflow-hidden max-w-3xl md:max-w-4xl mx-auto">

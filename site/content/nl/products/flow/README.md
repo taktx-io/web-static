@@ -7,8 +7,8 @@ status: realised
 aliases: ["TaktX Flow", "Flow", "TaktX BPMN", "TaktX engine", "BPMN-engine", "procesengine", "workflow-engine"]
 updated: 2026-11-30
 images:
-  - { src: "/flow/assets/images/screenshots/console-instance-monitor.png", alt: "Community Console van TaktX Flow: live monitor van een BPMN-proces met heatmap van de lopende instanties", name: "instance-monitor.png" }
-  - { src: "/flow/assets/images/screenshots/console-process-list.png", alt: "Community Console van TaktX Flow: lijst van gedeployde procesdefinities met versies", name: "process-list.png" }
+  - { src: "/flow/assets/images/screenshots/console-instance-monitor.png", alt: "Flow Community Console: live monitor van een BPMN-proces met heatmap van de lopende instanties", name: "instance-monitor.png" }
+  - { src: "/flow/assets/images/screenshots/console-process-list.png", alt: "Flow Community Console: lijst van gedeployde procesdefinities met versies", name: "process-list.png" }
   - { src: "/flow/assets/images/screenshots/dmn.png", alt: "DMN-beslistabel voor een leningaanvraag, gemodelleerd in Camunda Desktop Modeler en door TaktX Flow uitgevoerd", name: "dmn-decision-table.png" }
 links:
   - { label: "taktx.io/flow", href: "/flow/" }
