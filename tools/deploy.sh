@@ -123,8 +123,8 @@ if [ "$DRY" = 0 ]; then
 fi
 
 # 3. Build and test (the server runs Node 22; another major locally can make the tests disagree)
-node_major="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo '?')"
-[ "$node_major" = 22 ] || say "note: local Node is $(node -v 2>/dev/null); the server and the tests use Node 22 (e.g. nvm use 22)"
+node_v="$(node -v 2>/dev/null)" || die "node does not start here ($(command -v node || echo 'not found')); repair it (Homebrew: brew reinstall node) or put a working Node 22 first in PATH"
+[ "${node_v#v22.}" != "$node_v" ] || say "note: local Node is $node_v; the server runs Node 22"
 say "Installing dependencies"; npm ci --no-audit --no-fund --loglevel=error
 say "Building (site, /flow/, Caddy snippet)"; npm run --silent build
 if [ "$TESTS" = 1 ]; then
