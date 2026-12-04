@@ -35,10 +35,10 @@ export class DocumentationHomeComponent implements OnInit {
 
   ngOnInit(): void {
     this.seo.update({
-      title: 'Documentation — TaktX',
-      description: 'Browse the TaktX documentation: quickstart guides, BPMN engine reference, worker SDK, deployment, and operational control.',
+      title: 'Documentation — TaktX Flow',
+      description: 'Browse the TaktX Flow documentation: quickstart guides, BPMN engine reference, worker SDK, deployment, and operational control.',
       url: '/documentation',
-      keywords: 'TaktX docs, BPMN documentation, workflow engine guide, TaktX quickstart'
+      keywords: 'TaktX Flow docs, BPMN documentation, workflow engine guide, TaktX Flow quickstart'
     });
     this.loadCategories();
     this.checkAdminRole();
