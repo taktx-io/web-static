@@ -3,6 +3,7 @@ title: "Dutch Railways (NS) — Senior Java developer"
 label: "Dutch Railways (NS)"
 description: "Assignment at Dutch Railways (NS) (Feb 2018 – 2020): Senior Java developer."
 order: 15
+aliases: ["Nederlandse Spoorwegen", "NS"]
 updated: 2026-11-30
 ---
 

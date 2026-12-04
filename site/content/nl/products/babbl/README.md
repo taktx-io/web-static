@@ -4,6 +4,7 @@ label: Babbl
 description: Een spraakhulp voor ouderen. Geen scherm, geen knoppen; je praat ermee.
 order: 20
 status: prototype
+aliases: ["Babbl"]
 updated: 2026-11-30
 images:
   - { src: "/assets/images/babbl.jpg", alt: "Conceptbeeld: vier Babbl-apparaten in stoffen hoezen op een houten tafel", concept: true }

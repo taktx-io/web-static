@@ -4,6 +4,7 @@ label: vroemmm
 description: Navigation for mopeds and scooters, with routes that fit your licence plate.
 order: 30
 status: in-review
+aliases: ["vroemmm"]
 updated: 2026-11-30
 images:
   - { src: "/assets/images/vroemmm-app.jpg", alt: "vroemmm screenshot: 3D map with route, next turn and speed 25 km/h" }

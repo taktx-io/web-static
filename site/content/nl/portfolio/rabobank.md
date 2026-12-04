@@ -3,6 +3,7 @@ title: "Rabobank — Java & BPMN principal engineer"
 label: "Rabobank"
 description: "Opdracht bij Rabobank (jan 2025 – feb 2026): Java & BPMN principal engineer."
 order: 11
+aliases: ["Rabobank"]
 updated: 2026-11-30
 ---
 

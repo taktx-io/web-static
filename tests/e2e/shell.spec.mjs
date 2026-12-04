@@ -37,17 +37,20 @@ test('the home page on the stage is calm; Explore shows all of it', async ({ pag
   await expect(home.locator('.lead')).toBeVisible();
   await expect(home.locator('.lead + p')).toBeHidden();
   await expect(home.locator('blockquote')).toBeHidden();
-  await expect(home.locator('.ask-example:visible')).toHaveCount(2);
+  await expect(home.locator('.ask-example:visible')).toHaveCount(3);
+  await expect(home.locator('.ask-example:visible').last()).toHaveClass(/ask-match/);
   await page.locator('.modes .mode').nth(1).click();
   await expect(home.locator('.lead + p')).toBeVisible();
   await expect(home.locator('blockquote')).toContainText('TaktX Flow');
-  await expect(home.locator('.ask-example:visible')).toHaveCount(4);
+  await expect(home.locator('.ask-example:visible')).toHaveCount(5);
 });
 
 test('the prompt invites questions and help; example questions are one click', async ({ page }) => {
   await page.goto('/en/');
   await expect(page.locator('#cmd')).toHaveAttribute('placeholder', 'Command or question… (help)');
-  await expect(page.locator('.ask-example')).toHaveCount(4);
+  await expect(page.locator('.ask-example')).toHaveCount(5);
+  await page.locator('.ask-example.ask-match').click();
+  await expect(page.locator('.match-text')).toBeVisible();
 });
 
 test('decluttered: one prompt row, one-line menu, no shortcuts box or frame hint', async ({ page }, info) => {

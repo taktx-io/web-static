@@ -3,12 +3,16 @@
 
 const ENDPOINT = '/api/assistant';
 const CHAT_KEY = 'taktx.chat';
+const TOPIC_KEY = 'taktx.topic';
 const MAX_MESSAGES = 12;
 
 export const chat = {
   load() { try { return JSON.parse(sessionStorage.getItem(CHAT_KEY)) ?? []; } catch { return []; } },
   save(list) { try { sessionStorage.setItem(CHAT_KEY, JSON.stringify(list.slice(-MAX_MESSAGES))); } catch { /* memory only */ } },
-  clear() { try { sessionStorage.removeItem(CHAT_KEY); } catch { /* fine */ } },
+  clear() { try { sessionStorage.removeItem(CHAT_KEY); sessionStorage.removeItem(TOPIC_KEY); } catch { /* fine */ } },
+  /** The product, client or view the conversation is about (a public path, checked by the server). */
+  topic() { try { return sessionStorage.getItem(TOPIC_KEY); } catch { return null; } },
+  setTopic(path) { try { if (path) sessionStorage.setItem(TOPIC_KEY, path); } catch { /* memory only */ } },
 };
 
 let health = null;
@@ -25,8 +29,8 @@ export const forgetHealth = () => { health = null; };
  * @param {{question: string, lang: string, path: string, history: Array, signal: AbortSignal,
  *          on: (event: string, data: object) => void}} req
  */
-export function ask({ question, lang, path, history, signal, on, speak = false }) {
-  return stream('ask', { question, lang, path, history, ...(speak ? { speak: true } : {}) }, signal, on);
+export function ask({ question, lang, path, history, topic = null, signal, on, speak = false }) {
+  return stream('ask', { question, lang, path, history, ...(topic ? { topic } : {}), ...(speak ? { speak: true } : {}) }, signal, on);
 }
 
 /** The assignment check (ADR 0009): the text, never a file, sent once. */

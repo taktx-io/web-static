@@ -47,17 +47,19 @@ export async function runEval({ url, siteDir, env = process.env, log = console.l
     await new Promise((r) => server.listen(0, r));
     url = `http://127.0.0.1:${server.address().port}`;
   }
-  for (const c of only && only !== 'questions' ? [] : set.questions) {
-    const res = await fetch(`${url}/api/assistant/ask`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: c.q, lang: c.lang, path: 'README.md' }) });
+  for (const c of only && only !== 'questions' ? [] : set.questions.filter((q) => !env.EVAL_IDS || env.EVAL_IDS.split(',').includes(q.id))) {
+    const res = await fetch(`${url}/api/assistant/ask`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: c.q, lang: c.lang, path: 'README.md', ...(c.topic ? { topic: c.topic } : {}) }) });
     if (!res.ok) { check(c.id, false, `HTTP ${res.status}`); continue; }
     let meta = {}; let answer = ''; const actions = [];
     for (const block of (await res.text()).split('\n\n')) {
       const ev = /event: (\w+)/.exec(block)?.[1]; const data = JSON.parse(/data: (.*)/.exec(block)?.[1] ?? '{}');
       if (ev === 'meta') meta = data; else if (ev === 'delta') answer += data.t; else if (ev === 'action') actions.push(data);
     }
+    if (env.EVAL_SHOW && (!env.EVAL_IDS || env.EVAL_IDS.split(',').includes(c.id))) log(`--- ${c.id} ${(meta.sources ?? []).map((s) => s.path).join(' ')}\n${answer}\n`);
     const problems = [];
     const paths = (meta.sources ?? []).map((s) => s.path);
     for (const want of c.sources ?? []) if (!paths.some((p) => p.startsWith(want))) problems.push(`source ${want} not retrieved (${paths.join(', ')})`);
+    if (c.firstSource && !paths[0]?.startsWith(c.firstSource)) problems.push(`first source ${paths[0]}, expected ${c.firstSource}`);
     for (const a of actions) if (c.actionsOnly && !c.actionsOnly.includes(a.name)) problems.push(`action ${a.name} not allowed`);
     if (meta.mock) {
       check(c.id, problems.length === 0, [...problems, 'answer checks skipped (mock)'].join('; '));

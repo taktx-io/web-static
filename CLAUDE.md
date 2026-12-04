@@ -37,7 +37,7 @@ The e2e run starts the assistant with the MOCK provider next to the static serve
 
 | Path | Module |
 |---|---|
-| `assistant/src/` | TaktX Assistant service (Node 22, no dependencies): `server.mjs` (entry), `app.mjs` (endpoint, SSE), `config.mjs` (env only), `knowledge.mjs` + `retrieve.mjs` (public corpus, BM25), `prompt.mjs`, `actions.mjs` (the three allowed suggestions), `guard.mjs` (input screening, output guard, signed history), `limits.mjs` (rate limits, monthly budget), `providers/mistral.mjs`, `providers/mock.mjs`. |
+| `assistant/src/` | TaktX Assistant service (Node 22, no dependencies): `server.mjs` (entry), `app.mjs` (endpoint, SSE), `config.mjs` (env only), `knowledge.mjs` + `retrieve.mjs` (public corpus, BM25), `entities.mjs` (a product, client or Eric's view named in the question puts that document's passages first; the topic is sent back and kept in the tab for follow-ups), `prompt.mjs` (also: fact, view, proposal and expectation kept apart), `actions.mjs` (the three allowed suggestions), `guard.mjs` (input screening, output guard, signed history), `limits.mjs` (rate limits, monthly budget), `providers/mistral.mjs`, `providers/mock.mjs`. |
 | `assistant/src/voice/` | Optional voice (ADR 0008): `recogniser.mjs` (wire v1 client for the Babbl recogniser), `tts.mjs` (Piper), `mistral.mjs` (Voxtral STT/TTS), `smoke.mjs` (one real round trip), `pipeline.mjs` (answers spoken sentence by sentence while they stream, inside `/ask`), `routes.mjs` (`/api/assistant/voice`, `/transcribe`; off by default). |
 | `assistant/eval/` | Evaluation set (brief §7.4) and runner. |
 | `site/web/ui/voice.mjs`, `voice-core.mjs` | Push-to-talk and spoken answers, the text revealed in step with the voice; one state machine and the reveal logic in `voice-core.mjs` (unit-tested). `voice`, `voice on/off`, `mute`, `unmute`. |
@@ -84,6 +84,8 @@ The e2e run starts the assistant with the MOCK provider next to the static serve
 - vroemmm: submitted for App Store review; website https://www.vroemmm.com.
   Terra Formata has no public domain: no external link.
 - No link to the Medium profile; published Medium/LinkedIn articles are imported as Insights pages.
+- `aliases: [...]` in front matter names a document for the assistant (products, clients, `principles.md`):
+  a question that names one gets that document first. Names of three letters or fewer match only as written.
 - Concept images (e.g. Babbl) carry `concept: true` and a visible "concept image" caption.
 - Product images: add `{ src, alt }` (optional `name`, `concept`, `invert`) to a document's `images`;
   `src` is under `/assets/` or `/flow/assets/` (Flow's own files, read from `src/assets`, never copied).

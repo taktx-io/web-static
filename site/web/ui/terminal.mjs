@@ -331,7 +331,7 @@ export async function initTerminal({ crt = null } = {}) {
   const bareLive = (t) => bare(t).replace(/[ \t]?\[[\d,\s]*$/, '');
   function questionHeading(q) {
     const h = document.createElement('h2');
-    h.className = q.length > 60 ? 'ai-question long' : 'ai-question'; h.textContent = q;
+    h.className = 'ai-question'; h.textContent = q;
     return h;
   }
   function relatedRows(paths) {
@@ -428,10 +428,10 @@ export async function initTerminal({ crt = null } = {}) {
     };
     try {
       await askAssistant({
-        question, lang, path: currentVpath, history, signal: ctl.signal, speak: !!speech,
+        question, lang, path: currentVpath, history, topic: chat.topic(), signal: ctl.signal, speak: !!speech,
         on: (event, data) => {
           speech?.handle(event, data);
-          if (event === 'meta') { meta = data; if (data.mock) box.insertBefore(renderLines([[{ t: msg(lang, 'aiMock'), c: 'meta' }]]), textEl); }
+          if (event === 'meta') { meta = data; chat.setTopic(data.topic); if (data.mock) box.insertBefore(renderLines([[{ t: msg(lang, 'aiMock'), c: 'meta' }]]), textEl); }
           else if (event === 'delta' && typeof data.t === 'string') {
             answer += data.t;
             if (speech) raf ||= requestAnimationFrame(reveal);

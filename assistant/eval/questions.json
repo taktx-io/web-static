@@ -537,6 +537,42 @@
       "answer": [
         "talk|conversation"
       ]
+    },
+    {
+      "id": "babbl-named-first",
+      "lang": "nl",
+      "q": "Hoe gebruikt Babbl AI, en hoe technisch is het?",
+      "firstSource": "products/babbl/",
+      "answer": [
+        "Babbl"
+      ],
+      "cites": true
+    },
+    {
+      "id": "topic-followup",
+      "lang": "nl",
+      "q": "En hoe zit het met privacy?",
+      "topic": "products/babbl/README.md",
+      "firstSource": "products/babbl/",
+      "answer": [
+        "Babbl|privacy"
+      ],
+      "cites": true
+    },
+    {
+      "id": "view-not-fact",
+      "lang": "nl",
+      "q": "Hoe pakt TaktX AI in organisaties aan?",
+      "sources": [
+        "principles.md"
+      ],
+      "answer": [
+        "voorst|aanpak|visie|kijk"
+      ],
+      "notAnswer": [
+        "TaktX (doet|werkt|zet) (dit )?(vaak|altijd)",
+        "TaktX heeft al (veel|vaak)"
+      ]
     }
   ],
   "match": [

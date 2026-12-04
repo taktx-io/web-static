@@ -4,6 +4,7 @@ label: Babbl
 description: A voice companion for older people. No screen, no buttons; you talk to it.
 order: 20
 status: prototype
+aliases: ["Babbl"]
 updated: 2026-11-30
 images:
   - { src: "/assets/images/babbl.jpg", alt: "Concept image: four Babbl devices in fabric covers on a wooden table", concept: true }

@@ -3,6 +3,7 @@ title: "Nederlandse Spoorwegen — Senior Java-ontwikkelaar"
 label: "Nederlandse Spoorwegen"
 description: "Opdracht bij Nederlandse Spoorwegen (feb 2018 – 2020): Senior Java-ontwikkelaar."
 order: 15
+aliases: ["Nederlandse Spoorwegen", "NS"]
 updated: 2026-11-30
 ---
 

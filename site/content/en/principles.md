@@ -3,6 +3,7 @@ title: Principles
 label: Principles
 description: How TaktX looks at software, architecture, AI agents and working together; trust, simplicity and real value.
 order: 25
+aliases: ["vision", "view on", "views on", "thinks", "believes", "opinion"]
 updated: 2026-12-03
 ---
 
@@ -45,7 +46,7 @@ AI turns development itself into more of a journey of discovery: ideas are quick
 
 ## Organisations and AI
 
-AI is now often applied inside existing structures, while a different form of organisation could be more efficient. That affects people and their work, not just the technology. So TaktX starts from the reality of an organisation, not the org chart: who does what, what is the culture, is there mutual trust? Bottom-up, with the developers, and in the end with everyone the change affects. Then an autonomous pilot team that may try a different way of working, free of old habits, with support at every level to make it land.
+TaktX's impression is that AI is now often applied inside existing structures, while a different form of organisation could be more efficient. That affects people and their work, not just the technology. So the approach TaktX proposes starts from the reality of an organisation, not the org chart: who does what, what is the culture, is there mutual trust? Bottom-up, with the developers, and in the end with everyone the change affects. As a next step TaktX proposes an autonomous pilot team that may try a different way of working, free of old habits, with support at every level to make it land.
 
 Success is not a higher sprint velocity. It is a team that, after a few months, tells you with enthusiasm what it has achieved, with ownership and enjoyment, next to the measurements and quality evidence that belong with it.
 

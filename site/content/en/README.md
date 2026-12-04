@@ -22,6 +22,7 @@ Let's talk | contact | primary
 ```ask
 What can TaktX do for my organisation?
 Which products does TaktX develop?
+Does Eric fit my assignment? | match
 How does AI-native software development work in practice?
 How does TaktX approach the use of AI agents?
 ```

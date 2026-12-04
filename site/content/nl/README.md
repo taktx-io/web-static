@@ -22,6 +22,7 @@ Laten we praten | contact | primary
 ```ask
 Wat kan TaktX voor mijn organisatie betekenen?
 Welke producten ontwikkelt TaktX?
+Past Eric bij mijn opdracht? | match
 Hoe werkt AI-native softwareontwikkeling in de praktijk?
 Hoe kijkt TaktX naar het inzetten van AI-agents?
 ```

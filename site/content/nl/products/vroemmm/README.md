@@ -4,6 +4,7 @@ label: vroemmm
 description: Navigatie voor snorfiets en bromfiets, met routes die passen bij je kenteken.
 order: 30
 status: in-review
+aliases: ["vroemmm"]
 updated: 2026-11-30
 images:
   - { src: "/assets/images/vroemmm-app.jpg", alt: "Schermafbeelding van vroemmm: 3D-kaart met route, volgende afslag en snelheid 25 km/u" }

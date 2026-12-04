@@ -57,7 +57,7 @@ export function createIndex(items, { k1 = 1.2, b = 0.75 } = {}) {
   return {
     size: N,
     /** @returns {Array<{item, score}>} best first */
-    search(query, { limit = 6, boostPath = null, weights = {} } = {}) {
+    search(query, { limit = 6, boostPath = null, weights = {}, only = null } = {}) {
       // Dutch compounds: "engine" also matches "procesengine" (at a lower weight).
       const q = [];
       for (const t of new Set(tokenize(query))) {
@@ -65,7 +65,7 @@ export function createIndex(items, { k1 = 1.2, b = 0.75 } = {}) {
         if (t.length >= 5) for (const v of vocab) if (v !== t && v.length > t.length + 2 && v.endsWith(t)) q.push([v, 0.7]);
       }
       const named = new Set(q.filter(([t, w]) => w === 1 && folders.has(t)).map(([t]) => folders.get(t)));
-      const scored = docs.map((d) => {
+      const scored = (only ? docs.filter((d) => d.it.path === only) : docs).map((d) => {
         let s = 0;
         for (const [t, w] of q) {
           const f = d.tf.get(t); if (!f) continue;
@@ -79,5 +79,7 @@ export function createIndex(items, { k1 = 1.2, b = 0.75 } = {}) {
       scored.sort((a, b2) => b2.score - a.score);
       return scored.slice(0, limit);
     },
+    /** The first passages of a document, in reading order. */
+    first(path, n = 3) { return items.filter((it) => it.path === path).slice(0, n); },
   };
 }

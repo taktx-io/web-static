@@ -4,6 +4,7 @@ label: GOESB
 description: Global Open Edge Speech Benchmark. Objective, reproducible measurements of speech recognition on local hardware.
 order: 40
 status: realised
+aliases: ["GOESB"]
 updated: 2026-11-30
 images:
   - { src: "/assets/images/goesb.jpg", alt: "GOESB leaderboard: scatter plot of word error rate against real-time factor" }

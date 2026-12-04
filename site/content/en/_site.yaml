@@ -64,4 +64,4 @@ askShortcut: Ask TaktX
 promptPlaceholder: "Command or question… (help)"
 fxOn: "CRT: on"
 fxOff: "CRT: off"
-askLead: "Or just ask a question:"
+askLead: "Ask the TaktX assistant: type a question below, or pick one:"

@@ -4,6 +4,7 @@ label: TaktX Flow
 description: Een BPMN-procesengine die volledig op Kafka draait. Open source, Apache 2.0.
 order: 10
 status: realised
+aliases: ["TaktX Flow", "Flow", "TaktX BPMN", "TaktX engine", "BPMN-engine", "procesengine", "workflow-engine"]
 updated: 2026-11-30
 images:
   - { src: "/flow/assets/images/screenshots/console-instance-monitor.png", alt: "Community Console van TaktX Flow: live monitor van een BPMN-proces met heatmap van de lopende instanties", name: "instance-monitor.png" }

@@ -3,6 +3,7 @@ title: "Kamer van Koophandel — Senior Java-ontwikkelaar / DevOps engineer"
 label: "Kamer van Koophandel"
 description: "Opdracht bij Kamer van Koophandel (jun 2014 – jan 2018): Senior Java-ontwikkelaar / DevOps engineer."
 order: 16
+aliases: ["Kamer van Koophandel", "KvK"]
 updated: 2026-11-30
 ---
 

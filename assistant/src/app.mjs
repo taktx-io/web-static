@@ -16,6 +16,7 @@ import { json, sameSite, clientAddress, readJson as readJsonBody } from './http.
 import { createVoice } from './voice/routes.mjs';
 import { createSpeechPipeline } from './voice/pipeline.mjs';
 import { createMatch } from './match.mjs';
+import { selectSources } from './entities.mjs';
 
 const MAX_BODY = 16 * 1024;
 const readJson = (req) => readJsonBody(req, MAX_BODY);
@@ -74,10 +75,16 @@ export function createApp({ config, knowledge, provider, rate, matchRate, budget
     }
     // Retrieval uses the question plus the previous question, so follow-ups ("and Rabobank?") work.
     const lastUser = [...history].reverse().find((m) => m.role === 'user')?.content ?? '';
-    // The help page is about the terminal itself: only a strong match there should outrank content.
+    // The help page is about the terminal itself: it only counts for questions about the terminal
+    // (its example questions would otherwise win every question they resemble).
     const aboutTerminal = /\b(command\w*|commando\w*|terminal|help|ls|cat|grep|mode|play\w*|games?|spel\w*|speel\w*|degauss|bang|klap|voice|spraak|easter)\b/i.test(question);
-    const hits = k.index.search(`${question} ${lastUser}`, { limit: L.sources, boostPath: path, weights: aboutTerminal ? {} : { 'help.md': 0.25 } });
-    const sources = hits.map((h) => h.item);
+    // Named products, clients or Eric's view come first. Without a name, the topic the stage is on
+    // (sent back by the browser, checked against the catalogue) or the one named in the previous
+    // question carries over: "how does it work technically?" stays about Babbl.
+    const named = k.entities?.find(question) ?? [];
+    const topic = typeof body.topic === 'string' && k.entities?.has(body.topic) ? body.topic : null;
+    const pins = named.length ? named : topic ? [topic] : (k.entities?.find(lastUser) ?? []);
+    const sources = selectSources(k.index, `${question} ${lastUser}`, { pins, limit: L.sources, boostPath: path, weights: aboutTerminal ? {} : { 'help.md': 0.05 } });
     const seen = new Set();
     const sourceList = sources.map((s, i) => ({ n: i + 1, path: s.path, title: s.title, url: k.docs.get(s.path)?.url ?? s.url }))
       .filter((s) => (seen.has(s.path) ? false : seen.add(s.path)));
@@ -87,7 +94,7 @@ export function createApp({ config, knowledge, provider, rate, matchRate, budget
     const send = (event, data) => { if (!res.writableEnded) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
     // Level 2 voice: a spoken question's answer is read aloud while it streams (voice/pipeline.mjs).
     const speech = body.speak === true ? voice.speech({ language: lang, address }) : null;
-    send('meta', { lang, provider: provider.name, mock: provider.mock, sources: sourceList, ...(body.speak === true ? { speech: !!speech } : {}) });
+    send('meta', { lang, provider: provider.name, mock: provider.mock, sources: sourceList, topic: pins[0] ?? null, ...(body.speak === true ? { speech: !!speech } : {}) });
     const speechCtl = new AbortController();
     const pipeline = speech ? createSpeechPipeline({ tts: speech.tts, language: lang, send, signal: speechCtl.signal, maxChars: speech.maxChars, charge: speech.charge }) : null;
 

@@ -70,9 +70,13 @@ export function renderMarkdown(body, ctx) {
     },
     // Example questions for the TaktX Assistant, asked with one click (the same as typing them).
     ask(text) {
-      const help = vpathToUrl('help.md', lang) + '#cmd-ask';
-      const items = text.trim().split('\n').map((q) => q.trim()).filter(Boolean)
-        .map((q) => `<a class="ask-example" href="${help}" data-cmd="${escapeHtml(`ask ${q}`)}">${escapeHtml(q)}</a>`);
+      // "Question | match" opens the assignment match instead of asking (the one other command allowed).
+      const items = text.trim().split('\n').map((q) => q.trim()).filter(Boolean).map((line) => {
+        const [q, cmd] = line.split('|').map((x) => x.trim());
+        if (cmd && cmd !== 'match') { errors.push(`ask: "${cmd}" is not allowed (only match)`); return ''; }
+        const help = vpathToUrl('help.md', lang) + (cmd ? '#cmd-match' : '#cmd-ask');
+        return `<a class="ask-example${cmd ? ' ask-match' : ''}" href="${help}" data-cmd="${escapeHtml(cmd ?? `ask ${q}`)}">${escapeHtml(q)}</a>`;
+      });
       return `<p class="ask-label">${escapeHtml(strings.askLead)}</p><div class="ask-examples">${items.join('')}</div>\n`;
     },
     // Partner logos, monochrome, from a fixed allowlist (The Future Group: allowed by Eric, 2026-11-29).

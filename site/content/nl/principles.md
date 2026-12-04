@@ -3,6 +3,7 @@ title: Uitgangspunten
 label: Uitgangspunten
 description: Hoe TaktX naar software, architectuur, AI-agents en samenwerking kijkt; vertrouwen, eenvoud en echte waarde.
 order: 25
+aliases: ["visie", "kijkt", "kijk op", "opvatting", "vindt", "denkt"]
 updated: 2026-12-03
 ---
 
@@ -45,7 +46,7 @@ AI maakt het ontwikkelen zelf meer tot een ontdekkingsreis: ideeën zijn sneller
 
 ## Organisaties en AI
 
-AI wordt nu vaak ingezet binnen bestaande structuren, terwijl een andere organisatievorm efficiënter kan zijn. Dat raakt mensen en hun taken, niet alleen de techniek. TaktX begint daarom bij de werkelijkheid van een organisatie, niet bij het organogram: wie doet wat, hoe is de cultuur, is er onderling vertrouwen? Bottom-up, bij de ontwikkelaars, en uiteindelijk met iedereen die de verandering raakt. Daarna een autonoom pilotteam dat los van oude gewoonten een andere werkwijze mag beproeven, met draagvlak op alle lagen om het te laten landen.
+De indruk van TaktX is dat AI nu vaak wordt ingezet binnen bestaande structuren, terwijl een andere organisatievorm efficiënter kan zijn. Dat raakt mensen en hun taken, niet alleen de techniek. De aanpak die TaktX voorstelt, begint daarom bij de werkelijkheid van een organisatie, niet bij het organogram: wie doet wat, hoe is de cultuur, is er onderling vertrouwen? Bottom-up, bij de ontwikkelaars, en uiteindelijk met iedereen die de verandering raakt. Als volgende stap stelt TaktX een autonoom pilotteam voor dat los van oude gewoonten een andere werkwijze mag beproeven, met draagvlak op alle lagen om het te laten landen.
 
 Succes is daarbij geen hogere sprint velocity. Het is een team dat na een paar maanden enthousiast vertelt wat het heeft bereikt, met eigenaarschap en werkplezier, naast de metingen en kwaliteitsbewijzen die erbij horen.
 

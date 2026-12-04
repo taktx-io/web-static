@@ -66,7 +66,7 @@ export async function buildSite({ outDir = out, log = console.log } = {}) {
     const manifest = { lang, docs: [...docs.values()].map((d) => ({
       path: d.path, title: d.meta.title, label: d.meta.label, description: d.meta.description,
       url: vpathToUrl(d.path, lang), updated: d.meta.updated, order: d.meta.order ?? 100,
-      nav: d.meta.nav ?? false, status: d.meta.status, size: 0,
+      nav: d.meta.nav ?? false, status: d.meta.status, size: 0, ...(d.meta.aliases ? { aliases: d.meta.aliases } : {}),
     })), images: [...docs.values()].flatMap((d) => (d.meta.images ?? []).map((img) => {
       const r = rendered.get(imageKey(img));
       return {

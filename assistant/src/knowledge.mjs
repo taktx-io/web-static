@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { passages, createIndex } from './retrieve.mjs';
+import { createEntities } from './entities.mjs';
 
 export const LANGS = ['nl', 'en'];
 
@@ -13,10 +14,12 @@ export function loadKnowledge(siteDir) {
     const corpus = JSON.parse(readFileSync(join(siteDir, 'assets', `corpus.${lang}.json`), 'utf8'));
     const vfs = JSON.parse(readFileSync(join(siteDir, 'assets', `vfs.${lang}.json`), 'utf8'));
     const items = passages(corpus.docs);
+    const docs = new Map(vfs.docs.map((d) => [d.path, d]));
     k[lang] = {
       index: createIndex(items),
       items,
-      docs: new Map(vfs.docs.map((d) => [d.path, d])),
+      docs,
+      entities: createEntities(docs),
       dirs: new Set(vfs.docs.filter((d) => d.path.endsWith('README.md')).map((d) => d.path.replace(/README\.md$/, ''))),
     };
   }
@@ -24,7 +27,7 @@ export function loadKnowledge(siteDir) {
 }
 
 /** Common NL / EN words to guess the language of a question (answers follow the question). */
-const NL = new Set('de het een is zijn wat wie waar hoe welke heeft hebben kan kun niet wel ook voor met van bij naar over eric zijn haar jullie je mij mijn deze dit dat'.split(' '));
+const NL = new Set('de het een is zijn wat wie waar hoe welke heeft hebben kan kun niet wel ook voor met van bij naar over eric zijn haar jullie je mij mijn deze dit dat op en er draait werkt gebruikt doet zit'.split(' '));
 const EN = new Set('the a an is are what who where how which has have can could not also for with of at to about his her you your me my this that these does do'.split(' '));
 export function detectLang(text, fallback = 'nl') {
   let nl = 0, en = 0;

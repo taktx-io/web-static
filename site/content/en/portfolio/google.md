@@ -3,6 +3,7 @@ title: "Google — Senior Java developer"
 label: "Google"
 description: "Assignment at Google (Jun 2020 – Aug 2021): Senior Java developer."
 order: 14
+aliases: ["Google"]
 updated: 2026-11-30
 ---
 

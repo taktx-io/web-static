@@ -3,6 +3,7 @@ title: "Chamber of Commerce (KvK) — Senior Java developer / DevOps engineer"
 label: "Chamber of Commerce (KvK)"
 description: "Assignment at Chamber of Commerce (KvK) (Jun 2014 – Jan 2018): Senior Java developer / DevOps engineer."
 order: 16
+aliases: ["Kamer van Koophandel", "KvK"]
 updated: 2026-11-30
 ---
 

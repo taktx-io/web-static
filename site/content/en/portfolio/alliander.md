@@ -3,6 +3,7 @@ title: "Alliander — Senior DevOps engineer"
 label: "Alliander"
 description: "Assignment at Alliander (Sep 2022 – Dec 2024): Senior DevOps engineer."
 order: 12
+aliases: ["Alliander"]
 updated: 2026-11-30
 ---
 

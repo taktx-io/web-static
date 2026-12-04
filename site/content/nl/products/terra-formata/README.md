@@ -4,6 +4,7 @@ label: Terra Formata
 description: Echte plekken, in 3D geprint, aan je muur.
 order: 50
 status: prototype
+aliases: ["Terra Formata"]
 updated: 2026-11-30
 images:
   - { src: "/assets/images/terra-formata.jpg", alt: "Detail van een wandstuk uit 3D-geprinte landschapstegels met een rode route" }
