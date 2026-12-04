@@ -1,0 +1,67 @@
+# Interface strings for the Dutch site. Not part of the virtual file system (leading underscore).
+locale: nl_NL
+langName: Nederlands
+skip: Direct naar inhoud
+home: TaktX startpagina
+navAria: Navigatie
+dirAria: Bestanden
+shortcuts: Shortcuts
+langAria: Taal
+fx: CRT
+fxTitle: CRT-effecten aan of uit (ook met display effects off)
+terminal: TERMINAL
+hint: Klik op een bestand of typ een commando
+command: Command
+outputAria: Terminaluitvoer
+inputAria: Voer een commando in
+enter: Enter
+enterAria: Voer commando uit
+status: "Nieuwsgierig? Vraag het TaktX. Typ een commando of stel gewoon een vraag."
+history: history
+notSupported: "Nog niet beschikbaar in deze preview: {cmd}. Probeer cat, ls, cd, whoami, contact of help."
+notFound: "Niet gevonden: {path}"
+identity: Different tools. Same curiosity.
+footerName: independent engineering studio
+founder: Eric Hendriks
+founderRole: Oprichter en engineer
+consultancyVia: Consultancy via
+statusLabels: { realised: gerealiseerd, in-review: in App Store-review, prototype: prototype, in-development: in ontwikkeling }
+viewColour: kleur bekijken
+dirType: map
+conceptImage: Conceptbeeld, geen foto van een bestaand product.
+links: Links
+micAria: Stel een vraag met je stem
+micLabel: praat
+statusVoice: "Nieuwsgierig? Vraag het TaktX: typ een commando of een vraag, of klik op praat en vraag het hardop."
+promptPlaceholderVoice: "Commando of vraag, of praat… (help)"
+micStop: Stop
+audioOn: "♪ aan"
+audioOff: "♪ uit"
+audioTitle: Antwoorden voorlezen aan of uit
+modesAria: Weergave
+modeStage: Assistent
+modeExplore: Verkennen
+talk: Gesprek
+close: Sluiten
+back: Vorige
+talkEmpty: Nog geen vragen in dit tabblad. Stel er een in de prompt.
+stageHeading: TaktX Assistent — podium
+byline: Door
+originalArticle: origineel artikel
+notFoundTitle: Deze pagina bestaat niet (meer).
+actionsAria: Volgende stappen
+nextLabel: Verder
+next:
+  expertise: [{ label: "Bespreek je technische vraagstuk", cmd: contact, primary: true }, { label: "Bekijk wat TaktX bouwt", cmd: "ls ~/products" }]
+  engineering: [{ label: "Bekijk voorbeelden uit de praktijk", cmd: "ls ~/products" }, { label: "Praat verder", cmd: contact, primary: true }]
+  products: [{ label: "Laten we praten", cmd: contact, primary: true }, { label: "Bekijk de expertise", cmd: "ls ~/expertise" }]
+  product: [{ label: "Meer van TaktX", cmd: "ls ~/products" }, { label: "Bespreek dit product", cmd: contact, primary: true }]
+  insights: [{ label: "Bespreek dit onderwerp", cmd: contact, primary: true }, { label: "Bekijk de expertise", cmd: "ls ~/expertise" }]
+  portfolio: [{ label: "Neem contact op", cmd: contact, primary: true }, { label: "Terug naar het portfolio", cmd: "cd ~/portfolio" }]
+  portfolioHome: [{ label: "Neem contact op", cmd: contact, primary: true }, { label: "Bekijk wat TaktX bouwt", cmd: "ls ~/products" }]
+  about: [{ label: "Laten we praten", cmd: contact, primary: true }, { label: "Bekijk wat TaktX bouwt", cmd: "ls ~/products" }]
+askShortcut: Vraag TaktX
+promptPlaceholder: "Commando of vraag… (help)"
+fxOn: "CRT: aan"
+fxOff: "CRT: uit"
+askLead: "Vraag het de TaktX-assistent: typ hieronder een vraag, of kies er een:"

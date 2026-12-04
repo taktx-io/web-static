@@ -13,7 +13,7 @@ import { SeoService } from '@core/services/seo.service';
 export class PrivacyPolicyComponent {
   constructor(private readonly seo: SeoService) {
     this.seo.update({
-      title: 'Privacy Policy — TaktX',
+      title: 'Privacy Policy — TaktX Flow',
       description: 'Read the TaktX privacy policy. Learn how we collect, use, and protect your personal data in compliance with GDPR.',
       url: '/privacy'
     });

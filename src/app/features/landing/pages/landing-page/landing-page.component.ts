@@ -102,7 +102,7 @@ export class LandingPageComponent implements OnDestroy {
       ctaPrimaryHref: 'https://github.com/taktx-io'
     },
     {
-      label: 'DMN Decision Table', badge: 'TaktX Engine', badgeLabel: 'Open source',
+      label: 'DMN Decision Table', badge: 'Flow Engine', badgeLabel: 'Open source',
       src: 'assets/images/screenshots/dmn.png',
       alt: 'DMN decision table modeled in Camunda Desktop Modeler',
       caption: 'Standard DMN 1.3 decision table — evaluated inline by the engine',
@@ -111,7 +111,7 @@ export class LandingPageComponent implements OnDestroy {
       ctaPrimaryHref: '/decisions'
     },
     {
-      label: 'Decision Requirements Graph', badge: 'TaktX Engine', badgeLabel: 'Open source',
+      label: 'Decision Requirements Graph', badge: 'Flow Engine', badgeLabel: 'Open source',
       src: 'assets/images/screenshots/drg.png',
       alt: 'Decision Requirements Graph (DRG) — composed decision tables',
       caption: 'Compose multiple decisions into a structured DRG',

@@ -1,0 +1,13 @@
+# /flow/ URLs for sitemap.xml: path changefreq priority. The Angular site has no sitemap of its own.
+/flow/ weekly 0.9
+/flow/features weekly 0.8
+/flow/why-taktx monthly 0.7
+/flow/documentation weekly 0.8
+/flow/decisions monthly 0.7
+/flow/about monthly 0.6
+/flow/case-studies/dutch-financial-poc monthly 0.5
+/flow/contact monthly 0.5
+/flow/privacy yearly 0.2
+/flow/terms yearly 0.2
+/flow/cookies yearly 0.2
+/flow/license yearly 0.2

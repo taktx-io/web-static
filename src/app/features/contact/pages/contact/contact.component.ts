@@ -26,8 +26,8 @@ export class ContactComponent implements OnInit {
 
   constructor(private fb: FormBuilder, private contactService: ContactService, private readonly seo: SeoService) {
     this.seo.update({
-      title: 'Contact TaktX — Get in Touch',
-      description: 'Contact the TaktX team with questions, support requests, or partnership inquiries. We respond within one business day.',
+      title: 'Contact — TaktX Flow',
+      description: 'Contact TaktX with questions about Flow, support requests, or partnership inquiries. We respond within one business day.',
       url: '/contact'
     });
     this.contactForm = this.fb.group({

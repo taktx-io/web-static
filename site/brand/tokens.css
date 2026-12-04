@@ -1,0 +1,28 @@
+/* TaktX Phosphor design tokens (brief §3.2). The single source for colours and type.
+   tokens.json carries the same values for carriers outside the site. */
+:root {
+  color-scheme: dark;
+  --void: #080E0B;        /* outermost near-black background */
+  --screen: #0B150E;      /* CRT screen background */
+  --panel: #0D1711;       /* neutral dark panel base */
+  --surface: #101E15;     /* selection / hover / fill */
+  --phosphor: #79FFAA;    /* bright accent, primary commands */
+  --text: #B9F5C9;        /* bright headings / primary text */
+  --reading: #A2D5B0;     /* muted green reading text */
+  --meta: #7FA98E;        /* metadata and secondary labels */
+  --rule: #30483A;        /* inset fine dividers */
+  --frame: #568866;       /* visible box-drawing frame line */
+  --frame-label: #97DFAC; /* title inside a frame */
+  --cursor: #9BFFBE;      /* block cursor */
+  --print-green: #17663A; /* green text on white / light backgrounds */
+  --error: #79FFAA;       /* error text: bright phosphor, never orange or red (only the Guru is red) */
+
+  --hover: #14291B;
+  --current: #142D1D;
+
+  --mono: "IBM Plex Mono", "SFMono-Regular", "Cascadia Code", "Fira Code", Consolas, "Liberation Mono", monospace;
+  --fs-body: 16px;
+  --lh-body: 1.7;
+  --fs-lead: 17px;
+  --measure: 76ch;
+}

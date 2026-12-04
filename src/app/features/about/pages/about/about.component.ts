@@ -15,10 +15,10 @@ export class AboutComponent {
 
   constructor(private seo: SeoService) {
     this.seo.update({
-      title: 'About TaktX — The Team and the Technology',
-      description: 'Learn about TaktX — built on the Kafka protocol by a senior distributed systems engineer with 30+ years of experience. Enterprise validated, open source at heart.',
+      title: 'About Flow — The Team and the Technology',
+      description: 'Learn about TaktX Flow — built on the Kafka protocol by a senior distributed systems engineer with 30+ years of experience. Enterprise validated, open source at heart.',
       url: '/about',
-      keywords: 'about TaktX, BPMN engine team, distributed systems, open source workflow, Eric Hendriks'
+      keywords: 'about TaktX Flow, BPMN engine team, distributed systems, open source workflow, Eric Hendriks'
     });
   }
 

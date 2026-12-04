@@ -71,7 +71,7 @@ export const routes: Routes = [
   },
 
 
-  // Why TaktX page (public)
+  // Why Flow page (public; the URL stays /why-taktx)
   {
     path: 'why-taktx',
     loadComponent: () => import('./features/why-taktx/pages/why-taktx/why-taktx.component').then(c => c.WhyTaktxComponent)

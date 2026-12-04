@@ -1,45 +1,42 @@
 # TaktX — Static Site
 
-The TaktX company site and the TaktX Flow product site, built as **one static deployment on GitHub Pages** (taktx.io).
+The TaktX company site and the TaktX Flow product site, built as **one static deployment** (taktx.io,
+GitHub Pages today).
 
 ```
-/            company home, Dutch (default)           ← site/ (plain HTML, no framework)
-/en/         company home, English                   ← site/
-/flow/       TaktX Flow — the BPMN engine site       ← src/ (Angular 19, docs + search baked in)
+/            company site, Dutch (default)        ← site/  the Phosphor Workstation, plain HTML + a small script
+/en/         company site, English                ← site/
+/flow/       TaktX Flow — the BPMN engine site    ← src/   Angular 19, docs + search baked in
 /404.html    redirects old engine URLs to /flow/… and acts as the SPA fallback for /flow deep links
 ```
 
-## Layout
-
-| Path | What |
-|------|------|
-| `site/template.html` | the company home page, one template for both languages |
-| `site/i18n/nl.json`, `site/i18n/en.json` | all copy — edit text here, not in the template |
-| `site/site.css` | the company site's stylesheet (IBM Plex, self-hosted from `site/assets/fonts`) |
-| `site/assets/` | images and fonts for the company site |
-| `site/public/` | root-level files: `CNAME`, `robots.txt`, `sitemap.xml`, `favicon.png` |
-| `site/build.mjs` | renders the template → `dist/site/` |
-| `src/` | the Angular product site, served under `/flow/` (`baseHref` in `angular.json`) |
-| `tools/compose-dist.mjs` | assembles `dist/pages/` = company site + `/flow/` + `404.html` |
-| `.github/workflows/deploy.yml` | builds and publishes `dist/pages/` on every push to `main` |
+See `CLAUDE.md` for the module layout, commands and rules, and `docs/` for the brief, plan and ADRs.
 
 ## Build
 
 ```bash
-npm install
+npm ci
 npm run build          # site + flow + compose → dist/pages/
-npm run build:site     # company home only (fast)
+npm run build:site     # company site only (fast) → dist/site/
+npm run serve -- dist/pages 8080   # preview the way GitHub Pages serves it
 npm start              # ng serve — the Angular product site at http://localhost:4200/flow/
 ```
 
-To preview `dist/pages/` the way GitHub Pages serves it, any static server that returns `404.html` for unknown paths will do.
+## Editing the company site
 
-## Editing the company home
+Each page is a Markdown document in `site/content/nl/…` with its English twin at the same path in
+`site/content/en/…`. Front matter holds the title, navigation label, description and date; internal links
+are written as virtual paths (`/products/flow/README.md`). Run `npm run build:site` — the build stops with a
+clear message on a broken link or a document missing in one language — and check the result with
+`npm run serve -- dist/site`. Design tokens are in `site/brand/tokens.css`.
 
-Change text in `site/i18n/*.json` (both languages), run `npm run build:site`, check `dist/site/index.html`.
-Structure and layout live in `site/template.html` and `site/site.css`. Design decisions, palette and type are in the
-project notes; the short version: IBM Plex Sans/Mono, ground `#f7f7f5`, ink `#16191d`, links `#0a6d8c`, logo cyan
-`#00CFFF` only in the mark and on dark surfaces.
+## Tests
+
+```bash
+npm run test:site      # unit tests, no browser
+npm run test:e2e       # Playwright against dist/site
+npm test               # Angular unit tests
+```
 
 ## TaktX Flow (the Angular site)
 
@@ -113,14 +110,19 @@ copied into every build.
 3. Enable **Enforce HTTPS** once the certificate is issued.
 
 > Using the default `<user>.github.io/<repo>` URL instead of a custom domain?
-> Remove `site/public/CNAME` and prefix every absolute path (`/flow/`, `/assets/`, `/site.css`) with `/<repo>`.
+> Remove `site/public/CNAME` and prefix every absolute path (`/flow/`, `/assets/`) with `/<repo>`.
 
 ---
 
 ## Project layout
 
 ```
-site/                            company home (template, strings, css, assets, build script)
+site/content/{nl,en}             company site content (Markdown, one tree per language)
+site/                            company site build, shell, tokens and assets (see CLAUDE.md)
+tests/                           unit (node:test) and end-to-end (Playwright) tests for the company site
+tools/redirects.json             old URLs → /flow/ (404.html now, the Caddy config later)
+tools/serve.mjs                  local static preview with GitHub Pages behaviour
+tools/logo-variants.py           logo variants recoloured from the original PNG
 src/app/features/documentation   read-only docs (static JSON backed)
 src/assets/docs                  baked documentation content + images
 tools/compose-dist.mjs           assembles dist/pages/ for deployment

@@ -1,0 +1,227 @@
+/* CRT renderer: a presentation layer only. Every rule here hangs off a class on <html> that the
+   display settings control (html.crt, .crt-scanlines, .crt-glow, .crt-cursor, .crt-persistence), so
+   switching effects off removes them completely. Overlays never take pointer events or focus and are
+   hidden from assistive technology. Values: brief §3.4 and the prototype's final state. */
+
+/* ---------- scanlines: fine, horizontal only, 2px period ---------- */
+html.crt-scanlines .screen { background-image: repeating-linear-gradient(to bottom, #79FFAA11 0 1px, transparent 1px 2px); }
+html.crt-scanlines .screen::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 1px, #0004 1px 2px); opacity: .33;
+}
+html.crt-scanlines .input-area { background-image: repeating-linear-gradient(to bottom, #79FFAA0E 0 1px, transparent 1px 2px); }
+@media (max-width: 700px) { html.crt-scanlines .screen::after { opacity: .24; } }
+
+/* ---------- optical softness: minimal bloom, no blur on reading text ---------- */
+html.crt-glow .output, html.crt-glow .input-area, html.crt-glow .sidebar { text-shadow: 0 0 .85px #B5FFCC35, 0 0 3px #79FFAA0D; }
+html.crt-glow .page h1 .hl, html.crt-glow .shellprompt label { text-shadow: 0 0 1.2px #79FFAA44, 0 0 7px #79FFAA19; }
+html.crt-glow .screen { box-shadow: inset 0 0 60px #00000038; }
+
+/* ---------- block cursor and typing glow ---------- */
+.prompt-phosphor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; user-select: none; z-index: 2; display: none; }
+html.crt-cursor .prompt-phosphor { display: block; }
+html.crt-cursor .shellprompt input { caret-color: transparent; }
+.phosphor-caret {
+  position: absolute; top: 50%; height: 1.1em; width: .6em; transform: translateY(-50%);
+  background: var(--cursor); box-shadow: 0 0 3px #79FFAA90, 0 0 8px #79FFAA38;
+  animation: caret-persistence 1.05s ease-out infinite;
+}
+.phosphor-caret[hidden] { display: none; }
+/* on immediately each cycle, then a gradual fade; no fade-in */
+@keyframes caret-persistence { 0%, 23% { opacity: .86; } 63%, 100% { opacity: .07; } }
+.prompt-glow {
+  position: absolute; top: 50%; transform: translateY(-50%); white-space: pre; line-height: 1.5;
+  font: 600 15px/1.5 var(--mono); font-variant-ligatures: none; letter-spacing: 0;
+  color: #A1FFBF; text-shadow: 0 0 3px #79FFAA, 0 0 7px #79FFAA88; animation: typed-phosphor .45s ease-out both;
+}
+.prompt-glow.erased { color: var(--phosphor); animation: erased-phosphor .55s linear both; }
+.prompt-glow.entered { animation: erased-phosphor .55s linear both; }
+@keyframes typed-phosphor { from { opacity: .7; } 25% { opacity: .38; } to { opacity: 0; } }
+@keyframes erased-phosphor { from { opacity: .34; } 50% { opacity: .13; } to { opacity: 0; } }
+@media (max-width: 700px) { .prompt-glow { font-size: 16px; } }
+
+/* ---------- afterglow: old image at its old position, decaying ---------- */
+.afterimage {
+  position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; user-select: none;
+  opacity: 0; --persistence: .34; animation: phosphor-decay .6s linear forwards; filter: blur(.35px);
+}
+.afterimage.scroll-trail { --persistence: .24; animation-duration: .5s; }
+.afterimage > div {
+  position: absolute; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere;
+  color: #8EFFB6; text-shadow: 0 0 6px #79FFAA90;
+}
+@keyframes phosphor-decay { from { opacity: var(--persistence); } 25% { opacity: calc(var(--persistence) * .74); } 75% { opacity: calc(var(--persistence) * .19); } to { opacity: 0; } }
+
+/* ---------- boot screen (first visit of a session, and reboot) ----------
+   html.boot is set by a tiny inline script before first paint, so the page does not flash before the
+   boot screen; it is removed when the boot screen mounts, or after 26 s whatever happens. */
+html.boot body::after { content: ""; position: fixed; inset: 0; z-index: 95; background: var(--void); }
+.crt-boot {
+  position: fixed; inset: 0; z-index: 96; background: var(--void); cursor: pointer;
+  padding: clamp(16px, 4vw, 48px); display: flex; flex-direction: column; justify-content: space-between;
+}
+.boot-text { margin: 0; font: 400 15px/1.5 var(--mono); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.boot-hint { margin: 0; font: 400 13px/1.5 var(--mono); color: var(--meta); max-width: none; display: flex; flex-wrap: wrap; gap: .5em 2ch; justify-content: space-between; }
+.boot-sound { font: inherit; color: var(--meta); background: none; border: 0; padding: 0; cursor: pointer; opacity: .75; }
+.boot-sound:hover { color: var(--text); opacity: 1; }
+html.crt-glow .boot-text { text-shadow: 0 0 .85px #B5FFCC35, 0 0 3px #79FFAA22; }
+html.crt-scanlines .crt-boot { background-image: repeating-linear-gradient(to bottom, #79FFAA0D 0 1px, transparent 1px 2px); }
+.boot-cursor { display: inline-block; width: .6em; height: 1.1em; vertical-align: -.2em; background: var(--cursor); animation: boot-blink 1s steps(1, end) infinite; }
+@keyframes boot-blink { 50% { opacity: 0; } }
+@media (max-width: 700px) { .boot-text { font-size: 13px; } }
+
+/* ---------- power-on (once per session) and reboot ----------
+   Power-on (power.mjs, Web Animations): a bright line in the middle opens up to the picture, which
+   settles with a brief degauss wobble. Power-off: the picture collapses to a line, then a dot. The
+   page underneath is live throughout; the overlays take no pointer events and are aria-hidden. */
+
+.crt-beam { position: fixed; left: 4%; right: 4%; top: calc(50% - 1px); height: 2px; z-index: 97; pointer-events: none; opacity: 0; background: #e6fff0; box-shadow: 0 0 6px 1px #b9ffd0, 0 0 22px 4px #79ffaa88; }
+.crt-off { position: fixed; inset: 0; z-index: 89; background: var(--void); pointer-events: none; opacity: 0; }
+.crt-dot {
+  position: fixed; left: 50%; top: 50%; z-index: 91; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+  background: #D8FFE6; box-shadow: 0 0 10px 4px #79FFAA, 0 0 30px 10px #79FFAA55; pointer-events: none; opacity: 0;
+}
+
+/* Wide-colour screens (P3): a deeper, more saturated phosphor green for the glow around the beam and
+   the dot than sRGB can show. */
+@media (color-gamut: p3) {
+  .crt-beam { background: color(display-p3 0.9 1 0.93); box-shadow: 0 0 6px 1px color(display-p3 0.62 1 0.72), 0 0 22px 4px color(display-p3 0.25 1 0.45 / 0.55); }
+  .crt-dot { background: color(display-p3 0.86 1 0.9); box-shadow: 0 0 10px 4px color(display-p3 0.3 1 0.5), 0 0 30px 10px color(display-p3 0.2 1 0.42 / 0.35); }
+}
+/* HDR screens: the beam and the dot are PQ-encoded images (tools/hdr-assets.mjs) whose core is
+   brighter than SDR white, like the hot spot of a real tube. Only these two, only for a moment. */
+@media (dynamic-range: high) {
+  .crt-beam {
+    top: calc(50% - 16px); height: 32px; box-shadow: none; dynamic-range-limit: no-limit;
+    background: url(/assets/crt/beam-hdr.png) center / 100% 100% no-repeat;
+  }
+  .crt-dot {
+    width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 0; box-shadow: none; dynamic-range-limit: no-limit;
+    background: url(/assets/crt/dot-hdr.png) center / 100% 100% no-repeat;
+  }
+}
+
+/* ---------- effects toggle in the header ---------- */
+.fx-toggle { display: none; padding: 2px 7px; border: 1px solid var(--rule); background: none; color: var(--meta); font: 500 12px var(--mono); cursor: pointer; }
+html.js .fx-toggle { display: inline-block; }
+.fx-toggle[aria-pressed="true"] { color: var(--phosphor); border-color: var(--frame); }
+.fx-toggle:hover { color: var(--text); }
+
+/* ---------- mode 80x25: a bare 80×25 terminal (tty.mjs) ----------
+   The real page stays in the DOM, invisible, for assistive technology and the input; the text screen
+   draws over it: 25 rows of 80 characters, one font size, nothing else. --tm-font comes from
+   textmode.mjs. Reverse video for the cursor and the less status line. */
+html.js.textmode .frame { position: fixed; inset: 0; opacity: 0; pointer-events: none; }
+html.js.textmode .skip { display: none; }
+.tty {
+  position: fixed; inset: 0; margin: auto; z-index: 20; width: 80ch; height: calc(25 * 1.25em);
+  font: 400 var(--tm-font, 16px)/1.25 var(--mono); font-variant-ligatures: none; letter-spacing: 0;
+  color: var(--reading); background: var(--screen); display: flex; flex-direction: column; cursor: text;
+}
+.tty-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; overscroll-behavior: contain; }
+.tty-scroll::-webkit-scrollbar { display: none; }
+.tty-line { white-space: pre; height: 1.25em; overflow: hidden; }
+.tty-bar { flex: none; height: 1.25em; white-space: pre; overflow: hidden; background: var(--reading); color: var(--void); }
+.tty-ref { cursor: pointer; }
+.tty-cell { display: inline-block; width: 1ch; overflow: hidden; text-align: center; vertical-align: top; }
+.tty-ref:hover { text-decoration: underline; text-underline-offset: .2em; }
+.tc-link, .tc-dir, .tc-prompt, .tc-hit { color: var(--phosphor); }
+.tc-dir, .tc-prompt, .tc-h1 { font-weight: 600; }
+.tc-h1 { color: var(--phosphor); }
+.tc-strong, .tc-code, .tc-image, .tc-file { color: var(--text); }
+.tc-strong { font-weight: 600; }
+.tc-meta { color: var(--meta); }
+.tc-err { color: var(--phosphor); }
+.tc-em { font-style: italic; }
+.tc-art { color: var(--reading); }
+.tc-cursor { color: var(--void); background: var(--cursor); }
+html.crt-cursor .tty-focused .tc-cursor { animation: tty-blink 1.06s steps(1, end) infinite; }
+.tty:not(.tty-focused) .tc-cursor { background: none; color: inherit; outline: 1px solid var(--cursor); outline-offset: -1px; }
+@keyframes tty-blink { 50% { background: none; color: inherit; } }
+html.crt-scanlines .tty { background-image: repeating-linear-gradient(to bottom, #79FFAA11 0 1px, transparent 1px 2px); }
+html.crt-glow .tty { text-shadow: 0 0 .85px #B5FFCC35, 0 0 3px #79FFAA0D; box-shadow: inset 0 0 60px #00000038; }
+.tty .guru { position: absolute; inset: 0; padding: .5em 1ch; }
+.tty .guru, .tty .guru p { font-size: 1em; line-height: 1.25; }
+.tty .guru-box { border-width: .5em; padding: .75em 1ch; }
+
+/* ---------- Guru Meditation (easter egg, plan §5a): an empty screen with only the alert box ----------
+   As on the Amiga the screen goes blank and the box sits at the top; in the site's phosphor green. */
+.guru {
+  position: absolute; inset: 0; z-index: 30; padding: 10px 12px; background: var(--void);
+  font: 600 15px/1.5 var(--mono); color: var(--phosphor); text-align: center; cursor: pointer;
+}
+.guru-box { border: 6px solid var(--phosphor); padding: 14px 10px 16px; animation: guru-blink 1.6s steps(1, end) infinite; }
+.guru p { margin: 0; color: var(--phosphor); max-width: none; font-size: 15px; line-height: 1.6; }
+html.crt-glow .guru p { text-shadow: 0 0 1.2px #79FFAA44, 0 0 7px #79FFAA19; }
+html.crt-glow .guru-box { box-shadow: 0 0 8px #79FFAA33, inset 0 0 8px #79FFAA22; }
+.guru:focus { outline: none; }
+.guru:focus-visible .guru-box { outline: 2px solid var(--text); outline-offset: 3px; }
+@keyframes guru-blink { 0% { border-color: var(--phosphor); } 50% { border-color: var(--void); } }
+html:not(.crt-persistence) .guru-box { animation: none; }
+@media (max-width: 700px) { .guru, .guru p { font-size: 12px; } .guru-box { border-width: 4px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .phosphor-caret, .afterimage, .frame.powering, .guru-box { animation: none !important; }
+  .crt-beam, .crt-boot { display: none !important; }
+  html.boot body::after { display: none; }
+  .afterimage, .prompt-glow { display: none !important; }
+}
+@media print {
+  .screen, .input-area { background-image: none !important; box-shadow: none !important; }
+  .screen::after, .afterimage, .prompt-phosphor, .crt-beam, .tube-glass, .crt-degauss, .crt-sync, .crt-vroll, .crt-tear, .crt-snow, .crt-band, .crt-boot, .crt-off, .crt-dot, .guru, .fx-toggle, .tty { display: none !important; }
+  html.js.textmode .frame { position: static; opacity: 1; }
+  html.boot body::after { display: none !important; }
+  .output, .sidebar, .input-area { text-shadow: none !important; }
+}
+html:not(.js) .fx-divider { display: none; }
+
+/* reboot without motion (effects off, reduced motion): a black screen with one line */
+/* the boot text scrolls up when the screen is full */
+.crt-boot .boot-text { flex: 1; min-height: 0; overflow: hidden; }
+.crt-off.crt-still { display: grid; place-items: center; color: var(--phosphor); font: 600 15px/1.4 var(--mono); letter-spacing: .06em; }
+
+/* ---------- the glass (display glass): curved tube, reflection, grain, hum bar ----------
+   One overlay over the screen area; it never covers the pointer or assistive technology and keeps the
+   text itself sharp (nothing is bent or blurred). The moving parts stop with reduced motion. */
+.tube-glass { display: none; position: absolute; inset: 0; z-index: 7; border-radius: inherit; pointer-events: none; overflow: hidden; }
+html.crt-glass .tube-glass {
+  display: block;
+  background:
+    radial-gradient(ellipse 125% 100% at 50% 50%, transparent 62%, rgba(0, 0, 0, .16) 86%, rgba(0, 0, 0, .34) 100%),
+    linear-gradient(128deg, rgba(220, 255, 232, .042) 0%, rgba(220, 255, 232, .014) 20%, transparent 36%),
+    radial-gradient(ellipse 40% 26% at 20% 12%, rgba(225, 255, 236, .03), transparent 70%);
+  box-shadow: inset 0 0 0 1px rgba(121, 255, 170, .05), inset 0 0 46px rgba(0, 0, 0, .38), inset 0 12px 28px rgba(0, 0, 0, .22);
+}
+html.crt-glass .tube-glass::before {
+  content: ""; position: absolute; inset: -40px; opacity: .045; mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 1  0 0 0 0 .7  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: crt-grain .7s steps(5) infinite;
+}
+html.crt-glass .tube-glass .hum {
+  position: absolute; left: 0; right: 0; top: -25%; height: 22%;
+  background: linear-gradient(to bottom, transparent, rgba(121, 255, 170, .022) 40%, rgba(121, 255, 170, .035) 50%, rgba(121, 255, 170, .022) 60%, transparent);
+  animation: crt-hum 9s linear infinite;
+}
+@keyframes crt-grain { 0% { transform: translate(0, 0); } 20% { transform: translate(-17px, 11px); } 40% { transform: translate(13px, -19px); } 60% { transform: translate(-9px, -7px); } 80% { transform: translate(21px, 15px); } 100% { transform: translate(0, 0); } }
+@keyframes crt-hum { to { transform: translateY(570%); } }
+@media (prefers-reduced-motion: reduce) { html.crt-glass .tube-glass::before { animation: none; } html.crt-glass .tube-glass .hum { display: none; } }
+
+/* degauss: a ring of distortion sweeping out from the middle */
+.crt-degauss { position: fixed; left: 50%; top: 50%; z-index: 92; width: 60vmax; height: 60vmax; margin: -30vmax 0 0 -30vmax; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, transparent 52%, rgba(121, 255, 170, .09) 60%, rgba(185, 245, 201, .14) 63%, rgba(0, 0, 0, .18) 67%, transparent 74%); mix-blend-mode: screen; }
+
+/* bang: sync lines rolling through the jolt, and the blanking bar when vertical hold is lost. */
+.crt-sync { position: fixed; inset: 0; z-index: 92; pointer-events: none; opacity: 0;
+  background: repeating-linear-gradient(to bottom, transparent 0 56px, rgba(121, 255, 170, .14) 56px 59px, transparent 59px 90px); }
+.crt-vroll { position: fixed; left: 0; right: 0; top: 0; height: 9vh; z-index: 92; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, #000 25%, #000 75%, transparent); }
+
+/* interference (interference.mjs): rare, short; the overlays never take the pointer */
+.crt-tear { position: fixed; left: 0; right: 0; top: 0; height: 3px; z-index: 92; pointer-events: none;
+  background: linear-gradient(to right, transparent, rgba(185, 245, 201, .55) 15%, rgba(121, 255, 170, .8) 50%, rgba(185, 245, 201, .55) 85%, transparent);
+  box-shadow: 0 0 12px rgba(121, 255, 170, .45), 0 -14px 18px rgba(121, 255, 170, .06); }
+.crt-snow { position: fixed; inset: 0; z-index: 92; pointer-events: none; opacity: 0; mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='1' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .7  0 0 0 0 1  0 0 0 0 .8  0 0 0 1.6 -.35'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+.crt-band { position: fixed; left: 0; right: 0; top: 0; height: 18vh; z-index: 92; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, .22) 35%, rgba(121, 255, 170, .035) 52%, rgba(0, 0, 0, .18) 65%, transparent); }
+@media (prefers-reduced-motion: reduce) { .crt-tear, .crt-snow, .crt-band { display: none !important; } }

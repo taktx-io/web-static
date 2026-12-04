@@ -13,8 +13,8 @@ import { SeoService } from '@core/services/seo.service';
 export class LicenseComponent {
   constructor(private readonly seo: SeoService) {
     this.seo.update({
-      title: 'License — Apache 2.0 — TaktX',
-      description: 'TaktX is open source software released under the Apache 2.0 License. Free to use, modify, and distribute with minimal restrictions.',
+      title: 'License — Apache 2.0 — TaktX Flow',
+      description: 'TaktX Flow is open source software released under the Apache 2.0 License. Free to use, modify, and distribute with minimal restrictions.',
       url: '/license'
     });
   }

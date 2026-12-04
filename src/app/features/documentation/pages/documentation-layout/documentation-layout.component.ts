@@ -114,13 +114,13 @@ export class DocumentationLayoutComponent implements OnInit {
     if (!section) {
       this.seo.update({
         title: `${this.rootSection.title} — Documentation`,
-        description: this.rootSection.description || `TaktX documentation: ${this.rootSection.title}`,
+        description: this.rootSection.description || `TaktX Flow documentation: ${this.rootSection.title}`,
         url: `/documentation/${this.rootSection.slug}`
       });
     } else {
       this.seo.update({
         title: `${section.title} — ${this.rootSection.title} — Documentation`,
-        description: section.description || `TaktX documentation: ${section.title}`,
+        description: section.description || `TaktX Flow documentation: ${section.title}`,
         url: this.router.url
       });
     }

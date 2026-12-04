@@ -14,10 +14,10 @@ export class WhyTaktxComponent {
 
   constructor(private seo: SeoService) {
     this.seo.update({
-      title: 'When to Choose TaktX — Honest Comparison',
-      description: 'An honest look at when TaktX is the right BPMN orchestration choice — and when it is not. Compare TaktX with traditional engines, Camunda 8, and code-first platforms.',
+      title: 'When to Choose Flow — Honest Comparison',
+      description: 'An honest look at when Flow is the right BPMN orchestration choice — and when it is not. Compare Flow with traditional engines, Camunda 8, and code-first platforms.',
       url: '/why-taktx',
-      keywords: 'TaktX vs Camunda, BPMN engine comparison, Zeebe alternative, workflow orchestration choice, when to use TaktX'
+      keywords: 'TaktX Flow vs Camunda, BPMN engine comparison, Zeebe alternative, workflow orchestration choice, when to use Flow'
     });
   }
 
@@ -53,7 +53,7 @@ export class WhyTaktxComponent {
     {
       icon: 'cloud',
       title: 'You need a fully managed SaaS today',
-      description: 'TaktX SaaS is currently in development. If you need a mature managed offering right now, alternatives may be a better fit.',
+      description: 'Flow SaaS is currently in development. If you need a mature managed offering right now, alternatives may be a better fit.',
     },
     {
       icon: 'code',

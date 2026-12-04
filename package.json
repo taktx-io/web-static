@@ -4,13 +4,20 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "npm run build:site && npm run build:flow && npm run build:compose",
+    "build": "npm run build:site && npm run build:flow && npm run build:compose && npm run build:caddy",
     "build:site": "node site/build.mjs",
     "build:flow": "ng build --configuration production",
     "build:compose": "node tools/compose-dist.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "snapshot:docs": "node tools/snapshot-docs.mjs"
+    "snapshot:docs": "node tools/snapshot-docs.mjs",
+    "test:site": "node --test \"tests/unit/*.test.mjs\" \"tests/unit/engine/*.test.mjs\" \"tests/unit/assistant/*.test.mjs\"",
+    "test:e2e": "npm run build:site && playwright test",
+    "serve": "node tools/serve.mjs",
+    "logo": "python3 tools/logo-variants.py",
+    "eval:assistant": "node assistant/eval/run.mjs",
+    "assistant:dev": "ASSISTANT_PROVIDER=mock SITE_DIR=dist/site node assistant/src/server.mjs",
+    "build:caddy": "node tools/caddy-config.mjs"
   },
   "private": true,
   "dependencies": {
@@ -34,16 +41,24 @@
     "@angular/compiler-cli": "^19.2.0",
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@playwright/test": "1.63.0",
     "@types/jasmine": "~5.1.0",
     "autoprefixer": "^10.4.16",
+    "axe-core": "4.10.3",
+    "esbuild": "0.25.1",
     "jasmine-core": "~5.6.0",
+    "jpeg-js": "0.4.4",
     "karma": "~6.4.0",
     "karma-chrome-launcher": "~3.2.0",
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
+    "marked": "^15.0.12",
+    "pdfjs-dist": "6.5.438",
+    "pngjs": "7.0.0",
     "postcss": "^8.4.31",
     "tailwindcss": "^3.3.5",
-    "typescript": "~5.7.2"
+    "typescript": "~5.7.2",
+    "yaml": "^2.9.1"
   }
 }

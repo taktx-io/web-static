@@ -1,0 +1,8 @@
+# SITE_MODE=preview-locked: the preview behind a username and password (HTTP basic auth over TLS).
+# PREVIEW_USER and PREVIEW_PASSWORD_HASH come from .env; make the hash with
+#   docker run --rm caddy:2.10-alpine caddy hash-password --plaintext '<password>'
+# The browser sends the credentials along with the site's own requests (the assistant included).
+import preview.caddy
+basic_auth {
+	{$PREVIEW_USER} {$PREVIEW_PASSWORD_HASH}
+}
