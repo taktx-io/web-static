@@ -246,3 +246,46 @@ test('rules: weak needs a requirement outside the portfolio; without one (and so
   assert.equal(applyRules({ verdict: 'weak', requirements: [...reqs, { kind: 'wish', status: 'no', text: 'C#' }] }).verdict, 'weak');
   assert.equal(applyRules({ verdict: 'weak', requirements: [{ kind: 'must', status: 'verify', text: 'Rate' }] }).verdict, 'weak', 'nothing shown: the model\'s weak stands');
 });
+
+test('years from the dated portfolio: periods on the short side, overlaps once, front-end only as Eric defined it', async () => {
+  const { parsePeriod, monthsCovered, yearsCheck, floorYears } = await import('../../../assistant/src/match.mjs');
+  const now = new Date('2026-12-05');
+  assert.deepEqual(parsePeriod('sep 2022 – dec 2024'), { from: 2022 * 12 + 8, to: 2024 * 12 + 11 });
+  assert.deepEqual(parsePeriod('Mar 2026 – now', now), { from: 2026 * 12 + 2, to: 2026 * 12 + 11 });
+  assert.deepEqual(parsePeriod('1995 – 1997'), { from: 1995 * 12 + 11, to: 1997 * 12 }, 'a year alone counts on the short side');
+  assert.equal(parsePeriod('Java, Spring Boot'), null);
+  assert.equal(monthsCovered([{ from: 0, to: 11 }, { from: 6, to: 17 }]), 18, 'overlapping periods count once');
+  const doc = (path, description, body) => ({ path, description, body });
+  const docs = [
+    doc('portfolio/a.md', 'Opdracht bij A (jan 2014 – dec 2019): Senior Java-ontwikkelaar.', '## Technieken\nJava, Angular, Jenkins'),
+    doc('portfolio/b.md', 'Opdracht bij B (jan 2020 – dec 2024): Architect.', 'Bedrijfslogica die eerder in de frontend zat, draait nu in BPMN.\n## Technieken\nJava, Kafka'),
+    doc('portfolio/c.md', 'Opdracht bij C (jan 2025 – nu): Ontwikkelaar.', '- Bijdragen aan frontendontwikkeling\n## Technieken\nKotlin'),
+  ];
+  const k = {
+    docs: new Map(docs.map((d) => [d.path, { path: d.path, description: d.description }])),
+    items: [
+      { path: 'portfolio/README.md', text: '- Engineering: Java, Angular, Jenkins, Kafka, Kotlin\nPeriode | Opdrachtgever | Rol\njan 2014 – dec 2019 | A | Senior Java-ontwikkelaar\njan 2020 – dec 2024 | B | Architect' },
+      ...docs.map((d) => ({ path: d.path, text: d.body })),
+    ],
+  };
+  const sources = [{ path: 'portfolio/README.md' }, { path: 'portfolio/a.md' }, { path: 'portfolio/b.md' }, { path: 'portfolio/c.md' }];
+  const y = (line) => yearsCheck(line, k, sources, now);
+  assert.equal(y('Minimaal 10 jaar werkervaring als software ontwikkelaar').supported, true, 'software work in general: all dated work');
+  assert.equal(y('10 jaar ervaring met Java').supported, true);
+  assert.equal(y('10 jaar ervaring met Kafka').supported, false, 'Kafka only at B: five years');
+  assert.equal(y('5 jaar ervaring met Kafka').supported, true);
+  // front-end: A (Angular, 6 years) and C (front-end development); not B, whose frontend sentence is about moving logic out of it
+  assert.equal(Math.floor(y('5 jaar front-end development').months / 12), 8);
+  assert.equal(y('9 jaar front-end development').supported, false);
+  assert.equal(y('6 jaar ervaring met Java, Kafka en Jenkins').supported, false, 'each named technology needs the years on its own: Kafka has five');
+  assert.equal(y('4 jaar ervaring met Java en Kafka').supported, true);
+  assert.equal(y('5 jaar ervaring met .NET'), null, 'a technology the portfolio does not name cannot be counted');
+  assert.equal(y('5 jaar ervaring in de energiesector'), null, 'a sector is not counted from dates');
+  const reqs = [
+    { kind: 'must', status: 'verify', text: '10 jaar ervaring met Java', refs: [] },
+    { kind: 'must', status: 'shown', text: '10 jaar ervaring met Kafka', refs: [3] },
+    { kind: 'must', status: 'verify', text: 'Vloeiend Nederlands', refs: [] },
+  ];
+  assert.deepEqual(floorYears(reqs, k, sources, now), [{ text: '10 jaar ervaring met Java', supported: true }, { text: '10 jaar ervaring met Kafka', supported: false }]);
+  assert.deepEqual(reqs.map((r) => [r.status, r.refs]), [['shown', [1, 2, 3]], ['verify', []], ['verify', []]]);
+});

@@ -98,3 +98,24 @@ changes:
   kept every knock-out (.NET, SAP, the injection case) and passed 8 of 9 match cases (the ninth
   failed on an over-strict text pattern of the new case, since removed; its header checks passed), at about three
   times the price (some EUR 0.003 per match). Which model runs in production is Eric's decision.
+
+## Update 2026-12-05 (2): years from the dated portfolio
+
+Eric (2026-12-05): a requirement that asks a number of years is judged from the public pages, not
+left to the conversation. This replaces "no years" in decision 4 for experience the site's dates show.
+
+- `datedWork` reads every dated row of the portfolio overview and the earlier assignments, and each
+  assignment page's period. Uncertain dates count short (a year without a month: its last month as
+  start, its first as end); overlapping periods count once (`monthsCovered`).
+- `yearsCheck`: software work in general counts all dated work; a technology the pages that name it,
+  each named technology on its own; front-end (and full-stack) the pages that name Angular, AngularJS,
+  TypeScript, React, HTML5 or CSS, or say front-end development (Eric's definition). A sector, or a
+  tool no public page names, is not counted: verify.
+- The pre-check tells the model which year requirements the dates cover; `floorYears` enforces it
+  (covered: shown with the dated pages as sources; not covered: at most verify). No number of years
+  appears in the table, and the model is told not to write one.
+- The verdict text now says that verify requirements (years, language, education, availability) never
+  lower the verdict, so a role whose core is shown is strong.
+- What it can count is what the pages say: on 2026-12-05 the assignment pages carried the short
+  technology lists of the 2026 CV, so, for example, front-end came to about 4.4 years and GitLab and
+  Linux to none.
