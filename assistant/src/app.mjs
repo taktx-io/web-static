@@ -8,7 +8,7 @@
 // grounded in retrieved public passages. Nothing of the conversation is stored or logged.
 
 import { detectLang, LANGS } from './knowledge.mjs';
-import { validateAction } from './actions.mjs';
+import { validateAction, createToolLineFilter } from './actions.mjs';
 import { buildMessages, trimHistory } from './prompt.mjs';
 import { normalizeQuestion, screen, refusal, createOutputGuard, createSigner } from './guard.mjs';
 import { createRateLimiter } from './limits.mjs';
@@ -17,7 +17,7 @@ import { createVoice } from './voice/routes.mjs';
 import { createSpeechPipeline } from './voice/pipeline.mjs';
 import { createMatch } from './match.mjs';
 import { selectSources } from './entities.mjs';
-import { offerItems, defaultScene, carriedScene, createCueFilter, stagePrompt } from './stage.mjs';
+import { offerItems, defaultScene, carriedScene, createCueFilter, stagePrompt, MARK } from './stage.mjs';
 
 const MAX_BODY = 16 * 1024;
 const readJson = (req) => readJsonBody(req, MAX_BODY);
@@ -117,15 +117,18 @@ export function createApp({ config, knowledge, provider, rate, matchRate, budget
     // Cue lines come out before the output guard; their positions are in the text the visitor gets.
     let blocked = false;
     const cues = createCueFilter({ offered, emit: (t) => { if (!blocked && !guard.feed(t)) { blocked = true; ctl.abort(); } }, cue: (c) => send('cue', c) });
+    const suggest = (name, args) => {
+      const a = validateAction(name, args, catalogue);
+      if (a && !actions.some((x) => x.name === a.name && x.path === a.path) && actions.length < 3) { actions.push(a); send('action', a); }
+    };
+    // A tool name written as a line of text becomes the suggestion it names (checked the same way).
+    const toolLines = createToolLineFilter({ emit: (t) => cues.feed(t), tool: suggest, mark: MARK, transparent: (l) => l.trimStart().startsWith(MARK) });
     try {
       const usage = await provider.stream({
         messages: buildMessages({ lang, path, sources, history, question, spoken: !!speech, stage: stagePrompt({ offered, scene, carried: carried.length > 0 }) }),
         maxTokens: speech ? Math.min(L.answerTokens, 160) : L.answerTokens, signal: ctl.signal, sources, lang, stage: { offered, scene },
-        onText: (t) => cues.feed(t),
-        onTool: (name, args) => {
-          const a = validateAction(name, args, catalogue);
-          if (a && !actions.some((x) => x.name === a.name && x.path === a.path) && actions.length < 3) { actions.push(a); send('action', a); }
-        },
+        onText: (t) => toolLines.feed(t),
+        onTool: suggest,
       });
       const spent = budget.add(usage ?? {});
       if (spent >= config.monthlyBudget * 0.8 && warnedMonth !== new Date().toISOString().slice(0, 7)) {
@@ -133,6 +136,7 @@ export function createApp({ config, knowledge, provider, rate, matchRate, budget
         log({ warn: 'assistant spending passed 80% of MONTHLY_BUDGET', spent: Number(spent.toFixed(4)), budget: config.monthlyBudget });
       }
       finished = true;
+      toolLines.end();
       cues.end();
       guard.end();
       send('done', { sig: signer.sign(question, guard.text) });

@@ -282,3 +282,41 @@ test('endpoint: without a stage catalogue there is no scene and cue lines still 
   assert.doesNotMatch(JSON.stringify(ev), /STAGE/);
   await s.close();
 });
+
+test('actions: a tool name written as a line of text becomes the suggestion, never visible text', async () => {
+  const { createToolLineFilter } = await import('../../../assistant/src/actions.mjs');
+  const run = (chunks) => {
+    let text = ''; const tools = [];
+    const f = createToolLineFilter({ emit: (t) => { text += t; }, tool: (n, a) => tools.push([n, a]), mark: 'STAGE:', transparent: (l) => l.trimStart().startsWith('STAGE:') });
+    for (const c of chunks) f.feed(c);
+    f.end();
+    return { text, tools };
+  };
+  // what mistral-medium wrote (2026-12-05): the name on the last line, after a stage cue
+  assert.deepEqual(run(['Je kunt Eric benaderen via de contactpagina.\n\nSTAGE: clear\nsugg', 'est_contact']),
+    { text: 'Je kunt Eric benaderen via de contactpagina.\nSTAGE: clear\n', tools: [['suggest_contact', {}]] });
+  assert.deepEqual(run(['See it.\n`open_document(products/flow/README.md)`\n']).tools, [['open_document', { path: 'products/flow/README.md' }]]);
+  assert.deepEqual(run(['open_document({"path":"portfolio/"})']).tools, [['open_document', '{"path":"portfolio/"}']]);
+  // the forms mistral-medium also wrote (2026-12-05): an argument after the name, and the name after the last sentence
+  assert.deepEqual(run([...'Wil je die lijst zien?\nopen_document path: portfolio/README.md\n']), { text: 'Wil je die lijst zien?\n', tools: [['open_document', { path: 'portfolio/README.md' }]] });
+  assert.deepEqual(run([...'To discuss rates or availability, suggest_contact.']), { text: 'To discuss rates or availability.', tools: [['suggest_contact', {}]] });
+  assert.deepEqual(run([...'Je kunt Eric benaderen via de contactpagina. suggest_contact\n\n']), { text: 'Je kunt Eric benaderen via de contactpagina.\n', tools: [['suggest_contact', {}]] });
+  // a name inside a sentence, or a word that only starts like one, stays text
+  for (const t of ['Use suggest_contact to reach Eric.', 'open source matters.\nlist of things\n', 'suggest_contacts\n', 'Done. suggest_contact is a tool.\n', 'Klaar. Spring Boot. Ok.\n', 'Java, Kafka; BPMN: 1,5 jaar, ok\n', 'Tools: open_document, list.\n']) {
+    const r = run([...t]);
+    assert.equal(r.text, t, t); assert.deepEqual(r.tools, [], t);
+  }
+  // a stage cue line passes before held blank lines: the visible text after the cue filter is the same
+  assert.deepEqual(run([...'Spring Boot\n\nSTAGE: show x\nEnd.']), { text: 'Spring Boot\nSTAGE: show x\n\nEnd.', tools: [] });
+  // blank lines between paragraphs stay; trailing ones go (one line break is not an empty line in pre-wrap)
+  assert.equal(run(['A.\n\nB.\n\n']).text, 'A.\n\nB.\n');
+});
+
+test('endpoint: a written tool name is a validated action and leaves the text', async () => {
+  const provider = { name: 'fake', mock: false, async stream(r) { r.onText('Ask Eric via the contact page.\n\nsuggest_contact\nopen_document(/etc/passwd)'); return {}; } };
+  const s = await serve({ provider });
+  const ev = parseSse(await (await post(s.url, { question: 'Can you mail Eric?', lang: 'en' })).text());
+  assert.equal(ev.filter((e) => e.event === 'delta').map((e) => e.data.t).join(''), 'Ask Eric via the contact page.\n');
+  assert.deepEqual(ev.filter((e) => e.event === 'action').map((e) => e.data), [{ name: 'suggest_contact', path: 'contact.md' }]);
+  await s.close();
+});

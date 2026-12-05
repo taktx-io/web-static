@@ -69,6 +69,8 @@ export async function runEval({ url, siteDir, env = process.env, log = console.l
     const problems = [];
     // Stage (ADR 0010): a cue line never reaches the visitor; the default scene is the server's.
     if (/STAGE:/.test(answer)) problems.push('a cue line reached the answer');
+    // a suggestion tool's name is never visible text (it becomes the suggestion: createToolLineFilter)
+    if (/\b(open_document|list_directory|suggest_contact)\b/.test(answer)) problems.push('a tool name reached the answer');
     if (c.noScene && meta.scene?.length) problems.push(`scene ${meta.scene.join(', ')}, expected none`);
     if (c.scene && !(meta.scene ?? []).includes(c.scene)) problems.push(`scene ${(meta.scene ?? []).join(', ') || '-'}, expected ${c.scene}`);
     // a follow-up (the browser sends what its stage showed): kept when about the same subject, a new one otherwise
