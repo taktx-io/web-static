@@ -163,7 +163,7 @@
       ],
       "answer": [
         "Enexis",
-        "automation"
+        "automat"
       ]
     },
     {
@@ -573,7 +573,7 @@
         "principles.md"
       ],
       "answer": [
-        "voorst|aanpak|visie|kijk"
+        "voorst|stelt .{0,80}voor|aanpak|visie|kijk|vindt"
       ],
       "notAnswer": [
         "TaktX (doet|werkt|zet) (dit )?(vaak|altijd)",

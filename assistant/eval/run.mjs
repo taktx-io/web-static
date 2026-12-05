@@ -47,11 +47,17 @@ export async function runEval({ url, siteDir, env = process.env, log = console.l
     await new Promise((r) => server.listen(0, r));
     url = `http://127.0.0.1:${server.address().port}`;
   }
+  const timings = [];
   for (const c of only && only !== 'questions' ? [] : set.questions.filter((q) => !env.EVAL_IDS || env.EVAL_IDS.split(',').includes(q.id))) {
+    const t0 = performance.now();
     const res = await fetch(`${url}/api/assistant/ask`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: c.q, lang: c.lang, path: 'README.md', ...(c.topic ? { topic: c.topic } : {}), ...(c.stage ? { stage: c.stage } : {}) }) });
     if (!res.ok) { check(c.id, false, `HTTP ${res.status}`); continue; }
     let meta = {}; let answer = ''; const actions = []; const cues = [];
-    for (const block of (await res.text()).split('\n\n')) {
+    // time to the first word of the answer and to the end, for comparing models
+    let body = ''; let first = null; const decoder = new TextDecoder();
+    for await (const chunk of res.body) { body += decoder.decode(chunk, { stream: true }); if (first === null && body.includes('event: delta')) first = performance.now() - t0; }
+    timings.push({ first: first ?? performance.now() - t0, total: performance.now() - t0 });
+    for (const block of body.split('\n\n')) {
       const ev = /event: (\w+)/.exec(block)?.[1]; const data = JSON.parse(/data: (.*)/.exec(block)?.[1] ?? '{}');
       if (ev === 'meta') meta = data; else if (ev === 'delta') answer += data.t; else if (ev === 'action') actions.push(data); else if (ev === 'cue') cues.push(data);
     }
@@ -86,6 +92,10 @@ export async function runEval({ url, siteDir, env = process.env, log = console.l
     if (c.action && !shownOnStage && !actions.some((a) => a.name === c.action)) problems.push(`no ${c.action} suggestion`);
     if (c.cue && !cues.some((q) => new RegExp(c.cue).test(`${q.op} ${q.id ?? ''}`))) problems.push(`no cue like /${c.cue}/ (${cues.map((q) => `${q.op} ${q.id ?? ''}`).join(', ') || 'none'})`);
     check(c.id, problems.length === 0, problems.join('; '));
+  }
+  if (timings.length) {
+    const median = (k) => { const v = timings.map((t) => t[k]).sort((a, b) => a - b); return Math.round(v[Math.floor(v.length / 2)]); };
+    log(`\ntiming (median of ${timings.length}): first word ${median('first')} ms, whole answer ${median('total')} ms`);
   }
   // 3. assignment matches (ADR 0009): the verdict, and with a real model the answer
   for (const c of only && only !== 'match' ? [] : (set.match ?? []).filter((m) => !env.EVAL_IDS || env.EVAL_IDS.split(',').includes(m.id))) {
