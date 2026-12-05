@@ -95,5 +95,6 @@ changes:
 - **A match model of its own** (`MATCH_MODEL`, `MATCH_PRICE_INPUT_PER_M`, `MATCH_PRICE_OUTPUT_PER_M`):
   unset, the assistant's model. On the NS text and the evaluation set (2026-12-05) mistral-small still
   marked an application name and React as `no`; mistral-medium judged it partial with React related,
-  kept every knock-out (.NET, SAP, the injection case) and passed 9 of 9 match cases, at about three
+  kept every knock-out (.NET, SAP, the injection case) and passed 8 of 9 match cases (the ninth
+  failed on an over-strict text pattern of the new case, since removed; its header checks passed), at about three
   times the price (some EUR 0.003 per match). Which model runs in production is Eric's decision.
