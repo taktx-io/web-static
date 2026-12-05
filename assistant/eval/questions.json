@@ -573,6 +573,30 @@
         "TaktX (doet|werkt|zet) (dit )?(vaak|altijd)",
         "TaktX heeft al (veel|vaak)"
       ]
+    },
+    {
+      "id": "flow-benchmarks",
+      "lang": "en",
+      "q": "How fast is Flow? Are there measured numbers?",
+      "sources": [
+        "products/flow/benchmarks.md"
+      ],
+      "answer": [
+        "1,700"
+      ],
+      "cites": true
+    },
+    {
+      "id": "flow-architecture-nl",
+      "lang": "nl",
+      "q": "Hoe is Flow technisch opgebouwd?",
+      "sources": [
+        "products/flow/architecture.md"
+      ],
+      "answer": [
+        "Kafka"
+      ],
+      "cites": true
     }
   ],
   "match": [

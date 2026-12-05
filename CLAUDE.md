@@ -53,9 +53,9 @@ The e2e run starts the assistant with the MOCK provider next to the static serve
 | Path | Module |
 |---|---|
 | `content/<lang>/**.md` | **The single source of truth.** One tree per language, identical paths. `_site.yaml` holds interface strings. |
-| `lib/` | Pure modules shared by build and browser: `routes.mjs` (virtual path ⇄ URL), `vfs.mjs` (virtual file system). |
-| `build/` | Content store and rendering: `content.mjs` (load + validate), `markdown.mjs`, `render.mjs` (page template), `notfound.mjs`, `phosphor-image.mjs` + `images.mjs` (product images → phosphor PNGs, ADR 0005). |
-| `build.mjs` | Build entry: pages, `assets/vfs.<lang>.json`, `assets/corpus.<lang>.json`, sitemap, 404, CSS, JS. |
+| `lib/` | Pure modules shared by build and browser: `routes.mjs` (virtual path ⇄ URL), `vfs.mjs` (virtual file system), `figures.mjs` (validate and draw `diagram` / `chart` figures as inline SVG with a data table). |
+| `build/` | Content store and rendering: `content.mjs` (load + validate), `markdown.mjs`, `render.mjs` (page template), `notfound.mjs`, `phosphor-image.mjs` + `images.mjs` (product images → phosphor PNGs, ADR 0005), `catalogue.mjs` (the stage catalogue: products, experience, quotes, figures). |
+| `build.mjs` | Build entry: pages, `assets/vfs.<lang>.json`, `assets/corpus.<lang>.json`, `assets/stage.<lang>.json` (stage catalogue, same ids in both languages), sitemap, 404, CSS, JS. |
 | `brand/` | Design tokens (`tokens.css`, `tokens.json`). |
 | `web/engine/` | Terminal engine, pure and DOM-free: `parse.mjs` (tokenizer, pipes, options), `commands.mjs` (registry + all commands, also feeds help/man and the help page), `router.mjs` (command vs question vs not found), `engine.mjs` (runs a line), `complete.mjs` (tab completion), `messages.mjs` (NL/EN). The build uses the same engine to resolve command tiles. |
 | `web/ui/` | `terminal.mjs`: one `run()` for typed commands and clicks, document swap + `pushState`, history keys, completion, `less` pager, mobile viewport. |
@@ -74,7 +74,8 @@ The e2e run starts the assistant with the MOCK provider next to the static serve
   into URLs per language and fails on broken links, unknown front-matter fields, or trees that differ
   between languages.
 - Fenced blocks `commands`, `routes`, `status` render clickable terminal rows; `partner` renders an
-  allowlisted partner logo (monochrome). Raw HTML in content is refused by the build (see `build/markdown.mjs`).
+  allowlisted partner logo (monochrome). `diagram` and `chart` blocks hold YAML (see `lib/figures.mjs`):
+  every figure needs a caption and a source link, charts only measured numbers. Raw HTML in content is refused by the build (see `build/markdown.mjs`).
 - Never invent facts about Eric, clients, products or dates. Missing facts go on the open-points list in
   `docs/briefs/phosphor-workstation-report.md`.
 - The site speaks as TaktX, not in the first person. No age or years of experience on the home page,
@@ -89,6 +90,8 @@ The e2e run starts the assistant with the MOCK provider next to the static serve
   (pages and `src/assets/docs/`); "TaktX" stays where the company is meant (logo, copyright, legal "we").
 - `aliases: [...]` in front matter names a document for the assistant (products, clients, `principles.md`):
   a question that names one gets that document first. Names of three letters or fewer match only as written.
+- `quotes: [...]` in front matter offers sentences to the stage as Eric's view; each must appear word for
+  word in the page, or the build fails.
 - Concept images (e.g. Babbl) carry `concept: true` and a visible "concept image" caption.
 - Product images: add `{ src, alt }` (optional `name`, `concept`, `invert`) to a document's `images`;
   `src` is under `/assets/` or `/flow/assets/` (Flow's own files, read from `src/assets`, never copied).

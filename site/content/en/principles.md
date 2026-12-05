@@ -4,6 +4,13 @@ label: Principles
 description: How TaktX looks at software, architecture, AI agents and working together; trust, simplicity and real value.
 order: 25
 aliases: ["vision", "view on", "views on", "thinks", "believes", "opinion"]
+quotes:
+  - "Pragmatism is not cutting corners: the line is trust in what has been built."
+  - "The best code is no code; the best infrastructure is no infrastructure."
+  - "The requirements justify the architecture."
+  - "Speed alone does not prove production readiness, and a green test suite only means something if the tests matter."
+  - "How much autonomy an agent gets depends on the risk: likelihood, impact and cost."
+  - "Product design is a balance between the user and what the technology can do: freedom where possible, simplicity where needed."
 updated: 2026-12-03
 ---
 

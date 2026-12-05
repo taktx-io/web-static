@@ -10,7 +10,7 @@ import { LANGS } from '../lib/routes.mjs';
 const FIELDS = {
   title: 'string', label: 'string', description: 'string', order: 'number', nav: 'boolean',
   listing: 'boolean', status: 'string', updated: 'date', images: 'array', links: 'array',
-  author: 'string', published: 'date', source: 'string', aliases: 'array',
+  author: 'string', published: 'date', source: 'string', aliases: 'array', quotes: 'array',
 };
 const REQUIRED = ['title', 'label', 'description', 'updated'];
 const STATUSES = ['realised', 'in-review', 'prototype', 'in-development'];
@@ -44,6 +44,7 @@ function validate(meta, file) {
   }
   for (const k of REQUIRED) if (meta[k] === undefined) errors.push(`missing "${k}"`);
   if (meta.aliases && !meta.aliases.every((a) => typeof a === 'string' && a.trim())) errors.push('aliases must be non-empty strings');
+  if (meta.quotes && !meta.quotes.every((q) => typeof q === 'string' && q.trim().length >= 10 && q.length <= 240)) errors.push('quotes must be strings of 10–240 characters');
   if (meta.status && !STATUSES.includes(meta.status)) errors.push(`status must be one of ${STATUSES.join(', ')}`);
   for (const img of meta.images ?? []) {
     if (!img.src || !img.alt) errors.push('every image needs src and alt');

@@ -562,3 +562,42 @@ html.js.stage-mode:not(.textmode) .page.home > .ctas { margin-top: 26px; }
 .voice-audio:not(.show) { display: none; }
 html.js .prompt-hint .keyhint { display: none; }
 html.js .input-area.has-history:focus-within .prompt-hint .keyhint { display: inline; }
+
+/* ---------- figures: diagram and chart from content (lib/figures.mjs; stage plan, phase 1) ---------- */
+.stage-fig { margin: 18px 0 26px; max-width: 980px; }
+.stage-fig svg { display: block; width: 100%; height: auto; border: 1px solid var(--rule); font-family: var(--mono); }
+.stage-fig .f-bg { fill: var(--screen); }
+.stage-fig .f-box { fill: var(--panel); stroke: var(--frame); stroke-width: 1.5; }
+.stage-fig .f-shadow { stroke: var(--rule); }
+.stage-fig .f-dashed { stroke-dasharray: 4 3; }
+.stage-fig .f-accent > .f-box:not(.f-shadow) { stroke: var(--phosphor); }
+.stage-fig .f-edge { stroke: var(--phosphor); stroke-width: 1.5; }
+.stage-fig .f-link { stroke: var(--frame); stroke-width: 1.5; }
+.stage-fig .f-arrowhead { fill: var(--phosphor); }
+.stage-fig text { font-size: 13px; fill: var(--reading); white-space: pre; }
+.stage-fig .f-kicker { fill: var(--meta); font-weight: 600; letter-spacing: .02em; }
+.stage-fig .f-accent .f-kicker { fill: var(--phosphor); }
+.stage-fig .f-title { font-size: 15px; fill: var(--text); }
+.stage-fig .f-label { fill: var(--meta); font-size: 12px; }
+.stage-fig .f-value { fill: var(--phosphor); font-weight: 600; font-size: 15px; }
+.stage-fig .f-bar { fill: var(--phosphor); opacity: .55; }
+.stage-fig .f-accent .f-bar { opacity: 1; }
+.stage-fig .f-axis { stroke: var(--rule); }
+.stage-fig figcaption { margin-top: 8px; color: var(--meta); font-size: 12px; }
+.stage-fig figcaption a { color: var(--phosphor); }
+.page .stage-fig .fig-notes { margin: 8px 0 0; color: var(--reading); font-size: 14px; }
+.page .stage-fig .fig-notes li { margin: 2px 0; font-size: 14px; }
+.stage-fig .fig-data { margin-top: 6px; font-size: 13px; }
+.stage-fig .fig-data summary { cursor: pointer; color: var(--meta); }
+.stage-fig .fig-data summary:hover { color: var(--phosphor); }
+@media print {
+  .stage-fig svg { border-color: #999; }
+  .stage-fig .f-bg { fill: #fff; }
+  .stage-fig .f-box { fill: #fff; stroke: #3E5546; }
+  .stage-fig .f-accent > .f-box:not(.f-shadow), .stage-fig .f-edge { stroke: #17663A; }
+  .stage-fig .f-arrowhead, .stage-fig .f-bar, .stage-fig .f-value, .stage-fig .f-accent .f-kicker { fill: #17663A; }
+  .stage-fig text, .stage-fig .f-title { fill: #111; }
+  .stage-fig .f-kicker, .stage-fig .f-label { fill: #3E5546; }
+  .stage-fig figcaption { color: #3E5546 !important; }
+  .stage-fig .fig-data { display: none; }
+}

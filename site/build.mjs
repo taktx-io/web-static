@@ -3,6 +3,7 @@
 //   one pre-rendered HTML page per document and language (site/content/<lang>/…),
 //   the virtual file system manifests (assets/vfs.<lang>.json) the terminal browses,
 //   the search/assistant corpus (assets/corpus.<lang>.json),
+//   the stage catalogue (assets/stage.<lang>.json: what the stage may show),
 //   sitemap.xml, robots.txt, 404.html, the stylesheet and the terminal script.
 // See CLAUDE.md for the module layout.
 
@@ -19,6 +20,7 @@ import { renderPage } from './build/render.mjs';
 import { renderNotFound } from './build/notfound.mjs';
 import { renderImages, imageKey, imageName } from './build/images.mjs';
 import { dirOf } from './lib/routes.mjs';
+import { buildCatalogue, checkSameIds } from './build/catalogue.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -59,6 +61,7 @@ export async function buildSite({ outDir = out, log = console.log } = {}) {
 
   const sitemap = [];
   const pages = [];
+  const catalogues = [];
   for (const lang of LANGS) {
     const { strings, docs } = content.langs[lang];
 
@@ -80,14 +83,18 @@ export async function buildSite({ outDir = out, log = console.log } = {}) {
     const vfs = new Vfs(manifest);
     const corpus = [];
     for (const d of docs.values()) {
-      const { html, text } = renderMarkdown(d.body, { vpath: d.path, lang, vfs, strings });
+      const { html, text, figures } = renderMarkdown(d.body, { vpath: d.path, lang, vfs, strings });
       d.html = html;
       d.text = text;
+      d.figures = figures;
       vfs.get(d.path).size = Buffer.byteLength(text, 'utf8');
       corpus.push({ path: d.path, url: vpathToUrl(d.path, lang), title: d.meta.title, updated: d.meta.updated, text });
     }
     writeFileSync(join(outDir, 'assets', `vfs.${lang}.json`), JSON.stringify(manifest));
     writeFileSync(join(outDir, 'assets', `corpus.${lang}.json`), JSON.stringify({ lang, docs: corpus }));
+    const catalogue = buildCatalogue(lang, docs.values(), manifest);
+    catalogues.push(catalogue);
+    writeFileSync(join(outDir, 'assets', `stage.${lang}.json`), JSON.stringify(catalogue));
 
     const site = { lang, strings, vfs };
     for (const d of docs.values()) {
@@ -100,6 +107,8 @@ export async function buildSite({ outDir = out, log = console.log } = {}) {
       if (lang === DEFAULT_LANG) sitemap.push(d);
     }
   }
+
+  checkSameIds(catalogues);
 
   // sitemap.xml: every document with its language alternates, then the /flow/ product site.
   const alt = (path) => LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${SITE_ORIGIN}${vpathToUrl(path, l)}"/>`).join('');

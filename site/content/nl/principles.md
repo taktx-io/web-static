@@ -4,6 +4,13 @@ label: Uitgangspunten
 description: Hoe TaktX naar software, architectuur, AI-agents en samenwerking kijkt; vertrouwen, eenvoud en echte waarde.
 order: 25
 aliases: ["visie", "kijkt", "kijk op", "opvatting", "vindt", "denkt"]
+quotes:
+  - "Pragmatisme is geen gemakzucht: de grens ligt bij het vertrouwen in wat er staat."
+  - "De beste code is geen code; de beste infrastructuur is geen infrastructuur."
+  - "De eisen rechtvaardigen de architectuur."
+  - "Snelheid alleen bewijst geen productierijpheid, en een groene testset zegt alleen iets als de tests ertoe doen."
+  - "Hoeveel autonomie een agent krijgt, hangt af van het risico: kans, impact en kosten."
+  - "Productontwerp is balanceren tussen de gebruiker en wat de techniek kan: vrijheid waar het kan, eenvoud waar het moet."
 updated: 2026-12-03
 ---
 

@@ -3,12 +3,15 @@
 //     language-specific URLs with data-vpath; unknown targets fail the build;
 //   - the first paragraph after the h1 is the lead;
 //   - fenced blocks `commands`, `routes` and `status` render clickable terminal rows;
+//   - fenced blocks `diagram` and `chart` (YAML) render a figure with its data (lib/figures.mjs);
 //   - HTML in content is limited to <span class="hl"> for highlighted headline words.
 
 import { Marked } from 'marked';
 import { vpathToUrl, dirOf } from '../lib/routes.mjs';
 import { execute } from '../web/engine/engine.mjs';
 import { COMMANDS } from '../web/engine/commands.mjs';
+import { parse as parseYaml } from 'yaml';
+import { checkFigure, figureHtml } from '../lib/figures.mjs';
 
 export const escapeHtml = (s) => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -88,6 +91,8 @@ export function renderMarkdown(body, ctx) {
         return `<a class="partner-logo" href="${p.href}" rel="noopener"><img src="${p.src}" alt="${escapeHtml(p.alt)}" width="${p.w}" height="${p.h}" loading="lazy"></a>\n`;
       }).join('');
     },
+    diagram(text) { return figure('diagram', text); },
+    chart(text) { return figure('chart', text); },
     'help-commands'() {
       const soon = lang === 'nl' ? 'binnenkort' : 'coming soon';
       const rows = COMMANDS.map((d) => `<tr><td><a href="#cmd-${d.name}" data-cmd="man ${d.name}"><code>${escapeHtml(d.synopsis)}</code></a></td>`
@@ -98,6 +103,16 @@ export function renderMarkdown(body, ctx) {
       return `<div class="table-wrap"><table class="table commands-table"><tbody>${rows}</tbody></table></div>\n<dl class="man-list">${details}</dl>\n`;
     },
   };
+
+  const figures = [];
+  function figure(kind, text) {
+    let spec;
+    try { spec = parseYaml(text); } catch (e) { errors.push(`${kind}: YAML: ${e.message.split('\n')[0]}`); return ''; }
+    const problems = checkFigure(kind, spec);
+    if (problems.length) { errors.push(...problems); return ''; }
+    figures.push({ kind, spec });
+    return figureHtml(kind, spec, { dataLabel: strings.figureData, sourceLabel: strings.figureSource, lang });
+  }
 
   const marked = new Marked({
     gfm: true,
@@ -138,12 +153,14 @@ export function renderMarkdown(body, ctx) {
   if (errors.length) throw new Error(`${ctx.vpath} (${lang}): ${errors.join('; ')}`);
 
   const text = toPlainText(html);
-  return { html, text };
+  return { html, text, figures };
 }
 
 /** Plain text for cat | grep, wc and the assistant corpus: one line per block, list items as "- ". */
 export function toPlainText(html) {
   return html
+    .replace(/<svg[\s\S]*?<\/svg>/g, '')
+    .replace(/<summary>[\s\S]*?<\/summary>/g, '')
     .replace(/<li[^>]*>/g, '\n- ')
     .replace(/<h([1-6])[^>]*>/g, (_, n) => '\n' + '#'.repeat(Number(n)) + ' ')
     .replace(/<(td|th)(\s[^>]*)?>/g, ' | ')
@@ -151,7 +168,7 @@ export function toPlainText(html) {
     // examples as typed commands, so a passage read on its own still says which command is which
     .replace(/<\/dt>\s*<dd>\s*<p>/g, ': ')
     .replace(/<p class="examples">/g, '\n$ ')
-    .replace(/<\/(p|h[1-6]|li|tr|pre|blockquote|div|ul|ol|table|figure|dt|dd|dl)>|<br\s*\/?>/g, '\n')
+    .replace(/<\/(p|h[1-6]|li|tr|pre|blockquote|div|ul|ol|table|figure|figcaption|dt|dd|dl)>|<br\s*\/?>/g, '\n')
     .replace(/<a class="(command-tile|route|file)"/g, '\n$&')
     .replace(/<[^>]+>/g, '')
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")

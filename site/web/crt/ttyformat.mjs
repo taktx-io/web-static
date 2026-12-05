@@ -254,6 +254,16 @@ function block(el, width, out, ctx) {
     gap(out);
     return;
   }
+  if (tag === 'FIGURE' && cl.contains('stage-fig')) {
+    // A diagram or chart from content: 80 columns cannot draw it, so its title, notes, data and source.
+    out.push(...wrap([{ t: el.querySelector('svg title')?.textContent ?? '', c: 'strong' }], width));
+    for (const li of el.querySelectorAll('.fig-notes li')) out.push(...wrap([{ t: textOf(li) }], width, { first: [{ t: '- ', c: 'link' }], indent: 2 }));
+    const t = el.querySelector('.fig-data table'); if (t) table(t, width, out);
+    const cap = el.querySelector('figcaption');
+    if (cap) out.push(...wrap(inline(cap, { c: 'meta' }), width));
+    gap(out);
+    return;
+  }
   if (tag === 'FIGURE') {
     const link = el.querySelector('[data-cmd^="view "]');
     const vpath = link?.dataset.cmd.split(/\s+/)[1]?.replace(/^~\//, '');

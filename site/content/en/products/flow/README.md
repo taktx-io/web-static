@@ -37,7 +37,7 @@ Process engines often become the bottleneck themselves: one central database tha
 
 ## Status
 
-Open source under Apache 2.0, with documentation, quickstart and benchmarks at [taktx.io/flow](/flow/). A cluster-wide dashboard and fine-grained access control in the console are on the roadmap.
+Open source under Apache 2.0, with documentation, quickstart and benchmarks at [taktx.io/flow](/flow/). On this site: [How Flow is built](/products/flow/architecture.md) and [Flow benchmarks](/products/flow/benchmarks.md), with the measured numbers. A cluster-wide dashboard and fine-grained access control in the console are on the roadmap.
 
 ## Engineering
 

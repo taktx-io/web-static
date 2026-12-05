@@ -37,7 +37,7 @@ Procesengines worden vaak zelf de bottleneck: één centrale database waar elke 
 
 ## Status
 
-Open source onder Apache 2.0, met documentatie, quickstart en benchmarks op [taktx.io/flow](/flow/). Een cluster-breed dashboard en fijnmazige toegangsrechten in de console staan op de roadmap.
+Open source onder Apache 2.0, met documentatie, quickstart en benchmarks op [taktx.io/flow](/flow/). Een cluster-breed dashboard en fijnmazige toegangsrechten in de console staan op de roadmap. Op deze site: [Hoe Flow is gebouwd](/products/flow/architecture.md) en [Flow-benchmarks](/products/flow/benchmarks.md), met de gemeten cijfers.
 
 ## Engineering
 

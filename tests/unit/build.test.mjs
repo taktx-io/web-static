@@ -121,3 +121,34 @@ test('the content loader rejects unknown front-matter fields and unpaired trees'
   writeFileSync(join(dir, 'en', 'extra.md'), '---\ntitle: x\nlabel: x\ndescription: x\nupdated: 2026-01-01\nprice: 10\n---\n# x\n');
   assert.throws(() => loadContent(dir), /unknown field "price"/);
 });
+
+test('stage catalogue: same items in both languages, only from published content', () => {
+  const cat = Object.fromEntries(['nl', 'en'].map((l) => [l, JSON.parse(readFileSync(join(out, 'assets', `stage.${l}.json`), 'utf8'))]));
+  const ids = (l) => cat[l].items.map((i) => i.id).sort();
+  assert.deepEqual(ids('nl'), ids('en'));
+  for (const id of ['product:flow', 'product:babbl', 'diagram:flow-architecture', 'chart:flow-sustained', 'chart:flow-raw', 'quote:principles-1'])
+    assert.ok(ids('en').includes(id), id);
+  for (const l of ['nl', 'en']) {
+    const docs = new Set(JSON.parse(readFileSync(join(out, 'assets', `vfs.${l}.json`), 'utf8')).docs.map((d) => d.path));
+    for (const item of cat[l].items) assert.ok(docs.has(item.doc), `${l} ${item.id}: ${item.doc}`);
+    for (const q of cat[l].items.filter((i) => i.kind === 'quote')) assert.equal(q.label, 'view');
+    for (const p of cat[l].items.filter((i) => i.kind === 'product')) for (const im of p.images) assert.ok(existsSync(join(out, im.src)), im.src);
+  }
+});
+
+test('figures render on their pages with caption, source and a data table', () => {
+  for (const [url, figs] of [['/en/products/flow/benchmarks/', ['chart:flow-sustained', 'chart:flow-raw']], ['/products/flow/architecture/', ['diagram:flow-architecture']]]) {
+    const html = read(url);
+    for (const f of figs) assert.ok(html.includes(`data-figure="${f}"`), `${url} ${f}`);
+    assert.match(html, /<details class="fig-data">/);
+    assert.match(html, /<figcaption>[^]*?<a href="\/flow\//);
+  }
+});
+
+test('a quote that does not appear in its page fails the build', async () => {
+  const { buildCatalogue } = await import('../../site/build/catalogue.mjs');
+  const doc = { path: 'principles.md', meta: { quotes: ['Something Eric never wrote here.'] }, text: 'Other text.', figures: [] };
+  assert.throws(() => buildCatalogue('en', [doc], { images: [] }), /word for word/);
+  const ok = { ...doc, text: 'Other **text**.', meta: { quotes: ['Other text.'] } };
+  assert.equal(buildCatalogue('en', [ok], { images: [] }).items[0].id, 'quote:principles-1');
+});
