@@ -76,6 +76,11 @@ unprivileged user that must read its code and the site's corpus.
 Containers are recreated on every deploy (`--force-recreate`): the bind mounts follow the
 `releases/current` link only when a container is created.
 
+The assistant image is built per release (`taktx-assistant:<release>`) and also tagged `latest`, so
+a manual `docker compose up -d --force-recreate assistant` (after changing `.env`) starts the current
+release's code. Releases deployed before 2026-12-05 did not tag `latest`: on those, recreate with
+`RELEASE=$(readlink releases/current) docker compose up -d --force-recreate assistant`.
+
 ## 4. Verify before the DNS cutover
 
 1. Create a temporary DNS record, for example `new.taktx.io` → the server's IPv4 (and IPv6).
@@ -139,10 +144,12 @@ Going to production later is the section 5 cutover with `SITE_MODE=production` a
 ## 6. Rollback
 
 ```bash
+# simplest, from your own machine: tools/deploy.sh --rollback; by hand on the server:
 cd /opt/taktx
 ls -1t releases            # pick the previous release
 ln -sfn <release> releases/current.new && mv -T releases/current.new releases/current
-docker compose up -d --force-recreate
+docker tag taktx-assistant:<release> taktx-assistant:latest   # that release's own image, built when it was deployed
+RELEASE=<release> docker compose up -d --force-recreate
 ```
 
 To roll back DNS instead: point the records back to GitHub Pages (as long as Pages is not retired).

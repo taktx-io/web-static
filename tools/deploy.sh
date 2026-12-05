@@ -46,7 +46,13 @@ current() { readlink releases/current 2>/dev/null || true; }
 switch_to() {
   ln -sfn "$1" releases/current.new && mv -T releases/current.new releases/current
   # </dev/null: this script itself arrives on stdin, nothing it runs may read from there
-  RELEASE="$1" docker compose build assistant >/dev/null </dev/null
+  # Built once per release, from the code uploaded with it; a rollback reuses that release's image
+  # (building again would put the newest code under the old tag).
+  docker image inspect "taktx-assistant:$1" >/dev/null 2>&1 </dev/null \
+    || RELEASE="$1" docker compose build assistant >/dev/null </dev/null
+  # The release's image is also 'latest': a manual 'docker compose up' (no RELEASE set, e.g. after
+  # changing .env) then starts this release's code, not an older image.
+  docker tag "taktx-assistant:$1" taktx-assistant:latest </dev/null
   RELEASE="$1" docker compose up -d --force-recreate </dev/null
 }
 env_value() { grep -E "^$1=" .env 2>/dev/null | tail -n 1 | cut -d= -f2- | tr -d "'\"" || true; }
