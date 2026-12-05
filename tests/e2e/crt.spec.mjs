@@ -89,6 +89,41 @@ test('scrolling leaves at most three trail layers, cleaned up afterwards', async
   await expect(page.locator('.afterimage')).toHaveCount(0);
 });
 
+test('the afterglow lies on the text it copies: figure labels included, nothing folded away', async ({ page }) => {
+  // A frozen trail drawn without scrolling must cover the real text exactly. Regression: the data table
+  // in a closed <details> glowed over the next heading, and the diagram's SVG labels did not glow at all.
+  await page.goto('/products/flow/architecture/');
+  await page.waitForFunction(() => document.documentElement.classList.contains('crt'));
+  await page.locator('#output').evaluate((o) => o.scrollTo({ top: 300, behavior: 'instant' }));
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(async () => {
+    const o = document.querySelector('#output');
+    document.querySelectorAll('.afterimage').forEach((l) => l.parentNode.removeChild(l));
+    o.dispatchEvent(new Event('wheel'));
+    await new Promise((res) => setTimeout(res, 80));
+    o.dispatchEvent(new Event('scroll'));
+    const layer = [...document.querySelectorAll('.afterimage')].at(-1);
+    layer.style.animation = 'none';
+    const firstRect = (node) => { const g = document.createRange(); g.selectNodeContents(node); return [...g.getClientRects()].find((x) => x.width); };
+    const real = [];
+    const w = document.createTreeWalker(o, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) {
+      const t = n.data.replace(/\s+/g, ' ').trim(); const q = t && firstRect(n);
+      if (q && n.parentElement.checkVisibility({ visibilityProperty: true })) real.push({ t, q });
+    }
+    const off = [];
+    for (const d of layer.children) {
+      const t = d.textContent.replace(/\s+/g, ' ').trim(); const q = firstRect(d.firstChild);
+      if (!q) continue;
+      const ok = real.some((x) => t.startsWith(x.t.slice(0, 12)) && Math.abs(x.q.left - q.left) < 4 && Math.abs(x.q.top - q.top) < 6);
+      if (!ok) off.push(t.slice(0, 40));
+    }
+    return { off, texts: [...layer.children].map((d) => d.textContent) };
+  });
+  expect(r.off).toEqual([]);
+  expect(r.texts).toContain('KAFKA-CLUSTER');
+});
+
 test('boot screen and power-on run once per session', async ({ page }) => {
   test.setTimeout(60_000);
   await page.evaluate(() => sessionStorage.removeItem('taktx.powered'));
