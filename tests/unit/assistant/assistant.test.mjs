@@ -320,3 +320,10 @@ test('endpoint: a written tool name is a validated action and leaves the text', 
   assert.deepEqual(ev.filter((e) => e.event === 'action').map((e) => e.data), [{ name: 'suggest_contact', path: 'contact.md' }]);
   await s.close();
 });
+
+test('sources for the browser: one entry per document, every passage number kept (a reference to [3] finds its page)', async () => {
+  const { listSources } = await import('../../../assistant/src/knowledge.mjs');
+  const k = { docs: new Map([['portfolio/README.md', { url: '/portfolio/' }], ['portfolio/ns.md', { url: '/portfolio/ns/' }]]) };
+  const list = listSources([{ path: 'portfolio/README.md', title: 'P' }, { path: 'portfolio/ns.md', title: 'NS' }, { path: 'portfolio/README.md', title: 'P' }, { path: 'portfolio/README.md', title: 'P' }], k);
+  assert.deepEqual(list.map((s) => [s.n, s.ns, s.path, s.url]), [[1, [1, 3, 4], 'portfolio/README.md', '/portfolio/'], [2, [2], 'portfolio/ns.md', '/portfolio/ns/']]);
+});

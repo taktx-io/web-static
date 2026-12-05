@@ -7,7 +7,7 @@
 // The request carries the question, the page language and path, and a short history; the answer is
 // grounded in retrieved public passages. Nothing of the conversation is stored or logged.
 
-import { detectLang, LANGS } from './knowledge.mjs';
+import { detectLang, LANGS, listSources } from './knowledge.mjs';
 import { validateAction, createToolLineFilter } from './actions.mjs';
 import { buildMessages, trimHistory } from './prompt.mjs';
 import { normalizeQuestion, screen, refusal, createOutputGuard, createSigner } from './guard.mjs';
@@ -87,9 +87,7 @@ export function createApp({ config, knowledge, provider, rate, matchRate, budget
     // A question about the terminal itself (help, commands, games) does not inherit a topic.
     const pins = named.length ? named : aboutTerminal ? [] : topic ? [topic] : (k.entities?.find(lastUser) ?? []);
     const sources = selectSources(k.index, `${question} ${lastUser}`, { pins, limit: L.sources, boostPath: path, weights: aboutTerminal ? {} : { 'help.md': 0.05 } });
-    const seen = new Set();
-    const sourceList = sources.map((s, i) => ({ n: i + 1, path: s.path, title: s.title, url: k.docs.get(s.path)?.url ?? s.url }))
-      .filter((s) => (seen.has(s.path) ? false : seen.add(s.path)));
+    const sourceList = listSources(sources, k);
 
     active++;
     res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no', connection: 'keep-alive' });

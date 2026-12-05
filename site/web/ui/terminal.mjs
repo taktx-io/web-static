@@ -499,7 +499,8 @@ export async function initTerminal({ crt = null } = {}) {
     if (stopped) textEl.append(` ${msg(lang, 'aiStopped')}`);
     // Sources: those the answer cites, else the most relevant ones; only public documents.
     const sources = (meta?.sources ?? []).filter((s) => env.vfs.isFile(s.path));
-    const cited = sources.filter((s) => answer.includes(`[${s.n}]`));
+    // a document is cited by any of its passage numbers (ns)
+    const cited = sources.filter((s) => (s.ns ?? [s.n]).some((n) => answer.includes(`[${n}]`)));
     const shown = cited.length ? cited : sources.slice(0, 3);
     const lines = [];
     if (answer && shown.length) lines.push([{ t: `${msg(lang, cited.length ? 'aiSources' : 'aiRelated')} `, c: 'meta' }, ...shown.flatMap((s, i) => [...(i ? [{ t: '  ' }] : []), { t: s.path, v: s.path }])]);
@@ -641,7 +642,7 @@ export async function initTerminal({ crt = null } = {}) {
       cells[2].className = 'match-status-cell';
       const refs = document.createElement('td');
       for (const n of r.refs ?? []) {
-        const src = sources.find((x) => x.n === n);
+        const src = sources.find((x) => (x.ns ?? [x.n]).includes(n));
         if (!src || !env.vfs.isFile(src.path)) continue;
         const a = document.createElement('a');
         if (refs.querySelector(`[data-vpath="${CSS.escape(src.path)}"]`)) continue;
@@ -787,7 +788,7 @@ export async function initTerminal({ crt = null } = {}) {
     const sources = (meta?.sources ?? []).filter((x) => env.vfs.isFile(x.path));
     const refs = new Set([...answer.matchAll(/\[(\d+(?:\s*,\s*\d+)*)\]/g)].flatMap((m) => m[1].split(',').map(Number)));
     for (const r of reqs) for (const n of r.refs ?? []) refs.add(n);
-    const cited = sources.filter((x) => refs.has(x.n));
+    const cited = sources.filter((x) => (x.ns ?? [x.n]).some((n) => refs.has(n)));
     const lines = [];
     if (answer && cited.length) lines.push([{ t: `${msg(lang, 'aiSources')} `, c: 'meta' }, ...cited.flatMap((x, i) => [...(i ? [{ t: '  ' }] : []), { t: x.path, v: x.path }])]);
     const sugg = actions.map((a) => {

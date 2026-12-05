@@ -12,7 +12,7 @@
 // counts. The text is data inside a marked block; the guardrails of ADR 0007 apply (same origin,
 // own limits, the monthly budget, the output guard, validated actions).
 
-import { detectLang, LANGS } from './knowledge.mjs';
+import { detectLang, LANGS, listSources } from './knowledge.mjs';
 import { validateAction } from './actions.mjs';
 import { normalizeQuestion, createOutputGuard } from './guard.mjs';
 import { json, sameSite, clientAddress, readJson } from './http.mjs';
@@ -403,9 +403,7 @@ export function createMatch({ config, knowledge, provider, rate, budget, log = (
     const lang = detectLang(text, LANGS.includes(body.lang) ? body.lang : 'nl');
     const k = knowledge[lang];
     const sources = matchSources(k, text, M.sources);
-    const seen = new Set();
-    const sourceList = sources.map((s, i) => ({ n: i + 1, path: s.path, title: s.title, url: k.docs.get(s.path)?.url ?? s.url }))
-      .filter((s) => (seen.has(s.path) ? false : seen.add(s.path)));
+    const sourceList = listSources(sources, k);
 
     active++;
     res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no', connection: 'keep-alive' });

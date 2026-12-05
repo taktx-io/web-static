@@ -38,3 +38,17 @@ export function detectLang(text, fallback = 'nl') {
   if (nl === en) return fallback;
   return nl > en ? 'nl' : 'en';
 }
+
+/**
+ * The sources as the browser gets them: one entry per document, numbered by its first passage, with
+ * `ns` holding every passage number of that document, so a reference to any of them ("[3]") finds it.
+ */
+export function listSources(sources, k) {
+  const byPath = new Map();
+  sources.forEach((s, i) => {
+    const e = byPath.get(s.path);
+    if (e) e.ns.push(i + 1);
+    else byPath.set(s.path, { n: i + 1, ns: [i + 1], path: s.path, title: s.title, url: k.docs.get(s.path)?.url ?? s.url });
+  });
+  return [...byPath.values()];
+}
