@@ -92,3 +92,26 @@ test('mode 80x25 shows the answer and its sources, without the stage or the podi
   await expect(tty).not.toContainText('What this is about');
   await expect(tty).not.toContainText('PRODUCT');
 });
+
+test('with reduced motion the stage changes without glow or afterimage', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/en/');
+  const sse = (events) => events.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join('');
+  await page.route('**/api/assistant/ask', (route) => route.fulfill({
+    status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8' },
+    body: sse([
+      ['meta', { lang: 'en', provider: 'fake', mock: false, sources: [], topic: null, scene: ['product:flow'] }],
+      ['delta', { t: 'Flow is a BPMN engine. ' }],
+      ['cue', { op: 'remove', id: 'product:flow', at: 23 }],
+      ['cue', { op: 'show', id: 'chart:flow-sustained', at: 23 }],
+      ['delta', { t: 'This is how fast it runs.' }],
+      ['done', { sig: 'x' }],
+    ]),
+  }));
+  await type(page, 'What is Flow?');
+  const scene = page.locator('.term-block').last().locator('.scene');
+  await expect(scene.locator('.scene-item[data-id="chart:flow-sustained"]')).toBeVisible();
+  // the item that left is gone at once, not fading out; nothing carries the entrance glow
+  await expect(scene.locator('.scene-item')).toHaveCount(1);
+  await expect(scene.locator('.scene-leave, .scene-enter')).toHaveCount(0);
+});

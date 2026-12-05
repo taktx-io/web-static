@@ -296,6 +296,7 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
     const gain = ctx.createGain(); analyser.connect(gain); gain.connect(ctx.destination); // ducked when the visitor talks
     const sources = []; const segments = new Map(); const order = [];
     let cursor = 0; let stopped = false; let serverDone = false; let started = false; let fallback = null;
+    let interrupted = false; // stopped by the visitor (Esc, stop, talking over it), not played out
     let resolveDone; const finished = new Promise((r) => { resolveDone = r; });
     const levels = []; const data = new Float32Array(analyser.fftSize);
     const reduced = () => document.documentElement.classList.contains('reduced-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -307,28 +308,30 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
       levels.push(meterBlock(Math.sqrt(sum / data.length))); if (levels.length > 8) levels.shift();
       say(`${msg(lang, 'voiceSpeaking')}  ${reduced() ? '♪' : levels.join('')}`, 'listening');
     };
-    const end = () => {
+    const end = (natural = false) => {
       if (stopped) return;
-      stopped = true;
+      stopped = true; interrupted = !natural;
       clearInterval(meterTimer); clearTimeout(fallback);
       for (const src of sources) { try { src.stop(); } catch { /* ended */ } }
       ctx.close().catch(() => {});
       if (playing === session) { playing = null; if (m.state === 'speaking') { m.send('done'); resetStatus(); } }
       resolveDone();
     };
-    const maybeEnd = () => { if (serverDone && ctx.currentTime >= cursor - 0.02) end(); };
+    const maybeEnd = () => { if (serverDone && ctx.currentTime >= cursor - 0.02) end(true); };
     const session = {
       speak: true,
       get active() { return !stopped; },
+      /** The visitor cut the answer off: what the stage has not shown yet never will be (ADR 0010). */
+      get interrupted() { return interrupted; },
       get audible() { return started && !stopped; },
       /** Lower the voice while the visitor may be talking over it (barge-in), or restore it. */
       duck(on) { if (!stopped) gain.gain.setTargetAtTime(on ? 0.2 : 1, ctx.currentTime, 0.04); },
       finished,
-      stop: end,
+      stop: () => end(false),
       /** Characters of the answer to show now. */
       visible(length) {
         if (stopped) return length;
-        if (!started && fallback === null) fallback = setTimeout(() => { if (!started) end(); }, 6000); // no audio arrived: show the text
+        if (!started && fallback === null) fallback = setTimeout(() => { if (!started) end(true); }, 6000); // no audio arrived: show the text
         return revealCount({ segments: order.map((k) => segments.get(k)), now: ctx.currentTime, length, final: false });
       },
       handle(event, d) {
@@ -336,7 +339,7 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
         if (event === 'meta' && d.speech === false) {
           const l = caps.ttsLanguages[0];
           if (l) say(msg(lang, 'voiceTtsLang', { lang: msg(lang, `voiceLang_${l}`) }));
-          end();
+          end(true);
         } else if (event === 'say') {
           segments.set(d.seq, { start: d.start, end: d.end, t0: null, t1: null, done: false, failed: false }); order.push(d.seq);
         } else if (event === 'audio') {
@@ -365,7 +368,7 @@ export function createVoice({ lang, input, say, resetStatus, onQuestion = () => 
           if (d.failed) { seg.failed = true; say(msg(lang, 'voiceTtsFailed')); }
         } else if (event === 'speech-done') {
           serverDone = true;
-          if (!started) end(); else maybeEnd();
+          if (!started) end(true); else maybeEnd();
         }
       },
     };

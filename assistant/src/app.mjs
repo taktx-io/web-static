@@ -17,7 +17,7 @@ import { createVoice } from './voice/routes.mjs';
 import { createSpeechPipeline } from './voice/pipeline.mjs';
 import { createMatch } from './match.mjs';
 import { selectSources } from './entities.mjs';
-import { offerItems, defaultScene, createCueFilter, stagePrompt } from './stage.mjs';
+import { offerItems, defaultScene, carriedScene, createCueFilter, stagePrompt } from './stage.mjs';
 
 const MAX_BODY = 16 * 1024;
 const readJson = (req) => readJsonBody(req, MAX_BODY);
@@ -98,8 +98,10 @@ export function createApp({ config, knowledge, provider, rate, matchRate, budget
     const speech = body.speak === true ? voice.speech({ language: lang, address }) : null;
     // The stage (ADR 0010): the items this question may show, and a default scene the server picks.
     const offered = k.stage ? offerItems(k.stage, { pins, sources: sourceList }) : [];
-    const scene = defaultScene(offered, pins, sourceList);
-    send('meta', { lang, provider: provider.name, mock: provider.mock, sources: sourceList, topic: pins[0] ?? null, scene, ...(body.speak === true ? { speech: !!speech } : {}) });
+    // A follow-up on the same topic keeps the stage and builds on it; anything else starts anew.
+    const carried = carriedScene(body.stage, offered, pins);
+    const scene = carried.length ? carried : defaultScene(offered, pins, sourceList);
+    send('meta', { lang, provider: provider.name, mock: provider.mock, sources: sourceList, topic: pins[0] ?? null, scene, ...(carried.length ? { carried: true } : {}), ...(body.speak === true ? { speech: !!speech } : {}) });
     const speechCtl = new AbortController();
     const pipeline = speech ? createSpeechPipeline({ tts: speech.tts, language: lang, send, signal: speechCtl.signal, maxChars: speech.maxChars, charge: speech.charge }) : null;
 
@@ -117,7 +119,7 @@ export function createApp({ config, knowledge, provider, rate, matchRate, budget
     const cues = createCueFilter({ offered, emit: (t) => { if (!blocked && !guard.feed(t)) { blocked = true; ctl.abort(); } }, cue: (c) => send('cue', c) });
     try {
       const usage = await provider.stream({
-        messages: buildMessages({ lang, path, sources, history, question, spoken: !!speech, stage: stagePrompt({ offered, scene }) }),
+        messages: buildMessages({ lang, path, sources, history, question, spoken: !!speech, stage: stagePrompt({ offered, scene, carried: carried.length > 0 }) }),
         maxTokens: speech ? Math.min(L.answerTokens, 160) : L.answerTokens, signal: ctl.signal, sources, lang, stage: { offered, scene },
         onText: (t) => cues.feed(t),
         onTool: (name, args) => {

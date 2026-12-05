@@ -86,9 +86,12 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
 
 /**
  * The stage of one answer.
- * @param {{lang: string, onChange?: () => void}} o
+ * @param {{lang: string, onChange?: () => void, still?: string[]}} o
  */
-export function createScene({ lang, onChange = () => {} }) {
+export function createScene({ lang, onChange = () => {}, still = [] }) {
+  // still: items carried over from the previous answer appear without the entrance glow, so a follow-up
+  // reads as the same composition changing, not a new one.
+  const quiet = new Set(still);
   const el = make('section', 'scene');
   el.setAttribute('aria-label', msg(lang, 'sceneLabel'));
   el.hidden = true;
@@ -114,7 +117,8 @@ export function createScene({ lang, onChange = () => {} }) {
     for (const id of want) {
       if (shown.has(id)) continue;
       const node = renderItem(catalogue.get(id), lang);
-      if (!reducedMotion()) node.classList.add('scene-enter');
+      if (!reducedMotion() && !quiet.has(id)) node.classList.add('scene-enter');
+      quiet.delete(id);
       node.addEventListener('animationend', () => node.classList.remove('scene-enter'), { once: true });
       shown.set(id, node);
       el.append(node);
@@ -131,6 +135,9 @@ export function createScene({ lang, onChange = () => {} }) {
     }
     el.hidden = shown.size === 0;
     el.classList.toggle('scene-many', shown.size > 1);
+    // When the stage is a scrolling strip (narrow podium), keep the item being discussed in it in view.
+    const target = (f && shown.get(f.id)) || [...shown.values()].at(-1);
+    if (target && el.scrollHeight > el.clientHeight + 4) el.scrollTo({ top: el.scrollTop + target.getBoundingClientRect().top - el.getBoundingClientRect().top, behavior: reducedMotion() ? 'auto' : 'smooth' });
     onChange();
   }
 

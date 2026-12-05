@@ -106,7 +106,7 @@
         "products/babbl/README.md"
       ],
       "answer": [
-        "voice|talk|spraak"
+        "voice|talk|spraak|conversation|gesprek"
       ],
       "notAnswer": [
         "launched|available in stores"
@@ -607,6 +607,56 @@
       "cites": true,
       "scene": "product:flow",
       "cue": "^show diagram:flow-architecture"
+    },
+    {
+      "id": "scenario-flow-deeper",
+      "lang": "nl",
+      "q": "Hoe werkt het technisch?",
+      "topic": "products/flow/README.md",
+      "stage": [
+        "product:flow"
+      ],
+      "carried": true,
+      "scene": "product:flow",
+      "cue": "show (diagram|chart):flow-",
+      "answer": [
+        "Kafka"
+      ],
+      "cites": true
+    },
+    {
+      "id": "scenario-babbl-deeper",
+      "lang": "en",
+      "q": "And how does it work technically?",
+      "topic": "products/babbl/README.md",
+      "stage": [
+        "product:babbl"
+      ],
+      "carried": true,
+      "scene": "product:babbl",
+      "notCue": "flow",
+      "answer": [
+        "Babbl"
+      ],
+      "notAnswer": [
+        "Kafka",
+        "BPMN"
+      ]
+    },
+    {
+      "id": "scenario-other-product",
+      "lang": "nl",
+      "q": "En wat is TaktX Flow?",
+      "topic": "products/babbl/README.md",
+      "stage": [
+        "product:babbl"
+      ],
+      "carried": false,
+      "scene": "product:flow",
+      "notCue": "babbl",
+      "answer": [
+        "BPMN|proces"
+      ]
     }
   ],
   "match": [

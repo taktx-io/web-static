@@ -72,3 +72,22 @@ figures, all from published pages and checked by the build.
   Gesprek panel; only role, text and signature of the history go to the server.
 - A question about the terminal itself (help, commands, games) no longer inherits the conversation's
   topic, so it gets no stage.
+
+## Update 2026-12-05: continuity, interruption and phones (phase 4)
+
+- **One composition across follow-ups.** The browser sends the ids its stage showed after the last
+  answer (`stage`). The server keeps those still offered for the new question when one belongs to its
+  subject (named or the topic) and returns them as `meta.scene` with `meta.carried: true`; the prompt
+  tells the model to build on them. They stay on screen without the entrance glow. A question about
+  another product starts a new scene. A named product's own figures (its directory, e.g.
+  `products/flow/*`) are always offered, whatever retrieval ranked.
+- **Interruption.** An answer stopped by Esc, by a new question or by speaking over the voice drops its
+  pending cues; the stage keeps what was visible, and that is what the follow-up builds on.
+- **Phones and narrow podiums.** The stage is a sticky strip at the top of the answer (at most a third
+  of the screen), scrolled to the item in focus; with reduced motion items appear and leave at once.
+- **Tested** as Eric's acceptance scenario (stage brief §12): typed steps 1–8 and spoken steps 9–10 in
+  `tests/e2e/acceptance.spec.mjs`, on desktop and phone, with the mock provider and a stubbed voice;
+  the follow-up cases in `assistant/eval/questions.json` (`scenario-*`) against `mistral-small`
+  (2026-12-05, 7/8 then 8/8 after widening one wording check; a few euro cents).
+- **Not yet:** a Babbl technical deep-dive. Babbl has no public "how it works" section, so a technical
+  follow-up keeps the product on the stage and answers from the product page only (no Flow figures).

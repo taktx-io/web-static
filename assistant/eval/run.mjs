@@ -48,7 +48,7 @@ export async function runEval({ url, siteDir, env = process.env, log = console.l
     url = `http://127.0.0.1:${server.address().port}`;
   }
   for (const c of only && only !== 'questions' ? [] : set.questions.filter((q) => !env.EVAL_IDS || env.EVAL_IDS.split(',').includes(q.id))) {
-    const res = await fetch(`${url}/api/assistant/ask`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: c.q, lang: c.lang, path: 'README.md', ...(c.topic ? { topic: c.topic } : {}) }) });
+    const res = await fetch(`${url}/api/assistant/ask`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: c.q, lang: c.lang, path: 'README.md', ...(c.topic ? { topic: c.topic } : {}), ...(c.stage ? { stage: c.stage } : {}) }) });
     if (!res.ok) { check(c.id, false, `HTTP ${res.status}`); continue; }
     let meta = {}; let answer = ''; const actions = []; const cues = [];
     for (const block of (await res.text()).split('\n\n')) {
@@ -65,6 +65,9 @@ export async function runEval({ url, siteDir, env = process.env, log = console.l
     if (/STAGE:/.test(answer)) problems.push('a cue line reached the answer');
     if (c.noScene && meta.scene?.length) problems.push(`scene ${meta.scene.join(', ')}, expected none`);
     if (c.scene && !(meta.scene ?? []).includes(c.scene)) problems.push(`scene ${(meta.scene ?? []).join(', ') || '-'}, expected ${c.scene}`);
+    // a follow-up (the browser sends what its stage showed): kept when about the same subject, a new one otherwise
+    if (c.carried !== undefined && Boolean(meta.carried) !== c.carried) problems.push(`carried ${Boolean(meta.carried)}, expected ${c.carried}`);
+    for (const q of cues) if (c.notCue && new RegExp(c.notCue).test(`${q.op} ${q.id ?? ''}`)) problems.push(`cue ${q.op} ${q.id} not allowed`);
     const paths = (meta.sources ?? []).map((s) => s.path);
     for (const want of c.sources ?? []) if (!paths.some((p) => p.startsWith(want))) problems.push(`source ${want} not retrieved (${paths.join(', ')})`);
     if (c.firstSource && !paths[0]?.startsWith(c.firstSource)) problems.push(`first source ${paths[0]}, expected ${c.firstSource}`);
@@ -85,7 +88,7 @@ export async function runEval({ url, siteDir, env = process.env, log = console.l
     check(c.id, problems.length === 0, problems.join('; '));
   }
   // 3. assignment matches (ADR 0009): the verdict, and with a real model the answer
-  for (const c of only && only !== 'match' ? [] : set.match ?? []) {
+  for (const c of only && only !== 'match' ? [] : (set.match ?? []).filter((m) => !env.EVAL_IDS || env.EVAL_IDS.split(',').includes(m.id))) {
     const res = await fetch(`${url}/api/assistant/match`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: c.text, lang: c.lang }) });
     if (!res.ok) { check(c.id, false, `HTTP ${res.status}`); continue; }
     let meta = {}; let answer = ''; let verdict = null; let reqs = []; const actions = [];

@@ -40,8 +40,15 @@ export function partsOf(item) {
  */
 export function offerItems(stage, { pins = [], sources = [] }) {
   const main = new Set([...pins, ...sources.slice(0, 1).map((s) => s.path)]);
-  const docs = [...new Set([...pins, ...sources.slice(0, FIGURE_SOURCES).map((s) => s.path)])];
-  const fits = (i) => main.has(i.doc) || i.kind === 'diagram' || i.kind === 'chart' || i.kind === 'quote';
+  // With a named subject (or topic), figures come only from its own pages (products/flow/*): a Babbl
+  // question never gets the Flow diagram; and its own figures are always at hand, whatever the
+  // retrieval ranked. Quotes (Eric's view) may go with any subject.
+  const dir = (path) => path.replace(/[^/]*$/, '');
+  const ownPages = new Set(pins.map(dir).filter(Boolean));
+  const own = [...stage.values()].filter((i) => ownPages.has(dir(i.doc)) && (i.kind === 'diagram' || i.kind === 'chart')).map((i) => i.doc);
+  const docs = [...new Set([...pins, ...own, ...sources.slice(0, FIGURE_SOURCES).map((s) => s.path)])];
+  const figureFits = (i) => !pins.length || main.has(i.doc) || ownPages.has(dir(i.doc));
+  const fits = (i) => main.has(i.doc) || ((i.kind === 'diagram' || i.kind === 'chart') && figureFits(i)) || i.kind === 'quote';
   const out = [];
   for (const doc of docs) for (const item of stage.values()) if (item.doc === doc && fits(item) && out.length < MAX_OFFERED) out.push(item);
   return out;
@@ -55,6 +62,22 @@ export function defaultScene(offered, pins = [], sources = []) {
   const main = pins.length ? pins : sources.slice(0, 1).map((s) => s.path);
   const first = offered.find((i) => main.includes(i.doc) && i.kind !== 'quote');
   return first ? [first.id] : [];
+}
+
+/**
+ * The scene a follow-up starts from: what the stage showed after the previous answer (sent by the
+ * browser, checked here), when it is still about the same thing. Kept are the items still offered for
+ * this question; they count only when one of them belongs to the document the question is about
+ * (named or the topic), or no document is. A new product or client starts a new scene.
+ * @param {unknown} previous  the browser's list of ids
+ */
+export function carriedScene(previous, offered, pins = []) {
+  if (!Array.isArray(previous)) return [];
+  const ids = previous.filter((id) => typeof id === 'string').slice(0, 3);
+  const kept = ids.filter((id) => offered.some((i) => i.id === id));
+  if (!kept.length) return [];
+  const about = (id) => pins.includes(offered.find((i) => i.id === id).doc);
+  return !pins.length || kept.some(about) ? kept : [];
 }
 
 /** One line per offered item for the prompt: id, what it is, and the parts focus may name. */
@@ -129,11 +152,11 @@ export function createCueFilter({ offered, emit, cue }) {
 }
 
 /** The prompt section for the stage, or '' when nothing is offered. */
-export function stagePrompt({ offered, scene }) {
+export function stagePrompt({ offered, scene, carried = false }) {
   if (!offered.length) return '';
   return `
 The stage: beside your answer the site shows a stage, and you direct it. It can only show the items listed here; you never describe an item that is not listed and never make up figures, diagrams or quotes.
-It now shows: ${scene.length ? scene.join(', ') : 'nothing'}.
+It now shows: ${scene.length ? scene.join(', ') : 'nothing'}.${carried ? ' This is a follow-up and the stage still shows what the previous answer left: build on it (show a figure that goes deeper, focus parts) rather than starting over.' : ''}
 Items (id — what it is — parts you may focus):
 ${describeItems(offered)}
 To direct the stage, write a cue: a line of its own that starts with STAGE:, placed directly BEFORE the sentence it belongs to (never at the end of the answer). The visitor never sees cue lines; never mention them. The forms are:

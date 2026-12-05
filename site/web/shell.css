@@ -654,3 +654,10 @@ html.js.stage-mode:not(.textmode) .scene { margin-bottom: 22px; }
   html.js.stage-mode:not(.textmode) .term-block:has(> .scene:not([hidden])) > .scene { grid-column: 2; grid-row: 1 / span 20; position: sticky; top: 8px; margin: 0; grid-template-columns: minmax(0, 1fr); max-height: calc(100vh - 230px); overflow: auto; }
   html.js.stage-mode:not(.textmode) .term-block:has(> .scene:not([hidden])) .ai .ai-text { font-size: 17px; }
 }
+/* On a narrow podium the stage stays at the top of the answer, a third of the screen high, scrolled
+   to the item being discussed; the text scrolls under it. */
+@media (max-width: 1099px) {
+  html.js.stage-mode:not(.textmode) .term-block > .scene:not([hidden]) { position: sticky; top: 0; z-index: 2; max-height: 34vh; overflow: auto; margin: 0 0 14px; padding-bottom: 6px; background: var(--screen); box-shadow: 0 10px 12px -6px var(--screen); }
+  html.js.stage-mode:not(.textmode) .term-block > .scene .scene-body { flex-direction: row; }
+  html.js.stage-mode:not(.textmode) .term-block > .scene .scene-image { flex: 0 0 30%; width: auto; }
+}

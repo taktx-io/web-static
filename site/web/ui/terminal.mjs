@@ -376,6 +376,7 @@ export async function initTerminal({ crt = null } = {}) {
   }
 
   let streaming = null; // AbortController while an answer streams
+  let lastStage = null; // the stage as the visitor last saw it, also after an interrupted answer
   async function runAsk(cmdLine, question) {
     const block = appendBlock(cmdLine, []);
     block.dataset.question = question;
@@ -442,12 +443,14 @@ export async function initTerminal({ crt = null } = {}) {
     try {
       await askAssistant({
         question, lang, path: currentVpath, history, topic: chat.topic(), signal: ctl.signal, speak: !!speech,
+        // what the stage showed after the previous answer: a follow-up on the same topic builds on it
+        stage: lastStage ?? [...history].reverse().find((m) => m.role === 'assistant')?.scene?.items ?? null,
         on: (event, data) => {
           speech?.handle(event, data);
           if (event === 'meta') {
             meta = data; chat.setTopic(data.topic); if (data.mock) box.insertBefore(renderLines([[{ t: msg(lang, 'aiMock'), c: 'meta' }]]), textEl);
             sceneLang = data.lang === 'en' || data.lang === 'nl' ? data.lang : lang;
-            scene = createScene({ lang: sceneLang, onChange: () => { emit('changed'); follow(); } });
+            scene = createScene({ lang: sceneLang, onChange: () => { emit('changed'); follow(); }, still: data.carried ? data.scene : [] });
             box.before(scene.el);
             scene.start(Array.isArray(data.scene) ? data.scene : []);
           }
@@ -476,8 +479,10 @@ export async function initTerminal({ crt = null } = {}) {
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
       if (speech) { textEl.classList.remove('waiting'); if (answer) textEl.textContent = bare(answer); pending = ''; emit('changed'); } else { flush(); if (answer) textEl.textContent = bare(answer); }
-      // A stopped or failed answer drops the cues that have not taken effect; a complete one plays out.
-      if (ctl.signal.aborted || failed) scene?.stop(); else scene?.reveal(answer.length);
+      // A stopped, failed or interrupted answer (Esc, the stop button, talking over the voice) drops the
+      // cues that have not taken effect; a complete one plays out.
+      if (ctl.signal.aborted || failed || speech?.interrupted) scene?.stop(); else scene?.reveal(answer.length);
+      if (scene) lastStage = scene.snapshot().items;
     }
     // Caught by the server's rules (prompt injection, secret hunting, jailbreaks…): no model was
     // called. Instead of a dry refusal, a short tongue-in-cheek "intrusion" scene that ends with
@@ -901,7 +906,7 @@ export async function initTerminal({ crt = null } = {}) {
       say(msg(lang, 'rebooted'));
       return;
     }
-    if (result.effect === 'askReset') { chat.clear(); }
+    if (result.effect === 'askReset') { chat.clear(); lastStage = null; }
     if (result.effect === 'match') { closePager(false); runMatch('match', result.text ?? ''); return; }
     if (result.effect === 'ask') { closePager(false); const answered = await runAsk(line, result.question); resetStatus(); voice.answered(answered); return; }
     if (result.effect === 'voice') { appendBlock(line, await voice.command(result.voice)); return; }

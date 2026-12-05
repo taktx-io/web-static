@@ -264,6 +264,11 @@ test('endpoint: stage cues (ADR 0010) leave the text, are checked, and carry the
   assert.equal(seen.messages.filter((m) => m.role === 'assistant')[0]?.content, text);
   assert.equal(again.at(-1).event, 'done');
   assert.ok(s.logs.some((l) => l.cues === 2) && !/Kafka|chart:/.test(JSON.stringify(s.logs)), 'the log counts cues, nothing more');
+  // a follow-up that sends the stage it saw keeps it; a forged id is ignored
+  const follow = parseSse(await (await post(s.url, { question: 'And how does it run on Kafka?', lang: 'en', topic: null, stage: ['chart:flow-sustained', 'product:secret'] })).text());
+  assert.deepEqual(follow[0].data.scene, ['chart:flow-sustained']);
+  assert.equal(follow[0].data.carried, true);
+  assert.match(seen.messages[0].content, /This is a follow-up/);
   await s.close();
 });
 

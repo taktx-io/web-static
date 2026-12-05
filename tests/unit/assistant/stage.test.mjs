@@ -17,9 +17,9 @@ const product = { id: 'product:flow', kind: 'product', doc: 'products/flow/READM
 const quote = { id: 'quote:principles-1', kind: 'quote', doc: 'principles.md', text: 'The requirements justify the architecture.' };
 const stage = stageIndex({ items: [product, diagram, chart, quote] });
 
-test('offered items: pinned document first, then the sources; nothing else', () => {
+test('offered items: the named product with its own figures first, then the sources; nothing else', () => {
   const o = offerItems(stage, { pins: ['products/flow/README.md'], sources: [{ path: 'products/flow/benchmarks.md' }] });
-  assert.deepEqual(o.map((i) => i.id), ['product:flow', 'chart:flow-sustained']);
+  assert.deepEqual(o.map((i) => i.id), ['product:flow', 'diagram:flow-architecture', 'chart:flow-sustained'], 'its own figures even when not retrieved');
   assert.deepEqual(offerItems(stage, { sources: [{ path: 'contact.md' }] }), []);
   assert.equal(stageIndex(null).size, 0, 'no catalogue: the stage is off');
 });
@@ -102,4 +102,24 @@ test('the real catalogue: Flow questions get the figures offered', async () => {
   assert.deepEqual(defaultScene(o, ['products/flow/README.md']), ['product:flow']);
   assert.ok(o.some((i) => i.id === 'chart:flow-raw') && o.some((i) => i.id === 'diagram:flow-architecture'));
   assert.ok(parseCue('focus diagram:flow-architecture kafka', o));
+});
+
+test('a follow-up on the same topic keeps the stage; a new product starts anew', async () => {
+  const { carriedScene } = await import('../../../assistant/src/stage.mjs');
+  const offered = [product, diagram, chart];
+  const pins = ['products/flow/README.md'];
+  assert.deepEqual(carriedScene(['product:flow', 'chart:flow-sustained'], offered, pins), ['product:flow', 'chart:flow-sustained']);
+  assert.deepEqual(carriedScene(['product:babbl'], offered, pins), [], 'not offered: a different subject');
+  assert.deepEqual(carriedScene(['chart:flow-sustained'], offered, ['portfolio/rabobank.md']), [], 'a newly named client starts anew');
+  assert.deepEqual(carriedScene(['chart:flow-sustained'], offered, []), ['chart:flow-sustained'], 'no named subject: keep what still fits');
+  assert.deepEqual(carriedScene('product:flow', offered, pins), []);
+  assert.deepEqual(carriedScene([{}, 'product:flow', 'a', 'b', 'c'], offered, pins), ['product:flow'], 'at most three, strings only');
+  assert.match(stagePrompt({ offered, scene: ['product:flow'], carried: true }), /follow-up[^]*build on it/);
+});
+
+test('with a named subject, figures only from its own pages', () => {
+  const babblFirst = offerItems(stage, { pins: ['products/babbl/README.md'], sources: [{ path: 'products/babbl/README.md' }, { path: 'products/flow/architecture.md' }] });
+  assert.ok(!babblFirst.some((i) => i.kind === 'diagram'), 'no Flow diagram for a Babbl question');
+  const flow = offerItems(stage, { pins: ['products/flow/README.md'], sources: [{ path: 'products/flow/architecture.md' }, { path: 'principles.md' }] });
+  assert.deepEqual(flow.map((i) => i.id), ['product:flow', 'diagram:flow-architecture', 'chart:flow-sustained', 'quote:principles-1']);
 });
