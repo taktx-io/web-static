@@ -19,23 +19,193 @@ import { json, sameSite, clientAddress, readJson } from './http.mjs';
 
 export const VERDICTS = ['strong', 'partial', 'weak'];
 
-/** The assignment as plain text: Unicode-normalised, invisible characters gone, paragraphs kept. */
+/** The assignment as plain text: Unicode-normalised, invisible characters gone, paragraphs and lines
+ * kept (a list of requirements stays a list: each line is searched on its own, see matchSources). */
 export function normalizeAssignment(text) {
-  return String(text ?? '').split(/\n{2,}/).map(normalizeQuestion).filter(Boolean).join('\n\n');
+  return String(text ?? '').replace(/\r\n?/g, '\n').split(/\n\s*\n/)
+    .map((par) => par.split('\n').map(normalizeQuestion).filter(Boolean).join('\n')).filter(Boolean).join('\n\n');
 }
 
 // The documents a match is grounded in: the portfolio overview (with the expertise list) always,
 // then the passages that best fit the assignment, from the pages about work, never help or privacy.
 const SKIP = { 'help.md': 0, 'privacy.md': 0, 'contact.md': 0 };
-export function matchSources(k, text, limit = 9) {
+// For one requirement line, the pages that show work (assignments, expertise, products) come first:
+// general pages win on common words like "ervaring" without showing any.
+const LINE_WEIGHTS = { ...SKIP, 'about.md': 0.4, 'principles.md': 0.4, 'README.md': 0.4, 'engineering.md': 0.5, 'portfolio/education.md': 0.3, 'portfolio/README.md': 0 };
+const DOMAIN_WEIGHTS = { ...LINE_WEIGHTS, 'portfolio/README.md': 1, 'expertise/README.md': 0.5 };
+const DOMAIN = 2; // the best documents for the whole text: the client's domain, a similar assignment
+// A line that states a requirement: short, and about experience, knowledge or a named technology.
+const REQ_LINE = /ervaring|kennis|experience|knowledge|required|vereist|\bmust\b|\beis\b|wens|preferred|pre\b/i;
+export function matchSources(k, text, limit = 12) {
   const fixed = (k.items ?? []).filter((it) => it.path === 'portfolio/README.md');
-  const seen = new Set(fixed.map((it) => `${it.path}#${it.text.slice(0, 40)}`));
-  const hits = k.index.search(text, { limit: limit * 2, weights: SKIP })
-    .map((h) => h.item).filter((it) => !seen.has(`${it.path}#${it.text.slice(0, 40)}`));
-  return [...fixed, ...hits].slice(0, limit);
+  const key = (it) => `${it.path}#${it.text.slice(0, 40)}`;
+  const seen = new Set(fixed.map(key));
+  const out = [...fixed];
+  const add = (it) => { if (out.length < limit && !seen.has(key(it))) { seen.add(key(it)); out.push(it); } };
+  // The whole text is mostly about the client and its domain; the requirements decide the match. So
+  // after the best two documents for the whole text (the domain: a similar assignment), each
+  // requirement line is searched on its own and their best passages are taken in turn (one per line
+  // per round, a document only once); the rest of the whole-text hits fill up.
+  const lines = requirementLines(text, k);
+  const perLine = lines.map((l) => k.index.search(l, { limit: 3, weights: LINE_WEIGHTS }).map((h) => h.item));
+  const whole = k.index.search(text, { limit: limit * 2, weights: SKIP }).map((h) => h.item);
+  const docs = new Set(out.map((it) => it.path));
+  for (const it of k.index.search(text, { limit: 8, weights: DOMAIN_WEIGHTS }).map((h) => h.item)) { if (docs.size >= 1 + DOMAIN) break; if (!docs.has(it.path)) { docs.add(it.path); add(it); } }
+  for (let round = 0; round < 3; round++) {
+    for (const hits of perLine) {
+      const it = hits.find((h) => !docs.has(h.path) && !seen.has(key(h)));
+      if (it) { docs.add(it.path); add(it); }
+    }
+  }
+  for (const it of whole) add(it);
+  return out;
 }
 
-export function matchPrompt({ lang, sources }) {
+/** The lines of an assignment that state a requirement (at most 16). */
+export function requirementLines(text, k) {
+  const terms = portfolioTerms(k);
+  return text.split('\n').map((l) => l.trim().replace(/^[-•*·]\s*/, ''))
+    .filter((l) => l.length >= 8 && l.length <= 240 && (REQ_LINE.test(l) || termsIn(l, terms).length)).slice(0, 16);
+}
+
+/**
+ * The pre-check the model gets with the sources: per requirement line, which portfolio names it
+ * contains and in which sources they appear, which names no public page has, and whether it states a
+ * number of years. By name only: what a line asks is still the model's judgement.
+ */
+export function precheck(text, sources, k) {
+  const terms = portfolioTerms(k);
+  const v = vocabulary(k);
+  const refs = (t) => sources.map((s, i) => (wordIn(s.text, t) ? i + 1 : 0)).filter(Boolean).slice(0, 4);
+  return requirementLines(text, k).map((line) => {
+    // The portfolio's own names first (Spring Boot as one), then any other name in the line.
+    const multi = termsIn(line, terms).filter((t, _, all) => !all.some((o) => o !== t && o.includes(t) && wordIn(line, o)));
+    const body = line.replace(/(^|[.!?]\s+)\p{Lu}\p{Ll}+(?=\s)/gu, '$1'); // a sentence's capitalised first word is not a name
+    const words = [...body.matchAll(NAME)].map((m) => m[0])
+      .filter((w) => w.length >= 2 && (/^\p{Lu}/u.test(w) || /[\d.+#/]/.test(w)) && !/^\d+$/.test(w) && !multi.some((t) => t.toLowerCase().split(/\s+/).includes(w.toLowerCase())));
+    const named = []; const portfolio = []; const unknown = [];
+    for (const t of [...new Set([...multi, ...words])]) {
+      const r = refs(t);
+      if (r.length) named.push({ term: t, refs: r });
+      else if (v.has(t.toLowerCase()) || terms.includes(t)) portfolio.push(t);
+      else if (unknownNames(t, k).length) unknown.push(t);
+    }
+    return { line, named, portfolio, unknown, years: YEARS.test(line) };
+  });
+}
+
+function describeChecks(checks) {
+  return checks.map((c) => {
+    const parts = [];
+    if (c.named.length) parts.push(`named in the sources: ${c.named.map((n) => `${n.term} ${n.refs.map((r) => `[${r}]`).join('')}`).join(', ')}`);
+    if (c.portfolio.length) parts.push(`on public pages but not in these sources: ${c.portfolio.join(', ')}`);
+    if (c.unknown.length) parts.push(`named on no public page: ${c.unknown.join(', ')}`);
+    if (c.years) parts.push('a number of years: verify');
+    return `- "${cleanCell(c.line, 160)}" → ${parts.join('; ') || 'no names to check'}`;
+  }).join('\n');
+}
+
+// ---------- what the portfolio names ----------
+
+const termCache = new WeakMap();
+/**
+ * The technologies the public portfolio names: the expertise list of the overview and the technique
+ * list of each assignment. Only names (capitalised, or with a digit or symbol: Java, CI/CD, DB2, REST),
+ * so plain words of a list ("unit", "contract") never count. Built once per language.
+ */
+export function portfolioTerms(k) {
+  if (termCache.has(k)) return termCache.get(k);
+  const text = new Map();
+  for (const it of k.items ?? []) text.set(it.path, `${text.get(it.path) ?? ''}\n${it.text}`);
+  const terms = new Set();
+  // A plain word that a list carries as a sub-item ("Spring Boot 3 (Spring Web, Security, JWT)"):
+  // as a term on its own it would excuse a "Security officer" role.
+  const NOT_NAMES = new Set(['Security']);
+  const addList = (list) => {
+    for (const raw of list.split(/[,;()]|\s+(?:en|and)\s+|\s\/\s|\.\s/)) {
+      const t = raw.replace(/^[\s.:-]+|[\s.:]+$/g, '');
+      const name = /^[A-Z0-9]/.test(t) || /[\d./+#]/.test(t);
+      const short = t.length <= 3 && !/^[A-Z0-9]+$/.test(t); // "Web": too common to count
+      if (t.length >= 2 && t.length <= 30 && name && !short && !/^\d+$/.test(t) && !NOT_NAMES.has(t) && !/\s\p{Ll}+-?\p{Ll}+\s/u.test(` ${t} `)) terms.add(t);
+    }
+  };
+  for (const [path, body] of text) {
+    if (!path.startsWith('portfolio/')) continue;
+    for (const m of body.matchAll(/^## (?:Technieken|Technologies)\n([^\n]+)/gm)) addList(m[1]);
+    if (path === 'portfolio/README.md') for (const m of body.matchAll(/^- [^:\n]{3,40}: (.+)$/gm)) addList(m[1]);
+  }
+  const list = [...terms];
+  termCache.set(k, list);
+  return list;
+}
+
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Whole words; short terms (REST, AWS, Git) only as written, so "rest" in a sentence is not REST.
+function wordIn(text, term) {
+  return new RegExp(`(?<![\\p{L}\\p{N}])${esc(term)}(?![\\p{L}\\p{N}])`, term.length <= 4 ? 'u' : 'iu').test(text);
+}
+/** The portfolio terms a piece of text names. */
+export function termsIn(text, terms) {
+  return terms.filter((t) => wordIn(text, t));
+}
+
+// ---------- what the corpus does not name ----------
+
+const NAME = /[\p{L}\p{N}][\p{L}\p{N}.+#/-]*[\p{L}\p{N}+#]|[\p{L}\p{N}]/gu;
+const vocabCache = new WeakMap();
+/** Every word of the public corpus of one language, lower case (as NAME cuts them). */
+function vocabulary(k) {
+  if (!vocabCache.has(k)) {
+    const v = new Set();
+    for (const it of k.items ?? []) for (const w of it.text.matchAll(NAME)) { v.add(w[0].toLowerCase()); for (const p of w[0].split(/[-/]/)) v.add(p.toLowerCase()); }
+    vocabCache.set(k, v);
+  }
+  return vocabCache.get(k);
+}
+/** Technology-like names in a text (capitalised, or with a digit or symbol) that the corpus never uses. */
+export function unknownNames(text, k) {
+  const v = vocabulary(k);
+  // Each part of a compound on its own ("LLM-based", "Postgres-databases"); a plural counts when the
+  // singular is known ("APIs"). Short acronyms (LLM, AKS) pass: they abbreviate what the pages say in
+  // words ("language models", "Kubernetes on Azure").
+  const known = (w) => v.has(w.toLowerCase()) || (/s$/.test(w) && v.has(w.slice(0, -1).toLowerCase()));
+  const names = [...String(text).matchAll(NAME)].flatMap((m) => (known(m[0]) ? [] : m[0].split('-')));
+  return [...new Set(names.filter((w) => w.length >= 2 && (/^\p{Lu}/u.test(w) || /[\d.+#/]/.test(w)) && !/^\d+$/.test(w) && !/^\p{Lu}{2,3}$/u.test(w) && !known(w)))];
+}
+
+/**
+ * The floor under "shown": a requirement that names a technology no public page names (React when only
+ * Angular is shown, AKS, Copilot) is at most related. The model then may not claim it as experience.
+ * @returns {string[]} the names the sources do not contain
+ */
+export function floorShown(requirements, k) {
+  const missing = new Set();
+  for (const r of requirements) {
+    if (r.status !== 'shown') continue;
+    const unknown = unknownNames(r.text, k);
+    if (unknown.length) { r.status = 'related'; for (const n of unknown) missing.add(n); }
+  }
+  return [...missing];
+}
+
+const YEARS = /\b\d+\s*\+?\s*(jaar|jaren|years?|yrs)\b/i;
+/**
+ * The floor under "no": a requirement that names something the portfolio lists, or a number of years
+ * (always a point for a conversation), is not outside the portfolio. Such a "no" becomes verify.
+ * Real outsiders (.NET, C#, SAP) name nothing the portfolio lists and stay no.
+ * @returns {string[]} the texts of the requirements that were changed
+ */
+export function floorNo(requirements, terms) {
+  const changed = [];
+  for (const r of requirements) {
+    if (r.status !== 'no') continue;
+    if (YEARS.test(r.text) || termsIn(r.text, terms).length) { r.status = 'verify'; changed.push(r.text); }
+  }
+  return changed;
+}
+
+export function matchPrompt({ lang, sources, correction = {}, checks = [] }) {
+  const { notNo = [], notNamed = [], unfounded = false } = correction;
   const language = lang === 'nl' ? 'Dutch' : 'English';
   const blocks = sources.map((s, i) => `[${i + 1}] ${s.path} — ${s.title}\n${s.text}`).join('\n\n');
   const head = lang === 'nl'
@@ -53,7 +223,7 @@ Write two to eight REQ lines: first the hard requirements of the assignment (mus
   shown: the sources show this directly; give the source numbers.
   related: the sources show something close (name the close thing in the requirement text, e.g. "Kafka Streams (Kafka shown)"); give the source numbers.
   verify: the public sources do not show it, or it is for a conversation (availability, hours, start, location, travel, rate, language, years of experience, certifications, clearances, nationality). Absence from the sources is verify, never no.
-  no: only for a technology or role that lies outside what TaktX does (for example .NET or C# development, SAP or ABAP, manual or test-only roles, pure UI design, data science, line management without engineering). Never for terms of the assignment (duration, hours, location, contract), and never for a technology the sources show.
+  no: only for a technology or role that lies outside what TaktX does (for example .NET or C# development, SAP or ABAP, manual or test-only roles, pure UI design, data science, line management without engineering). Never for terms of the assignment (duration, hours, location, contract), never for years or level of experience, never for a technology the sources show, and never for a tool or framework close to one they show (React when Angular and TypeScript are shown is related; a cloud or tool not named is verify).
 Judge every requirement on its own: one requirement with status no does not change the status of the others (Kafka or Kubernetes stay shown when the sources show them, also in a .NET assignment).
 An example of the header, for a different assignment (the numbers refer to its own sources):
 VERDICT: partial
@@ -79,7 +249,17 @@ Then the text. Rules:
 
 <sources>
 ${blocks || '(no matching public sources)'}
-</sources>`;
+</sources>${checks.length ? `
+
+Pre-check of the assignment's requirement lines against the sources, by name only (what a line asks is still your judgement): a name found in the sources supports shown with those numbers when the requirement is about it; a name on no public page is never shown (related to a close thing the sources show, or verify); a requirement whose names are all in the sources is not outside the portfolio.
+${describeChecks(checks)}` : ''}${notNo.length ? `
+
+Checked against the portfolio before you answer: these requirements name a number of years, or a technology or field the portfolio lists, so they are not outside the portfolio. Give each the status the sources support: shown with source numbers when the sources name it, related when they show something close, verify when they do not show it. Judge the verdict again with that in mind:
+${notNo.map((c) => `- ${c}`).join('\n')}` : ''}${notNamed.length ? `
+
+Checked against the sources before you answer: they never name ${notNamed.join(', ')}. Do not claim experience with ${notNamed.length > 1 ? 'these' : 'it'}: a requirement that needs ${notNamed.length > 1 ? 'them' : 'it'} is related at most (name the close thing the sources do show) or verify, and in the text ${notNamed.length > 1 ? 'they go' : 'it goes'} under "${head.talk}".` : ''}${unfounded ? `
+
+Checked before you answer: a weak verdict needs a hard requirement outside what TaktX does (status no). Look again at what the sources show, including any assignment in the same domain, and choose the verdict the requirements support.` : ''}`;
 }
 
 // ---------- the header: verdict, role, requirements ----------
@@ -133,13 +313,17 @@ export function parseHeader(lines, sources) {
 
 /**
  * The rules the verdict must obey, whatever the model said (the skill's "do not offer" floor):
- * a hard requirement outside the portfolio makes it weak; strong needs at least one shown requirement.
- * @returns {{verdict: string|null, adjusted?: 'knockout'|'evidence'}}
+ * a hard requirement outside the portfolio makes it weak; strong needs at least one shown requirement;
+ * weak needs a requirement outside the portfolio (else partial, when something is shown).
+ * @returns {{verdict: string|null, adjusted?: 'knockout'|'evidence'|'unfounded'}}
  */
 export function applyRules({ verdict, requirements }) {
   if (!verdict) return { verdict };
   if (verdict !== 'weak' && requirements.some((r) => r.kind === 'must' && r.status === 'no')) return { verdict: 'weak', adjusted: 'knockout' };
   if (verdict === 'strong' && requirements.length && !requirements.some((r) => r.status === 'shown')) return { verdict: 'partial', adjusted: 'evidence' };
+  // Weak means the core lies outside what TaktX does: without any requirement outside the portfolio it
+  // has no ground (asked once more first; this decides if the model holds on to it).
+  if (verdict === 'weak' && requirements.length && !requirements.some((r) => r.status === 'no') && requirements.some((r) => r.status === 'shown')) return { verdict: 'partial', adjusted: 'unfounded' };
   return { verdict };
 }
 
@@ -227,7 +411,7 @@ export function createMatch({ config, knowledge, provider, rate, budget, log = (
     res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no', connection: 'keep-alive' });
     const send = (event, data) => { if (!res.writableEnded) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
     send('meta', { lang, provider: provider.name, mock: provider.mock, sources: sourceList });
-    const ctl = new AbortController();
+    let ctl = new AbortController();
     let finished = false; let timedOut = false;
     const onClose = () => { if (!finished) ctl.abort(); };
     res.on('close', onClose);
@@ -235,40 +419,64 @@ export function createMatch({ config, knowledge, provider, rate, budget, log = (
     const actions = [];
     let outChars = 0;
     const guard = createOutputGuard((t) => { outChars += t.length; send('delta', { t }); });
-    let verdict = null; let headerLeak = false;
-    const filter = createHeaderFilter((lines) => {
-      const head = parseHeader(lines, sources.length);
-      // The cells come from the model and may echo the assignment: they pass the same output guard.
-      const check = createOutputGuard(() => {});
-      check.feed([head.role, ...head.requirements.map((r) => r.text)].join('\n'));
-      if (check.leaked) { headerLeak = true; return; }
-      const ruled = applyRules(head);
-      verdict = ruled.verdict;
-      if (verdict) send('verdict', { verdict, ...(ruled.adjusted ? { adjusted: ruled.adjusted } : {}), ...(head.role ? { role: head.role } : {}) });
-      if (head.requirements.length) send('requirements', { items: head.requirements });
-    }, (t) => (headerLeak ? false : guard.feed(t)));
-    try {
-      const usage = await provider.stream({
+    const terms = portfolioTerms(k);
+    const checks = precheck(text, sources, k);
+    let verdict = null; let headerLeak = false; let retry = null; let filter = null; let retried = false;
+    // One run of the model. When the floor under "no" changes the first header, nothing of that run
+    // has been sent yet: it is stopped and asked once more with the correction, so the text that
+    // follows matches the table (a "weak" story under a corrected verdict would contradict it).
+    const run = (correction) => {
+      ctl = new AbortController();
+      filter = createHeaderFilter((lines) => {
+        const head = parseHeader(lines, sources.length);
+        // The cells come from the model and may echo the assignment: they pass the same output guard.
+        const check = createOutputGuard(() => {});
+        check.feed([head.role, ...head.requirements.map((r) => r.text)].join('\n'));
+        if (check.leaked) { headerLeak = true; return; }
+        const notNo = floorNo(head.requirements, terms);
+        const notNamed = floorShown(head.requirements, k);
+        const unfounded = head.verdict === 'weak' && head.requirements.length > 0 && !head.requirements.some((r) => r.status === 'no');
+        if ((notNo.length || notNamed.length || unfounded) && !correction) { retry = { notNo, notNamed, unfounded }; return; }
+        const ruled = applyRules(head);
+        verdict = ruled.verdict;
+        if (verdict) send('verdict', { verdict, ...(ruled.adjusted ? { adjusted: ruled.adjusted } : {}), ...(head.role ? { role: head.role } : {}) });
+        if (head.requirements.length) send('requirements', { items: head.requirements });
+      }, (t) => (headerLeak || retry ? false : guard.feed(t)));
+      return provider.stream({
         messages: [
-          { role: 'system', content: matchPrompt({ lang, sources }) },
+          { role: 'system', content: matchPrompt({ lang, sources, checks, correction: correction ?? {} }) },
           { role: 'user', content: `<assignment>\n${text}\n</assignment>` },
         ],
-        maxTokens: M.answerTokens, signal: ctl.signal, sources, lang, task: 'match', tools: false,
+        maxTokens: M.answerTokens, signal: ctl.signal, sources, lang, task: 'match', tools: false, ...(M.model ? { model: M.model } : {}),
         onText: (t) => { if (!filter.feed(t)) ctl.abort(); },
         onTool: (name, args) => {
           const a = validateAction(name, args, k);
           if (a && !actions.some((x) => x.name === a.name && x.path === a.path) && actions.length < 3) { actions.push(a); send('action', a); }
         },
       });
-      budget.add(usage ?? {});
+    };
+    try {
+      let usage;
+      try {
+        usage = await run(null);
+        if (!retry) filter.end(); // a short answer may end inside the header
+      } catch (e) {
+        if (!retry || e?.name !== 'AbortError' || timedOut || res.writableEnded) throw e;
+      }
+      if (retry) {
+        const correction = retry; retry = null; retried = true;
+        usage = await run(correction);
+        filter.end();
+      } else if (!usage) throw new Error('no answer');
+      budget.add(usage ?? {}, M.model ? { in: M.priceInputPerM, out: M.priceOutputPerM } : null);
       finished = true;
-      filter.end(); guard.end();
+      guard.end();
       if (headerLeak) throw Object.assign(new Error('filtered'), { filtered: true });
       // The contact page is the next step for every match worth a conversation: decided here, not by
       // the model (which, while streaming text, often leaves its tools alone).
       if (['strong', 'partial'].includes(verdict) && !actions.some((a) => a.name === 'suggest_contact')) send('action', { name: 'suggest_contact', path: 'contact.md' });
       send('done', {});
-      done({ status: 200, code: 'ok', in: usage?.promptTokens ?? 0, out: usage?.completionTokens ?? 0, chars: outChars });
+      done({ status: 200, code: 'ok', in: usage?.promptTokens ?? 0, out: usage?.completionTokens ?? 0, chars: outChars, ...(retried ? { retried: true } : {}) });
     } catch (e) {
       finished = true;
       if (guard.leaked || headerLeak) { send('error', { code: 'filtered' }); done({ status: 200, code: 'filtered' }); }

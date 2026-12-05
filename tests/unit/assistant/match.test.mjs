@@ -10,7 +10,7 @@ import { createBudget } from '../../../assistant/src/limits.mjs';
 import { createApp } from '../../../assistant/src/app.mjs';
 import { loadConfig } from '../../../assistant/src/config.mjs';
 import { createMock } from '../../../assistant/src/providers/mock.mjs';
-import { createHeaderFilter, parseHeader, applyRules, cleanCell, matchSources, matchPrompt, normalizeAssignment } from '../../../assistant/src/match.mjs';
+import { createHeaderFilter, parseHeader, applyRules, cleanCell, matchSources, matchPrompt, normalizeAssignment, portfolioTerms, floorNo, floorShown } from '../../../assistant/src/match.mjs';
 
 const DOCS = [
   { path: 'portfolio/README.md', url: '/en/portfolio/', title: 'Portfolio', text: '# Portfolio\nJava, Camunda, Spring Boot, Kafka, Kubernetes.' },
@@ -87,7 +87,7 @@ test('rules: a hard requirement outside the portfolio is weak; strong needs a sh
   assert.deepEqual(applyRules({ verdict: 'partial', requirements: [r('must', 'no')] }), { verdict: 'weak', adjusted: 'knockout' });
   assert.deepEqual(applyRules({ verdict: 'strong', requirements: [r('wish', 'no'), r('must', 'shown')] }), { verdict: 'strong' });
   assert.deepEqual(applyRules({ verdict: 'strong', requirements: [r('must', 'verify'), r('must', 'related')] }), { verdict: 'partial', adjusted: 'evidence' });
-  assert.deepEqual(applyRules({ verdict: 'weak', requirements: [r('must', 'shown')] }), { verdict: 'weak' });
+  assert.deepEqual(applyRules({ verdict: 'weak', requirements: [r('must', 'shown')] }), { verdict: 'partial', adjusted: 'unfounded' }, 'weak needs a requirement outside the portfolio');
   assert.deepEqual(applyRules({ verdict: null, requirements: [] }), { verdict: null });
 });
 
@@ -169,4 +169,80 @@ test('endpoint: a header cell that looks like a leak stops the answer as filtere
   assert.deepEqual(ev.map((e) => e.event), ['meta', 'error']);
   assert.equal(ev[1].data.code, 'filtered');
   await s.close();
+});
+
+// ---------- the floor under "no" (a rejected NS assignment, 2026-12-05) ----------
+
+const KDOCS = [
+  { path: 'portfolio/README.md', url: '/portfolio/', title: 'Portfolio', text: '# Portfolio\nSenior engineer.\n## Expertise\n- Engineering: Java (17, 21), Spring Boot, TypeScript / Node.js.\n- Cloud en platformen: Docker, Kubernetes en OpenShift, Microsoft Azure; cloud-native schaalbaarheid.\n- DevOps en kwaliteit: CI/CD (GitHub, GitLab), teststrategieën (unit, contract).' },
+  { path: 'portfolio/rail.md', url: '/portfolio/rail/', title: 'Rail', text: '# Rail\nPlanning system for rolling stock.\n## Technieken\nJava, Spring Boot 3 (Spring Web, Security, JWT), Apache Ignite, REST\nTerug naar het portfolio.' },
+  { path: 'portfolio/grid.md', url: '/portfolio/grid/', title: 'Grid', text: '# Grid\nDevOps team. Frontend in Angular and TypeScript. Monitoring of the platform.' },
+  { path: 'about.md', url: '/about/', title: 'About', text: '# About\nErvaring ervaring ervaring: years of ervaring in many places, ervaring with teams.' },
+];
+const kitems = passages(KDOCS);
+const K = { index: createIndex(kitems), items: kitems, docs: new Map(KDOCS.map((d) => [d.path, d])) };
+
+test('terms: the names in the technique and expertise lists, not plain words or the line after the list', () => {
+  const t = portfolioTerms(K);
+  for (const want of ['Java', 'Spring Boot', 'TypeScript', 'Node.js', 'Kubernetes', 'OpenShift', 'Microsoft Azure', 'CI/CD', 'GitHub', 'REST', 'JWT', 'Apache Ignite']) assert.ok(t.includes(want), want);
+  for (const not of ['unit', 'contract', 'Security', 'Terug naar het portfolio', '17', 'cloud-native schaalbaarheid']) assert.ok(!t.includes(not), not);
+});
+
+test('floor: years and portfolio technologies are never "no"; real outsiders stay a knock-out', () => {
+  const reqs = ['At least 7 years as a software developer', 'Ten minste 5 jaar front-end development', 'Kubernetes on Azure (AKS)',
+    'Agentic engineering with GitHub Copilot', '.NET 8 and C#', 'SAP ABAP developer', 'Security officer', 'the rest of the team'].map((text) => ({ kind: 'must', status: 'no', text }));
+  const changed = floorNo(reqs, portfolioTerms(K));
+  assert.deepEqual(reqs.map((r) => r.status), ['verify', 'verify', 'verify', 'verify', 'no', 'no', 'no', 'no']);
+  assert.equal(changed.length, 4);
+  assert.equal(applyRules({ verdict: 'weak', requirements: reqs.slice(0, 4) }).verdict, 'weak', 'the floor changes statuses, never the model\'s own verdict');
+});
+
+test('sources: each requirement line is searched on its own, so a domain story does not crowd them out', () => {
+  const text = normalizeAssignment('Rolling stock planning for trains, planning planning planning.\n\nRequirements\nExperience with Angular frontend\nExperience with REST');
+  const paths = matchSources(K, text, 6).map((s) => s.path);
+  assert.ok(paths.includes('portfolio/grid.md'), paths.join());
+  assert.ok(paths.includes('portfolio/rail.md'), 'the domain still has its place');
+  assert.match(text, /Requirements\nExperience with Angular frontend\nExperience with REST/, 'lines of a list stay lines');
+});
+
+test('endpoint: a "no" the floor overrules stops that answer unseen and asks once more with the correction', async () => {
+  const calls = [];
+  const provider = { name: 'fake', mock: false, async stream(req) {
+    calls.push(req.messages[0].content);
+    if (calls.length === 1) {
+      req.onText('VERDICT: weak\nROLE: Full stack engineer\nREQ: must | no | Kubernetes on Azure (AKS) |\nREQ: must | no | At least 7 years of experience |\n\nThis lies outside the portfolio.');
+      if (req.signal.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
+      return {};
+    }
+    req.onText('VERDICT: strong\nROLE: Full stack engineer\nREQ: must | shown | Java and Spring Boot | 1\nREQ: must | verify | Kubernetes on Azure (AKS) |\n\nA good fit.');
+    return {};
+  } };
+  const s = await serve({ provider });
+  const ev = parseSse(await (await post(s.url, { text: ASSIGNMENT, lang: 'en' })).text());
+  assert.equal(calls.length, 2);
+  assert.doesNotMatch(calls[0], /Checked against the portfolio/);
+  assert.match(calls[1], /Checked against the portfolio[^]*\n- At least 7 years of experience(\n|$)/, 'years are never a knock-out');
+  assert.doesNotMatch(calls[1].split('Checked against')[1], /Kubernetes/, 'this corpus lists no Kubernetes: that no is the model\'s to keep');
+  assert.deepEqual(ev.map((e) => e.event).filter((e) => e !== 'action'), ['meta', 'verdict', 'requirements', 'delta', 'done']);
+  assert.equal(ev.find((e) => e.event === 'verdict').data.verdict, 'strong');
+  const said = ev.filter((e) => e.event === 'delta').map((e) => e.data.t).join('');
+  assert.equal(said, 'A good fit.');
+  const line = s.logs.find((l) => l.route === 'match');
+  assert.equal(line.retried, true);
+  assert.doesNotMatch(JSON.stringify(s.logs), /Kubernetes|outside|good fit/, 'no content in the log');
+  await s.close();
+});
+
+test('floor: "shown" for a technology no public page names is at most related', () => {
+  const reqs = [['React and TypeScript'], ['Engineering with GitHub Copilot'], ['Java and Spring Boot'], ['CI/CD with GitHub'], ['Postgres-databases'], ['LLM-based agents on AKS']].map(([text]) => ({ kind: 'must', status: 'shown', text, refs: [1] }));
+  const missing = floorShown(reqs, K);
+  assert.deepEqual(reqs.map((r) => r.status), ['related', 'related', 'shown', 'shown', 'related', 'shown']);
+  assert.deepEqual(missing, ['React', 'Copilot', 'Postgres'], 'compound parts on their own; short acronyms pass');
+});
+
+test('rules: weak needs a requirement outside the portfolio; without one (and something shown) it is partial', () => {
+  const reqs = [{ kind: 'must', status: 'shown', text: 'Java' }, { kind: 'must', status: 'verify', text: 'React' }];
+  assert.deepEqual(applyRules({ verdict: 'weak', requirements: reqs }), { verdict: 'partial', adjusted: 'unfounded' });
+  assert.equal(applyRules({ verdict: 'weak', requirements: [...reqs, { kind: 'wish', status: 'no', text: 'C#' }] }).verdict, 'weak');
+  assert.equal(applyRules({ verdict: 'weak', requirements: [{ kind: 'must', status: 'verify', text: 'Rate' }] }).verdict, 'weak', 'nothing shown: the model\'s weak stands');
 });

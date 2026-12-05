@@ -70,3 +70,30 @@ templates and Eric's approvals, none of which belong on a public site.
   printable on its own (or saved as PDF by the browser). It is put together in the browser from data
   the page already has; nothing new is sent, stored or generated. It says it is not a CV and not an offer.
 - CVs, motivation letters and intro mails stay out of the site; Eric makes those himself, outside it.
+
+## Update 2026-12-05: floors under the model's judgement, retrieval per requirement
+
+A full-stack assignment for rolling-stock planning at NS, the domain of Eric's own NS assignment, was
+judged weak: mistral-small marked years of experience, front-end, Ops, agentic engineering and
+Kubernetes on Azure as `no`, and the knock-out rule turned that into a rejection. Three causes, three
+changes:
+
+- **Retrieval per requirement.** The assignment keeps its lines (`normalizeAssignment`). After the
+  portfolio overview and the two best documents for the whole text (the domain), each requirement
+  line is searched on its own, with general pages weighted down, and their best passages are taken in
+  turn. 12 sources instead of 9 (`MATCH_SOURCES`).
+- **A pre-check in the prompt** (`precheck`): per requirement line, the names it contains that the
+  sources name (with their numbers), names on no public page, and whether it states a number of
+  years. By name only; what a line asks stays the model's judgement.
+- **Floors, enforced by the server.** `no` for a requirement that names a technology of the portfolio's
+  lists (`portfolioTerms`) or a number of years becomes `verify` (`floorNo`); `shown` for a requirement
+  naming something no public page names becomes `related` (`floorShown`: React is not Angular). A `weak`
+  verdict without any `no` has no ground. When a floor changes the header, nothing of that answer has
+  been sent: the model is asked once more with the correction, so the text matches the table. If it
+  still says weak without a `no` (and something is shown), the server makes it `partial` and the
+  browser says why (`unfounded`). The log line says `retried`, nothing more.
+- **A match model of its own** (`MATCH_MODEL`, `MATCH_PRICE_INPUT_PER_M`, `MATCH_PRICE_OUTPUT_PER_M`):
+  unset, the assistant's model. On the NS text and the evaluation set (2026-12-05) mistral-small still
+  marked an application name and React as `no`; mistral-medium judged it partial with React related,
+  kept every knock-out (.NET, SAP, the injection case) and passed 9 of 9 match cases, at about three
+  times the price (some EUR 0.003 per match). Which model runs in production is Eric's decision.

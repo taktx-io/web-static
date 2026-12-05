@@ -760,7 +760,7 @@ export async function initTerminal({ crt = null } = {}) {
           else if (event === 'verdict' && ['strong', 'partial', 'weak'].includes(data.verdict)) {
             verdict = data.verdict; role = typeof data.role === 'string' ? data.role : '';
             verdictEl.dataset.verdict = data.verdict; verdictEl.textContent = msg(lang, `matchVerdict_${data.verdict}`); verdictEl.hidden = false;
-            if (['knockout', 'evidence'].includes(data.adjusted)) { noteEl.textContent = msg(lang, `matchAdjusted_${data.adjusted}`); noteEl.hidden = false; }
+            if (['knockout', 'evidence', 'unfounded'].includes(data.adjusted)) { noteEl.textContent = msg(lang, `matchAdjusted_${data.adjusted}`); noteEl.hidden = false; }
             emit('changed');
           } else if (event === 'requirements' && Array.isArray(data.items)) {
             reqs = data.items.filter((r) => typeof r?.text === 'string' && REQ_KINDS.includes(r.kind) && REQ_STATUSES.includes(r.status)).slice(0, 8);

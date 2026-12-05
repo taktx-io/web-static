@@ -176,8 +176,11 @@ Configuration in `/opt/taktx/.env` (see `deploy/.env.example`); after a change:
 - **Assignment match** (`match`, ADR 0009): its own limits, `MATCH_RATE_PER_MINUTE` (3),
   `MATCH_RATE_PER_DAY` (20) per visitor, `MATCH_GLOBAL_PER_MINUTE` (20), `MATCH_GLOBAL_PER_DAY` (300),
   `MATCH_MAX_CONCURRENT` (4); texts of `MATCH_MIN_CHARS` (80) to `MATCH_MAX_CHARS` (15000) characters,
-  answers up to `MATCH_ANSWER_TOKENS` (600). One match costs about EUR 0.001 with mistral-small (some
-  4000 tokens in, 400 out) and counts towards `MONTHLY_BUDGET`. Files are read in the browser (pdf.js
+  answers up to `MATCH_ANSWER_TOKENS` (600), `MATCH_SOURCES` (12). One match costs about EUR 0.001
+  with mistral-small (some 5000 tokens in, 400 out; twice that when the server asks once more after a
+  floor corrected the model) and counts towards `MONTHLY_BUDGET`. `MATCH_MODEL` gives the match its own
+  model (with `MATCH_PRICE_INPUT_PER_M` / `MATCH_PRICE_OUTPUT_PER_M` for the budget): mistral-medium
+  judges far better, at about EUR 0.003 per match. Files are read in the browser (pdf.js
   for PDF); the server only receives the text, and logs neither the text nor the verdict.
 - **Data:** Mistral processes API requests in the EEA by default and keeps API inputs and outputs for
   up to 30 days for abuse monitoring; zero data retention can be requested from Mistral. The site's

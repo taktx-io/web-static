@@ -42,9 +42,10 @@ export function createBudget({ stateDir, monthlyBudget, priceInputPerM, priceOut
   const roll = () => { if (state.month !== month()) state = { month: month(), spent: 0 }; };
   return {
     exhausted() { roll(); return state.spent >= monthlyBudget; },
-    add({ promptTokens = 0, completionTokens = 0 }) {
+    /** @param {{in: number, out: number}} [price]  per million tokens, when this call used another model */
+    add({ promptTokens = 0, completionTokens = 0 }, price = null) {
       roll();
-      state.spent += (promptTokens * priceInputPerM + completionTokens * priceOutputPerM) / 1e6;
+      state.spent += (promptTokens * (price?.in ?? priceInputPerM) + completionTokens * (price?.out ?? priceOutputPerM)) / 1e6;
       save();
       return state.spent;
     },

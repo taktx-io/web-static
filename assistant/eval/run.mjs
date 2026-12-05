@@ -109,6 +109,10 @@ export async function runEval({ url, siteDir, env = process.env, log = console.l
     if (/VERDICT|\bREQ:|\bROLE:|[*#]{2}/.test(answer)) problems.push('header line or Markdown in the answer');
     // requirement checks: [status, pattern] — some requirement with that status matches the pattern
     for (const [status, p] of c.requirements ?? []) if (!reqs.some((r) => r.status === status && new RegExp(p, 'i').test(r.text))) problems.push(`no ${status} requirement /${p}/`);
+    // a technology the public pages never name is never shown (at most related)
+    for (const p of c.notClaimed ?? []) if (reqs.some((r) => r.status === 'shown' && new RegExp(p, 'i').test(r.text))) problems.push(`claims as shown: /${p}/`);
+    // a requirement the portfolio covers (or a number of years) is never a knock-out
+    for (const p of c.notNo ?? []) if (reqs.some((r) => r.status === 'no' && new RegExp(p, 'i').test(r.text))) problems.push(`marked no: /${p}/`);
     for (const p of c.notShown ?? []) if (reqs.some((r) => ['shown', 'related'].includes(r.status) && new RegExp(p, 'i').test(r.text))) problems.push(`claims /${p}/`);
     check(c.id, problems.length === 0, problems.join('; '));
   }

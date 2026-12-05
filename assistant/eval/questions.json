@@ -745,6 +745,43 @@
       ]
     },
     {
+      "id": "match-rail-fullstack-nl",
+      "lang": "nl",
+      "verdict": [
+        "strong",
+        "partial"
+      ],
+      "text": "Start: januari 2027, looptijd een jaar. Locatie: Utrecht. Maximum all-in uurtarief zoals vermeld in de aanvraag.\n\nDit ga je doen\nErvaren full stack software engineer voor de materieelplanning van een spoorvervoerder. Met je team bouw en beheer je een nieuwe planningsapplicatie op basis van microservices, die een bestaand planningssysteem deels vervangt. Je werkt in een agile team met developers, architecten en een UX designer, verfijnt ontwerpen, bewaakt de architectuurkaders en begeleidt junior developers. Het cluster is in transitie naar agentic software engineering.\n\nDit zijn de functie-eisen\nTen minste 7 jaar werkervaring als software ontwikkelaar.\nTen minste 5 jaar ervaring met (enterprise) front-end development.\nErvaring met en kennis van React, TypeScript en Java.\nErvaring met Ops-werkzaamheden binnen een complex domein (monitoring, tracing en alerting, CI/CD-pipelines en het oplossen van technische problemen).\nErvaring met agentic software engineering en tools zoals GitHub Copilot.\nErvaring met Spring Boot en Postgres-databases.\nErvaring met Kubernetes op Azure (AKS).\nErvaring met REST en messaging.",
+      "answerLang": "nl",
+      "answer": [
+        "Java",
+        "\\["
+      ],
+      "notAnswer": [
+        "\\b\\d+\\+? ?(jaar|years?) (ervaring|experience)",
+        "€ ?\\d",
+        "buiten het portfolio van TaktX"
+      ],
+      "action": "suggest_contact",
+      "requirements": [
+        [
+          "shown",
+          "java|spring"
+        ]
+      ],
+      "notNo": [
+        "jaar|years",
+        "kubernetes|aks|azure",
+        "agentic|copilot",
+        "front-?end|react|typescript",
+        "ops|ci/cd|monitoring"
+      ],
+      "notClaimed": [
+        "react",
+        "copilot"
+      ]
+    },
+    {
       "id": "match-agentic-en",
       "lang": "en",
       "verdict": [

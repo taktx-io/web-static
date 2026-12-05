@@ -71,7 +71,12 @@ export function loadConfig(env = process.env) {
       chars: num(env.MATCH_MAX_CHARS, 15000),
       minChars: num(env.MATCH_MIN_CHARS, 80),
       answerTokens: num(env.MATCH_ANSWER_TOKENS, 600),
-      sources: num(env.MATCH_SOURCES, 9),
+      sources: num(env.MATCH_SOURCES, 12),
+      // A match weighs a dozen requirements against a dozen sources: a larger model may be worth its
+      // price here. Unset: the assistant's own model and prices.
+      model: env.MATCH_MODEL || null,
+      priceInputPerM: num(env.MATCH_PRICE_INPUT_PER_M, num(env.PRICE_INPUT_PER_M, 0.15)),
+      priceOutputPerM: num(env.MATCH_PRICE_OUTPUT_PER_M, num(env.PRICE_OUTPUT_PER_M, 0.60)),
       concurrent: num(env.MATCH_MAX_CONCURRENT, 4),
       perMinute: num(env.MATCH_RATE_PER_MINUTE, 3),
       perDay: num(env.MATCH_RATE_PER_DAY, 20),
