@@ -10,7 +10,7 @@ const wait = (ms, signal) => new Promise((resolve, reject) => {
 export function createMock({ delayMs = 25 } = {}) {
   return {
     name: 'mock', mock: true, model: 'mock',
-    async stream({ messages, signal, onText, onTool, sources = [], lang = 'en', task }) {
+    async stream({ messages, signal, onText, onTool, sources = [], lang = 'en', task, stage }) {
       const q = messages[messages.length - 1].content;
       if (task === 'match') return mockMatch({ q, signal, onText, onTool, sources, lang, delayMs });
       const head = lang === 'nl'
@@ -19,7 +19,12 @@ export function createMock({ delayMs = 25 } = {}) {
       const lines = sources.length
         ? sources.slice(0, 3).map((s, i) => `[${i + 1}] ${s.title}: ${s.text.split('\n').find((l) => l.length > 40 && !l.startsWith('#'))?.slice(0, 160) ?? ''}`)
         : [lang === 'nl' ? 'Geen bron gevonden; dit staat niet in de openbare inhoud.' : 'No source found; this is not in the public content.'];
-      const text = `${head}\n${lines.join('\n')}`;
+      // Stage cues (ADR 0010), from a fixed rule: show the first offered figure that is not on the stage
+      // yet, then focus its first part before the next line. Lets the browser's stage be tested.
+      const fig = stage?.offered?.find((i) => (i.kind === 'diagram' || i.kind === 'chart') && !stage.scene.includes(i.id));
+      const part = fig && (fig.kind === 'diagram' ? fig.spec.nodes[0].id : '1');
+      const cued = fig ? [`STAGE: show ${fig.id}`, lines[0], `STAGE: focus ${fig.id} ${part}`, ...lines.slice(1)] : lines;
+      const text = `${head}\n${cued.join('\n')}`;
       // stream in small word batches, as a real provider would
       const words = text.split(/(\s+)/);
       for (let i = 0; i < words.length; i += 6) {

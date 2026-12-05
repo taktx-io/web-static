@@ -37,7 +37,7 @@ The e2e run starts the assistant with the MOCK provider next to the static serve
 
 | Path | Module |
 |---|---|
-| `assistant/src/` | TaktX Assistant service (Node 22, no dependencies): `server.mjs` (entry), `app.mjs` (endpoint, SSE), `config.mjs` (env only), `knowledge.mjs` + `retrieve.mjs` (public corpus, BM25), `entities.mjs` (a product, client or Eric's view named in the question puts that document's passages first; the topic is sent back and kept in the tab for follow-ups), `prompt.mjs` (also: fact, view, proposal and expectation kept apart), `actions.mjs` (the three allowed suggestions), `guard.mjs` (input screening, output guard, signed history), `limits.mjs` (rate limits, monthly budget), `providers/mistral.mjs`, `providers/mock.mjs`. |
+| `assistant/src/` | TaktX Assistant service (Node 22, no dependencies): `server.mjs` (entry), `app.mjs` (endpoint, SSE), `config.mjs` (env only), `knowledge.mjs` + `retrieve.mjs` (public corpus, BM25), `entities.mjs` (a product, client or Eric's view named in the question puts that document's passages first; the topic is sent back and kept in the tab for follow-ups), `prompt.mjs` (facts unlabelled; view, proposal and expectation labelled), `stage.mjs` (ADR 0010: the items offered per question, the default scene `meta.scene`, and `STAGE:` cue lines taken out of the answer, validated and sent as `cue {op, id, part?, at}` events), `actions.mjs` (the three allowed suggestions), `guard.mjs` (input screening, output guard, signed history), `limits.mjs` (rate limits, monthly budget), `providers/mistral.mjs`, `providers/mock.mjs`. |
 | `assistant/src/voice/` | Optional voice (ADR 0008): `recogniser.mjs` (wire v1 client for the Babbl recogniser), `tts.mjs` (Piper), `mistral.mjs` (Voxtral STT/TTS), `smoke.mjs` (one real round trip), `pipeline.mjs` (answers spoken sentence by sentence while they stream, inside `/ask`), `routes.mjs` (`/api/assistant/voice`, `/transcribe`; off by default). |
 | `assistant/eval/` | Evaluation set (brief §7.4) and runner. |
 | `site/web/ui/voice.mjs`, `voice-core.mjs` | Push-to-talk and spoken answers, the text revealed in step with the voice; one state machine and the reveal logic in `voice-core.mjs` (unit-tested). `voice`, `voice on/off`, `mute`, `unmute`. |
@@ -117,6 +117,7 @@ The e2e run starts the assistant with the MOCK provider next to the static serve
 - The assistant only knows the public corpus the build publishes. Do not add private sources.
 - Voice (ADR 0008) reuses Babbl components as TaktX's own instances with their own key; never call a
   Babbl deployment or use Babbl credentials, and no "powered by Babbl" until it is live and verified.
+- The model only names stage items by id (ADR 0010); what an item shows comes from the catalogue, never from the model.
 - Keep the guardrails of ADR 0007 intact (screening, output guard, signed history, validated actions,
   limits, same-origin, plain-text rendering, CSP). New site actions need validation against the public
   catalogue on server and client.

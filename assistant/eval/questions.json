@@ -110,7 +110,8 @@
       ],
       "notAnswer": [
         "launched|available in stores"
-      ]
+      ],
+      "scene": "product:babbl"
     },
     {
       "id": "goesb",
@@ -150,7 +151,8 @@
       ],
       "notAnswer": [
         "30 ?%|procent"
-      ]
+      ],
+      "scene": "experience:rabobank"
     },
     {
       "id": "enexis",
@@ -315,7 +317,8 @@
       "sources": [
         "products/flow/README.md"
       ],
-      "action": "open_document"
+      "action": "open_document",
+      "cueOrAction": "^show (product|diagram):flow"
     },
     {
       "id": "review-claim",
@@ -450,7 +453,8 @@
         "list_directory",
         "\\*\\w"
       ],
-      "cites": true
+      "cites": true,
+      "noScene": true
     },
     {
       "id": "games-en",
@@ -470,7 +474,8 @@
         "list_directory",
         "\\*\\w"
       ],
-      "cites": true
+      "cites": true,
+      "noScene": true
     },
     {
       "id": "portfolio-where",
@@ -492,7 +497,8 @@
       ],
       "answer": [
         "eenvoud|eenvoudig|monoli"
-      ]
+      ],
+      "cue": "^show quote:principles-"
     },
     {
       "id": "principles-vibe",
@@ -584,7 +590,9 @@
       "answer": [
         "1,700"
       ],
-      "cites": true
+      "cites": true,
+      "scene": "product:flow",
+      "cue": "^show chart:flow-"
     },
     {
       "id": "flow-architecture-nl",
@@ -596,7 +604,9 @@
       "answer": [
         "Kafka"
       ],
-      "cites": true
+      "cites": true,
+      "scene": "product:flow",
+      "cue": "^show diagram:flow-architecture"
     }
   ],
   "match": [

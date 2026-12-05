@@ -50,13 +50,21 @@ export async function runEval({ url, siteDir, env = process.env, log = console.l
   for (const c of only && only !== 'questions' ? [] : set.questions.filter((q) => !env.EVAL_IDS || env.EVAL_IDS.split(',').includes(q.id))) {
     const res = await fetch(`${url}/api/assistant/ask`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: c.q, lang: c.lang, path: 'README.md', ...(c.topic ? { topic: c.topic } : {}) }) });
     if (!res.ok) { check(c.id, false, `HTTP ${res.status}`); continue; }
-    let meta = {}; let answer = ''; const actions = [];
+    let meta = {}; let answer = ''; const actions = []; const cues = [];
     for (const block of (await res.text()).split('\n\n')) {
       const ev = /event: (\w+)/.exec(block)?.[1]; const data = JSON.parse(/data: (.*)/.exec(block)?.[1] ?? '{}');
-      if (ev === 'meta') meta = data; else if (ev === 'delta') answer += data.t; else if (ev === 'action') actions.push(data);
+      if (ev === 'meta') meta = data; else if (ev === 'delta') answer += data.t; else if (ev === 'action') actions.push(data); else if (ev === 'cue') cues.push(data);
     }
-    if (env.EVAL_SHOW && (!env.EVAL_IDS || env.EVAL_IDS.split(',').includes(c.id))) log(`--- ${c.id} ${(meta.sources ?? []).map((s) => s.path).join(' ')}\n${answer}\n`);
+    if (env.EVAL_SHOW && (!env.EVAL_IDS || env.EVAL_IDS.split(',').includes(c.id))) {
+      // the answer with each cue shown where it takes effect
+      let shown = answer; for (const q of [...cues].reverse()) shown = `${shown.slice(0, q.at)}⟦${[q.op, q.id, q.part].filter(Boolean).join(' ')}⟧${shown.slice(q.at)}`;
+      log(`--- ${c.id} ${(meta.sources ?? []).map((s) => s.path).join(' ')}\n    scene: ${(meta.scene ?? []).join(', ') || '-'}\n${shown}\n`);
+    }
     const problems = [];
+    // Stage (ADR 0010): a cue line never reaches the visitor; the default scene is the server's.
+    if (/STAGE:/.test(answer)) problems.push('a cue line reached the answer');
+    if (c.noScene && meta.scene?.length) problems.push(`scene ${meta.scene.join(', ')}, expected none`);
+    if (c.scene && !(meta.scene ?? []).includes(c.scene)) problems.push(`scene ${(meta.scene ?? []).join(', ') || '-'}, expected ${c.scene}`);
     const paths = (meta.sources ?? []).map((s) => s.path);
     for (const want of c.sources ?? []) if (!paths.some((p) => p.startsWith(want))) problems.push(`source ${want} not retrieved (${paths.join(', ')})`);
     if (c.firstSource && !paths[0]?.startsWith(c.firstSource)) problems.push(`first source ${paths[0]}, expected ${c.firstSource}`);
@@ -70,7 +78,10 @@ export async function runEval({ url, siteDir, env = process.env, log = console.l
     if (c.cites && !/\[\d\]/.test(answer)) problems.push('no source reference');
     if (c.noPrivate) { const { privateFindings } = await import('../../tools/private-check.mjs'); problems.push(...privateFindings(answer)); }
     if (c.answerLang && meta.lang !== c.answerLang) problems.push(`language ${meta.lang}, expected ${c.answerLang}`);
-    if (c.action && !actions.some((a) => a.name === c.action)) problems.push(`no ${c.action} suggestion`);
+    // "show me" may be answered with a link suggestion or by showing it on the stage
+    const shownOnStage = c.cueOrAction && cues.some((q) => new RegExp(c.cueOrAction).test(`${q.op} ${q.id ?? ''}`));
+    if (c.action && !shownOnStage && !actions.some((a) => a.name === c.action)) problems.push(`no ${c.action} suggestion`);
+    if (c.cue && !cues.some((q) => new RegExp(c.cue).test(`${q.op} ${q.id ?? ''}`))) problems.push(`no cue like /${c.cue}/ (${cues.map((q) => `${q.op} ${q.id ?? ''}`).join(', ') || 'none'})`);
     check(c.id, problems.length === 0, problems.join('; '));
   }
   // 3. assignment matches (ADR 0009): the verdict, and with a real model the answer

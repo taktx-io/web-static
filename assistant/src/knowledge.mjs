@@ -1,10 +1,11 @@
 // The assistant's knowledge: only the public corpus and catalogue the site build publishes
-// (assets/corpus.<lang>.json, assets/vfs.<lang>.json). Nothing else on disk is ever read.
+// (assets/corpus.<lang>.json, assets/vfs.<lang>.json, assets/stage.<lang>.json). Nothing else on disk is ever read.
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { passages, createIndex } from './retrieve.mjs';
 import { createEntities } from './entities.mjs';
+import { stageIndex } from './stage.mjs';
 
 export const LANGS = ['nl', 'en'];
 
@@ -13,6 +14,7 @@ export function loadKnowledge(siteDir) {
   for (const lang of LANGS) {
     const corpus = JSON.parse(readFileSync(join(siteDir, 'assets', `corpus.${lang}.json`), 'utf8'));
     const vfs = JSON.parse(readFileSync(join(siteDir, 'assets', `vfs.${lang}.json`), 'utf8'));
+    const stageFile = join(siteDir, 'assets', `stage.${lang}.json`);
     const items = passages(corpus.docs);
     const docs = new Map(vfs.docs.map((d) => [d.path, d]));
     k[lang] = {
@@ -20,6 +22,7 @@ export function loadKnowledge(siteDir) {
       items,
       docs,
       entities: createEntities(docs),
+      stage: stageIndex(existsSync(stageFile) ? JSON.parse(readFileSync(stageFile, 'utf8')) : null),
       dirs: new Set(vfs.docs.filter((d) => d.path.endsWith('README.md')).map((d) => d.path.replace(/README\.md$/, ''))),
     };
   }

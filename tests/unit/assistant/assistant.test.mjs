@@ -233,3 +233,45 @@ test('endpoint: cancelling the request aborts the provider stream', async () => 
   assert.ok(s.logs.some((l) => l.code === 'cancelled'));
   await s.close();
 });
+
+test('endpoint: stage cues (ADR 0010) leave the text, are checked, and carry their position', async () => {
+  const items = [
+    { id: 'product:flow', kind: 'product', doc: 'products/flow/README.md', title: 'TaktX Flow' },
+    { id: 'chart:flow-sustained', kind: 'chart', doc: 'products/flow/README.md', title: 'Sustained', spec: { bars: [{ label: 'a', display: '1' }, { label: 'b', display: '2' }] } },
+  ];
+  const know = Object.fromEntries(['nl', 'en'].map((l) => [l, { ...knowledge[l], stage: new Map(items.map((i) => [i.id, i])) }]));
+  let seen = null;
+  const provider = { name: 'fake', mock: false, async stream(r) {
+    seen = r;
+    for (const t of ['Flow runs on Kafka [1].\nSTA', 'GE: show chart:flow-sustained\nTwo nodes ', 'do more.\nSTAGE: show product:babbl\nSTAGE: focus chart:flow-sustained 2\nEnd.']) r.onText(t);
+    return {};
+  } };
+  const s = await serve({ provider, know });
+  const ev = parseSse(await (await post(s.url, { question: 'How fast is Flow on Kafka?', lang: 'en' })).text());
+  assert.deepEqual(ev[0].data.scene, ['product:flow'], 'the server picks a default scene');
+  const text = ev.filter((e) => e.event === 'delta').map((e) => e.data.t).join('');
+  assert.equal(text, 'Flow runs on Kafka [1].\nTwo nodes do more.\nEnd.');
+  const cues = ev.filter((e) => e.event === 'cue').map((e) => e.data);
+  assert.deepEqual(cues, [{ op: 'show', id: 'chart:flow-sustained', at: 24 }, { op: 'focus', id: 'chart:flow-sustained', part: '2', at: 43 }]);
+  assert.equal(text.slice(cues[1].at), 'End.');
+  assert.match(seen.messages[0].content, /chart:flow-sustained — chart: Sustained[^]*STAGE: show <id>/, 'the prompt offers the items');
+  assert.deepEqual(seen.stage.scene, ['product:flow']);
+  // the signed history holds the text without cues: a follow-up with it verifies
+  const sig = ev.at(-1).data.sig;
+  const again = parseSse(await (await post(s.url, { question: 'And more?', lang: 'en', history: [{ role: 'user', content: 'How fast is Flow on Kafka?' }, { role: 'assistant', content: text, sig }] })).text());
+  assert.equal(seen.messages.filter((m) => m.role === 'assistant')[0]?.content, text);
+  assert.equal(again.at(-1).event, 'done');
+  assert.ok(s.logs.some((l) => l.cues === 2) && !/Kafka|chart:/.test(JSON.stringify(s.logs)), 'the log counts cues, nothing more');
+  await s.close();
+});
+
+test('endpoint: without a stage catalogue there is no scene and cue lines still never reach the visitor', async () => {
+  const provider = { name: 'fake', mock: false, async stream(r) { r.onText('A.\nSTAGE: show product:flow\nB.'); return {}; } };
+  const s = await serve({ provider });
+  const ev = parseSse(await (await post(s.url, { question: 'What is Flow?', lang: 'en' })).text());
+  assert.deepEqual(ev[0].data.scene, []);
+  assert.equal(ev.filter((e) => e.event === 'delta').map((e) => e.data.t).join(''), 'A.\nB.');
+  assert.equal(ev.filter((e) => e.event === 'cue').length, 0);
+  assert.doesNotMatch(JSON.stringify(ev), /STAGE/);
+  await s.close();
+});

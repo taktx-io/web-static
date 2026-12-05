@@ -1,6 +1,6 @@
 // The assistant endpoint (same origin as the site, behind the proxy):
 //   GET  /api/assistant/health  → { available, provider, mock }
-//   POST /api/assistant/ask     → text/event-stream of: meta, delta, action, done | error
+//   POST /api/assistant/ask     → text/event-stream of: meta, delta, cue, action, done | error
 //   GET  /api/assistant/voice   → what speech input/output this server offers (voice/routes.mjs)
 //   POST /api/assistant/voice/transcribe; with `speak: true` an answer is also streamed as audio
 //   POST /api/assistant/match   → whether and where TaktX fits an assignment description (match.mjs)
@@ -17,6 +17,7 @@ import { createVoice } from './voice/routes.mjs';
 import { createSpeechPipeline } from './voice/pipeline.mjs';
 import { createMatch } from './match.mjs';
 import { selectSources } from './entities.mjs';
+import { offerItems, defaultScene, createCueFilter, stagePrompt } from './stage.mjs';
 
 const MAX_BODY = 16 * 1024;
 const readJson = (req) => readJsonBody(req, MAX_BODY);
@@ -94,7 +95,10 @@ export function createApp({ config, knowledge, provider, rate, matchRate, budget
     const send = (event, data) => { if (!res.writableEnded) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
     // Level 2 voice: a spoken question's answer is read aloud while it streams (voice/pipeline.mjs).
     const speech = body.speak === true ? voice.speech({ language: lang, address }) : null;
-    send('meta', { lang, provider: provider.name, mock: provider.mock, sources: sourceList, topic: pins[0] ?? null, ...(body.speak === true ? { speech: !!speech } : {}) });
+    // The stage (ADR 0010): the items this question may show, and a default scene the server picks.
+    const offered = k.stage ? offerItems(k.stage, { pins, sources: sourceList }) : [];
+    const scene = defaultScene(offered, pins, sourceList);
+    send('meta', { lang, provider: provider.name, mock: provider.mock, sources: sourceList, topic: pins[0] ?? null, scene, ...(body.speak === true ? { speech: !!speech } : {}) });
     const speechCtl = new AbortController();
     const pipeline = speech ? createSpeechPipeline({ tts: speech.tts, language: lang, send, signal: speechCtl.signal, maxChars: speech.maxChars, charge: speech.charge }) : null;
 
@@ -107,11 +111,14 @@ export function createApp({ config, knowledge, provider, rate, matchRate, budget
     const actions = [];
     let outChars = 0;
     const guard = createOutputGuard((t) => { outChars += t.length; send('delta', { t }); pipeline?.push(t); });
+    // Cue lines come out before the output guard; their positions are in the text the visitor gets.
+    let blocked = false;
+    const cues = createCueFilter({ offered, emit: (t) => { if (!blocked && !guard.feed(t)) { blocked = true; ctl.abort(); } }, cue: (c) => send('cue', c) });
     try {
       const usage = await provider.stream({
-        messages: buildMessages({ lang, path, sources, history, question, spoken: !!speech }),
-        maxTokens: speech ? Math.min(L.answerTokens, 160) : L.answerTokens, signal: ctl.signal, sources, lang,
-        onText: (t) => { if (!guard.feed(t)) ctl.abort(); },
+        messages: buildMessages({ lang, path, sources, history, question, spoken: !!speech, stage: stagePrompt({ offered, scene }) }),
+        maxTokens: speech ? Math.min(L.answerTokens, 160) : L.answerTokens, signal: ctl.signal, sources, lang, stage: { offered, scene },
+        onText: (t) => cues.feed(t),
         onTool: (name, args) => {
           const a = validateAction(name, args, catalogue);
           if (a && !actions.some((x) => x.name === a.name && x.path === a.path) && actions.length < 3) { actions.push(a); send('action', a); }
@@ -123,11 +130,12 @@ export function createApp({ config, knowledge, provider, rate, matchRate, budget
         log({ warn: 'assistant spending passed 80% of MONTHLY_BUDGET', spent: Number(spent.toFixed(4)), budget: config.monthlyBudget });
       }
       finished = true;
+      cues.end();
       guard.end();
       send('done', { sig: signer.sign(question, guard.text) });
       clearTimeout(timer);
       if (pipeline) { const t = setTimeout(() => speechCtl.abort(), 60_000); await pipeline.end(); clearTimeout(t); }
-      done({ status: 200, code: 'ok', in: usage?.promptTokens ?? 0, out: usage?.completionTokens ?? 0, chars: outChars, ...(pipeline ? { spoken: true } : {}) });
+      done({ status: 200, code: 'ok', in: usage?.promptTokens ?? 0, out: usage?.completionTokens ?? 0, chars: outChars, cues: cues.count, ...(pipeline ? { spoken: true } : {}) });
     } catch (e) {
       finished = true;
       speechCtl.abort();
