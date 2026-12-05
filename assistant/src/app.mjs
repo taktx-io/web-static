@@ -84,7 +84,8 @@ export function createApp({ config, knowledge, provider, rate, matchRate, budget
     // question carries over: "how does it work technically?" stays about Babbl.
     const named = k.entities?.find(question) ?? [];
     const topic = typeof body.topic === 'string' && k.entities?.has(body.topic) ? body.topic : null;
-    const pins = named.length ? named : topic ? [topic] : (k.entities?.find(lastUser) ?? []);
+    // A question about the terminal itself (help, commands, games) does not inherit a topic.
+    const pins = named.length ? named : aboutTerminal ? [] : topic ? [topic] : (k.entities?.find(lastUser) ?? []);
     const sources = selectSources(k.index, `${question} ${lastUser}`, { pins, limit: L.sources, boostPath: path, weights: aboutTerminal ? {} : { 'help.md': 0.05 } });
     const seen = new Set();
     const sourceList = sources.map((s, i) => ({ n: i + 1, path: s.path, title: s.title, url: k.docs.get(s.path)?.url ?? s.url }))

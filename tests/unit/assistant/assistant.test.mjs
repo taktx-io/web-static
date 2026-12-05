@@ -185,6 +185,8 @@ test('endpoint: a named product comes first; the topic comes back and keeps a fo
   assert.equal(follow.topic, 'products/babbl/README.md');
   const other = await meta({ question: 'What is TaktX Flow?', topic: first.topic });
   assert.equal(other.topic, 'products/flow/README.md', 'a newly named product replaces the topic');
+  const terminal = await meta({ question: 'Which games can I play?', topic: first.topic });
+  assert.equal(terminal.topic, null, 'a question about the terminal does not inherit the topic');
   const forged = await meta({ question: 'Anything?', topic: '../../etc/passwd' });
   assert.equal(forged.topic, null, 'an unknown topic is ignored');
   await s.close();

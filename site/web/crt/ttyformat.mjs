@@ -212,6 +212,9 @@ function table(el, width, out) {
 function block(el, width, out, ctx) {
   if (el.nodeType !== 1 || SKIP.has(el.tagName) || el.hidden) return;
   const tag = el.tagName; const cl = el.classList;
+  // The bare terminal shows an answer and its sources line; the stage beside it (ADR 0010) and the
+  // podium's "what this is about" rows (the same documents again) are for the full screen.
+  if (cl.contains('scene') || cl.contains('ai-related')) return;
 
   if (cl.contains('executed')) { out.push(...wrap(inline(el), width)); return; }
   if (cl.contains('term-out')) {

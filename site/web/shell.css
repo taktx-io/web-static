@@ -601,3 +601,56 @@ html.js .input-area.has-history:focus-within .prompt-hint .keyhint { display: in
   .stage-fig figcaption { color: #3E5546 !important; }
   .stage-fig .fig-data { display: none; }
 }
+
+/* ---------- the stage beside an answer (ADR 0010): catalogue items only, directed by cues ---------- */
+.scene { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; margin: 4px 0 18px; max-width: 1080px; }
+.scene[hidden] { display: none; }
+.scene-item { position: relative; min-width: 0; padding: 14px 16px; border: 1px solid var(--rule); background: var(--panel); transition: border-color .3s, box-shadow .3s; }
+.scene-item.scene-diagram, .scene-item.scene-chart { grid-column: 1 / -1; padding: 10px 12px; }
+.scene-item .stage-fig { margin: 0; max-width: none; }
+.scene-kicker { margin: 0 0 6px; color: var(--meta); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.scene-kicker a { color: var(--phosphor); }
+.scene-title { margin: 0 0 6px; color: var(--text); font-size: 18px; font-weight: 600; line-height: 1.3; }
+.scene-desc { margin: 0 0 8px; color: var(--reading); font-size: 14px; line-height: 1.55; }
+.scene-links { margin: 0; font-size: 13px; }
+.scene-links a + a { margin-left: 14px; }
+.scene-body { display: flex; gap: 14px; align-items: flex-start; }
+.scene-image { flex: 0 0 38%; margin: 0; }
+.scene-image img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
+.scene-caption { margin-top: 4px; color: var(--meta); font-size: 11px; }
+.scene-text { flex: 1; min-width: 0; }
+.scene-quote { margin: 0 0 8px; padding: 0 0 0 14px; border-left: 2px solid var(--phosphor); }
+.scene-quote p { margin: 0; color: var(--text); font-size: 16px; line-height: 1.55; }
+.scene-many .scene-image { flex-basis: 34%; }
+@media (max-width: 560px) { .scene-body { flex-direction: column; } .scene-image { flex-basis: auto; width: 100%; } }
+/* the item and part being discussed */
+.scene-item.is-focus { border-color: var(--phosphor); box-shadow: 0 0 0 1px var(--phosphor) inset; }
+.scene svg:has(.f-focus) .f-node:not(.f-focus), .scene svg:has(.f-focus) .f-row:not(.f-focus) { opacity: .45; transition: opacity .3s; }
+.scene .f-node.f-focus .f-box:not(.f-shadow) { stroke: var(--phosphor); stroke-width: 2.5; }
+.scene .f-node.f-focus .f-kicker, .scene .f-node.f-focus .f-title { fill: var(--phosphor); }
+.scene .f-row.f-focus .f-bar { opacity: 1; }
+.scene-leave { pointer-events: none; }
+/* phosphor effects: a short glow when an item appears, an afterimage when it leaves; never with reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  html.crt .scene-enter { animation: scene-in .6s ease-out; }
+  html.crt .scene-leave { animation: scene-out .55s ease-in forwards; }
+  html.crt.crt-glow .scene-item.is-focus { box-shadow: 0 0 0 1px var(--phosphor) inset, 0 0 18px rgba(121, 255, 170, .18); }
+  html.crt.crt-glow .scene .f-node.f-focus .f-box:not(.f-shadow) { filter: drop-shadow(0 0 4px rgba(121, 255, 170, .6)); }
+}
+@keyframes scene-in { 0% { opacity: 0; filter: brightness(2.2) blur(1px); } 35% { opacity: 1; filter: brightness(1.6); } 100% { opacity: 1; filter: none; } }
+@keyframes scene-out { 0% { opacity: .7; filter: brightness(1.3); } 100% { opacity: 0; filter: blur(1px); } }
+html.js.stage-mode:not(.textmode) .scene { margin-bottom: 22px; }
+@media print {
+  .scene-item { border-color: #999; background: #fff; box-shadow: none; }
+  .scene-title, .scene-quote p { color: #111; }
+  .scene-desc, .scene-kicker, .scene-caption { color: #3E5546; }
+  .scene-kicker a, .scene-links a { color: #17663A; }
+  .scene-quote { border-left-color: #17663A; }
+}
+/* On a wide podium the stage stands beside the answer and stays in view while the text scrolls. */
+@media (min-width: 1100px) {
+  html.js.stage-mode:not(.textmode) .term-block:has(> .scene:not([hidden])) { display: grid; grid-template-columns: minmax(0, 58ch) minmax(0, 1fr); column-gap: 36px; align-items: start; }
+  html.js.stage-mode:not(.textmode) .term-block:has(> .scene:not([hidden])) > * { grid-column: 1; }
+  html.js.stage-mode:not(.textmode) .term-block:has(> .scene:not([hidden])) > .scene { grid-column: 2; grid-row: 1 / span 20; position: sticky; top: 8px; margin: 0; grid-template-columns: minmax(0, 1fr); max-height: calc(100vh - 230px); overflow: auto; }
+  html.js.stage-mode:not(.textmode) .term-block:has(> .scene:not([hidden])) .ai .ai-text { font-size: 17px; }
+}

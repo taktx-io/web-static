@@ -85,12 +85,12 @@ export function createStage({ output, chat, onStored }) {
     if (!list) return;
     const turns = [];
     const h = chat.load();
-    for (let i = 0; i + 1 < h.length; i++) if (h[i].role === 'user' && h[i + 1].role === 'assistant') turns.push({ q: h[i].content, a: h[i + 1].content });
-    list.replaceChildren(...turns.reverse().map(({ q, a }) => {
+    for (let i = 0; i + 1 < h.length; i++) if (h[i].role === 'user' && h[i + 1].role === 'assistant') turns.push({ q: h[i].content, a: h[i + 1].content, scene: h[i + 1].scene });
+    list.replaceChildren(...turns.reverse().map(({ q, a, scene }) => {
       const li = document.createElement('li');
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'talk-item'; b.textContent = q;
-      b.addEventListener('click', () => { openQuestion(q, a); closeTalk(); });
+      b.addEventListener('click', () => { openQuestion(q, a, scene); closeTalk(); });
       li.append(b);
       return li;
     }));
@@ -98,10 +98,10 @@ export function createStage({ output, chat, onStored }) {
   }
   function openTalk() { if (!panel) return; renderTalk(); panel.hidden = false; toggle?.setAttribute('aria-expanded', 'true'); panel.querySelector('.talk-item, .talk-close')?.focus(); }
   function closeTalk() { if (!panel || panel.hidden) return; panel.hidden = true; toggle?.setAttribute('aria-expanded', 'false'); }
-  function openQuestion(q, a) {
+  function openQuestion(q, a, scene) {
     const block = [...output.querySelectorAll('.term-block[data-question]')].reverse().find((b) => b.dataset.question === q);
     if (block) { show(Number(block.dataset.item)); return; }
-    onStored(q, a); // not on this page any more: shown again from the conversation kept in this tab
+    onStored(q, a, scene); // not on this page any more: shown again from the conversation kept in this tab
   }
 
   // ----- wiring -----

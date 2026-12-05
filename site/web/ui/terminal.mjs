@@ -10,6 +10,7 @@ import { execute, commandForVpath } from '../engine/engine.mjs';
 import { complete } from '../engine/complete.mjs';
 import { createVoice } from './voice.mjs';
 import { createStage } from './stage.mjs';
+import { createScene } from './scene.mjs';
 import { msg } from '../engine/messages.mjs';
 import { guruResult } from '../engine/commands.mjs';
 import { classify } from '../engine/router.mjs';
@@ -68,7 +69,7 @@ export async function initTerminal({ crt = null } = {}) {
   const voice = createVoice({ lang, input, say, resetStatus, onQuestion: (text) => run(`ask ${text}`, { source: 'voice' }),
     timing: window.__taktxVoiceTiming ?? {} });
   // The podium (stage.mjs): Assistent shows one item at a time, Verkennen the whole transcript.
-  createStage({ output, chat, onStored: (q, a) => showStored(q, a) });
+  createStage({ output, chat, onStored: (q, a, scene) => showStored(q, a, scene) });
 
   function setCwd(cwd) {
     session.cwd = cwd;
@@ -327,7 +328,9 @@ export async function initTerminal({ crt = null } = {}) {
   // their real title and description (from the catalogue, never from the model).
   // Source markers ([1], [2][3], [1, 3]) stay in the answer as the model wrote it (they choose the
   // pages listed under it) but are not shown: the list below the answer is the citation.
-  const bare = (t) => t.replace(/[ \t]?\[\d+(?:\s*,\s*\d+)*\]/g, '');
+  // (Also: at most one empty line in a row, where a stage cue line was taken out. Display only: cue
+  // positions count the answer as received.)
+  const bare = (t) => t.replace(/[ \t]?\[\d+(?:\s*,\s*\d+)*\]/g, '').replace(/\n{3,}/g, '\n\n');
   const bareLive = (t) => bare(t).replace(/[ \t]?\[[\d,\s]*$/, '');
   function questionHeading(q) {
     const h = document.createElement('h2');
@@ -354,10 +357,15 @@ export async function initTerminal({ crt = null } = {}) {
     return wrap;
   }
   /** A question from earlier in this tab, shown again from the kept conversation (no new request). */
-  function showStored(q, a) {
+  function showStored(q, a, snap) {
     const block = appendBlock(`ask ${q}`, []);
     block.dataset.question = q;
     block.append(questionHeading(q));
+    if (snap?.items?.length) {
+      const scene = createScene({ lang: snap.lang ?? lang, onChange: () => emit('changed') });
+      block.append(scene.el);
+      scene.restore(snap);
+    }
     const box = document.createElement('div');
     box.className = 'ai';
     box.innerHTML = '<p class="ai-label"></p><div class="ai-text"></div>';
@@ -396,6 +404,9 @@ export async function initTerminal({ crt = null } = {}) {
     // A spoken question may be answered aloud: the text then appears in step with the voice (voice.mjs).
     const speech = voice.speechFor();
     let answer = ''; let pending = ''; let raf = 0; let meta = null; const actions = []; let failed = null; let sig = null;
+    // The stage beside the answer (ADR 0010): the server's default scene at once, then each cue when
+    // the visible answer reaches its position, typed or spoken.
+    let scene = null; let sceneLang = lang;
     let revealed = 0; let lastEmit = 0;
     // Follow the answer only while the start of this block is still in view (never pull the reader away).
     // Keep the question at the top; only scroll on when the answer grows past the bottom, and leave
@@ -411,6 +422,7 @@ export async function initTerminal({ crt = null } = {}) {
       if (!pending) return;
       if (textEl.classList.contains('waiting')) { textEl.textContent = ''; textEl.classList.remove('waiting'); }
       textEl.textContent = bareLive(answer); pending = '';
+      scene?.reveal(answer.length);
       emit('changed'); follow();
     };
     // While speaking: show answer[0, visible) every frame; when speech ends, show the rest at once.
@@ -421,6 +433,7 @@ export async function initTerminal({ crt = null } = {}) {
       if (n > 0 && textEl.classList.contains('waiting')) { textEl.textContent = ''; textEl.classList.remove('waiting'); }
       if (n !== revealed) {
         textEl.textContent = bareLive(answer.slice(0, n)); revealed = n;
+        scene?.reveal(n);
         const t = performance.now();
         if (t - lastEmit > 80) { lastEmit = t; emit('changed'); follow(); }
       }
@@ -431,7 +444,14 @@ export async function initTerminal({ crt = null } = {}) {
         question, lang, path: currentVpath, history, topic: chat.topic(), signal: ctl.signal, speak: !!speech,
         on: (event, data) => {
           speech?.handle(event, data);
-          if (event === 'meta') { meta = data; chat.setTopic(data.topic); if (data.mock) box.insertBefore(renderLines([[{ t: msg(lang, 'aiMock'), c: 'meta' }]]), textEl); }
+          if (event === 'meta') {
+            meta = data; chat.setTopic(data.topic); if (data.mock) box.insertBefore(renderLines([[{ t: msg(lang, 'aiMock'), c: 'meta' }]]), textEl);
+            sceneLang = data.lang === 'en' || data.lang === 'nl' ? data.lang : lang;
+            scene = createScene({ lang: sceneLang, onChange: () => { emit('changed'); follow(); } });
+            box.before(scene.el);
+            scene.start(Array.isArray(data.scene) ? data.scene : []);
+          }
+          else if (event === 'cue') { scene?.cue(data); scene?.reveal(speech ? revealed : answer.length - pending.length); }
           else if (event === 'delta' && typeof data.t === 'string') {
             answer += data.t;
             if (speech) raf ||= requestAnimationFrame(reveal);
@@ -456,6 +476,8 @@ export async function initTerminal({ crt = null } = {}) {
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
       if (speech) { textEl.classList.remove('waiting'); if (answer) textEl.textContent = bare(answer); pending = ''; emit('changed'); } else { flush(); if (answer) textEl.textContent = bare(answer); }
+      // A stopped or failed answer drops the cues that have not taken effect; a complete one plays out.
+      if (ctl.signal.aborted || failed) scene?.stop(); else scene?.reveal(answer.length);
     }
     // Caught by the server's rules (prompt injection, secret hunting, jailbreaks…): no model was
     // called. Instead of a dry refusal, a short tongue-in-cheek "intrusion" scene that ends with
@@ -492,7 +514,7 @@ export async function initTerminal({ crt = null } = {}) {
     if (answer && shown.length) box.after(relatedRows(shown.map((x) => x.path)));
     emit('changed');
     // Only complete, server-signed answers become context for follow-up questions.
-    if (answer && sig && !failed) { chat.save([...history, { role: 'user', content: question }, { role: 'assistant', content: answer, sig }]); emit('changed'); }
+    if (answer && sig && !failed) { chat.save([...history, { role: 'user', content: question }, { role: 'assistant', content: answer, sig, ...(scene?.snapshot().items.length ? { scene: { ...scene.snapshot(), lang: sceneLang } } : {}) }]); emit('changed'); }
     return answer && sig && !failed && !stopped ? { question, answer, sig, lang: meta?.lang ?? lang } : null;
   }
   async function intrusionScene(box, kind) {

@@ -30,7 +30,9 @@ export const forgetHealth = () => { health = null; };
  *          on: (event: string, data: object) => void}} req
  */
 export function ask({ question, lang, path, history, topic = null, signal, on, speak = false }) {
-  return stream('ask', { question, lang, path, history, ...(topic ? { topic } : {}), ...(speak ? { speak: true } : {}) }, signal, on);
+  // Only role, text and signature go to the server; the stage kept with an answer stays in this tab.
+  const sent = (history ?? []).map(({ role, content, sig }) => ({ role, content, sig }));
+  return stream('ask', { question, lang, path, history: sent, ...(topic ? { topic } : {}), ...(speak ? { speak: true } : {}) }, signal, on);
 }
 
 /** The assignment check (ADR 0009): the text, never a file, sent once. */

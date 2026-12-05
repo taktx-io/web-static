@@ -58,3 +58,17 @@ figures, all from published pages and checked by the build.
 - The prompt grows by about 250 tokens when items are offered (about EUR 0.00004 per question).
 - New item kinds (a code sample, a comparison) need catalogue entries, a renderer and, for anything
   that makes claims about others, Eric's approval; Comparison and Code are out of the first version.
+
+## Update 2026-12-05: the browser (phase 3)
+
+- The stage is a `section.scene` in the answer block, drawn from the catalogue with `textContent` and
+  the build's own figure renderer. Cues wait in a queue until the visible answer reaches `at` (typed:
+  the text that has arrived; spoken: the text the voice has revealed). Nothing is applied before the
+  catalogue has loaded, so an id it lacks never pushes a real item off the stage.
+- On a wide podium (≥ 1100 px) the stage stands beside the answer and stays in view while the text
+  scrolls; on narrow screens and in Explore it stands above the answer. `mode 80x25` shows the answer
+  and its sources line only.
+- The final scene is kept with the answer in this tab (sessionStorage) and shown again from the
+  Gesprek panel; only role, text and signature of the history go to the server.
+- A question about the terminal itself (help, commands, games) no longer inherits the conversation's
+  topic, so it gets no stage.
