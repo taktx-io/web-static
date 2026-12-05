@@ -19,7 +19,16 @@ const SELECTOR = [
 const SPLIT = '.scene-links, .executed';
 const STYLE_PROPS = ['fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textAlign', 'paddingLeft', 'paddingTop'];
 
-export function initAfterglow({ screen, output, settings }) {
+/**
+ * @param {{screen, output, settings, textScreen?: () => HTMLElement|null}} o
+ *   textScreen: the `mode 80x25` text screen while it is shown. The page is then invisible underneath,
+ *   so the afterglow follows the text screen instead: its rows in view, drawn inside it.
+ */
+export function initAfterglow({ screen: pageScreen, output, settings, textScreen = () => null }) {
+  const surface = () => {
+    const tty = textScreen();
+    return tty ? { screen: tty, scroller: tty.querySelector('.tty-scroll'), tty } : { screen: pageScreen, scroller: output, tty: null };
+  };
   let candidates = null;
   let lastSample = 0;
   let previous = null;
@@ -33,9 +42,20 @@ export function initAfterglow({ screen, output, settings }) {
     candidates = all.filter((el) => { for (let p = el.parentElement; p && p !== output; p = p.parentElement) if (set.has(p)) return false; return true; });
   };
 
+  // 80x25: the rows in view (the text screen redraws its rows, so nothing is cached), the prompt and
+  // the less status line. At most 27 elements, whatever the length of the document.
+  const ttyRows = (tty, scroller) => {
+    const lines = tty.querySelector('.tty-lines').children;
+    const row = parseFloat(getComputedStyle(tty).lineHeight) || 20;
+    const first = Math.max(0, Math.floor(scroller.scrollTop / row));
+    return [...Array.prototype.slice.call(lines, first, first + 26), ...tty.querySelectorAll('.tty-prompt, .tty-bar:not([hidden])')];
+  };
+
   const range = document.createRange();
   function snapshot() {
-    if (!candidates) collect();
+    const { screen, scroller, tty } = surface();
+    if (tty) candidates = ttyRows(tty, scroller);
+    else if (!candidates) collect();
     const box = screen.getBoundingClientRect();
     const items = [];
     for (const el of candidates) {
@@ -74,6 +94,7 @@ export function initAfterglow({ screen, output, settings }) {
 
   function draw(items, cls) {
     if (!items?.length) return;
+    const { screen } = surface();
     const layers = screen.querySelectorAll('.afterimage');
     if (layers.length >= MAX_LAYERS) layers[0].remove();
     const layer = document.createElement('div');
@@ -103,8 +124,14 @@ export function initAfterglow({ screen, output, settings }) {
   });
   document.addEventListener('terminal:changed', () => { candidates = null; previous = null; });
 
-  output.addEventListener('scroll', () => {
-    if (!enabled()) return;
+  document.addEventListener('crt:textmode', () => {
+    candidates = null; previous = null;
+    document.querySelectorAll('.afterimage').forEach((l) => l.remove());
+  });
+
+  // Scroll of whichever surface is shown (captured: scroll events do not bubble).
+  document.addEventListener('scroll', (e) => {
+    if (e.target !== surface().scroller || !enabled()) return;
     const now = performance.now();
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => { previous = null; }, 160);
@@ -115,12 +142,18 @@ export function initAfterglow({ screen, output, settings }) {
     draw(previous, 'scroll-trail');
     previous = snapshot();
     lastSample = now;
-  }, { passive: true });
+  }, { capture: true, passive: true });
 
   // Before the user scrolls, remember where things are, so the first trail is in the right place.
+  // (In 80x25 the keys go to the invisible prompt and move the text screen: keydown counts anywhere.)
   for (const ev of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
-    output.addEventListener(ev, () => { if (enabled() && !previous) { previous = snapshot(); lastSample = performance.now(); } }, { passive: true });
+    document.addEventListener(ev, (e) => {
+      const { screen, tty } = surface();
+      const inside = tty ? ev === 'keydown' || screen.contains(e.target) : output.contains(e.target);
+      if (!enabled() || previous || !inside) return;
+      previous = snapshot(); lastSample = performance.now();
+    }, { capture: true, passive: true });
   }
 
-  settings.onChange((a) => { if (!a.persistence) screen.querySelectorAll('.afterimage').forEach((l) => l.remove()); });
+  settings.onChange((a) => { if (!a.persistence) document.querySelectorAll('.afterimage').forEach((l) => l.remove()); });
 }

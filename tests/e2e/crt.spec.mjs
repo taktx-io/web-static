@@ -124,6 +124,27 @@ test('the afterglow lies on the text it copies: figure labels included, nothing 
   expect(r.texts).toContain('KAFKA-CLUSTER');
 });
 
+test('mode 80x25 has its afterglow too: scrolling the text screen leaves trails inside it', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'no room for 80x25 on a phone');
+  await type(page, 'mode 80x25');
+  await type(page, 'cat engineering.md');
+  await expect(page.locator('.tty')).toContainText('engineering');
+  await page.waitForTimeout(800);
+  await page.mouse.move(700, 400);
+  let max = 0;
+  for (let i = 0; i < 8; i++) {
+    await page.mouse.wheel(0, 60);
+    await page.waitForTimeout(30);
+    max = Math.max(max, await page.locator('.tty .afterimage').count());
+  }
+  expect(max).toBeGreaterThan(0);
+  expect(max).toBeLessThanOrEqual(3);
+  await expect(page.locator('.frame .afterimage')).toHaveCount(0); // nothing drawn on the invisible page
+  await page.waitForTimeout(900);
+  await expect(page.locator('.afterimage')).toHaveCount(0);
+  await type(page, 'mode auto');
+});
+
 test('boot screen and power-on run once per session', async ({ page }) => {
   test.setTimeout(60_000);
   await page.evaluate(() => sessionStorage.removeItem('taktx.powered'));

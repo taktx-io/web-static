@@ -50,7 +50,7 @@ export function initCrt() {
   const tube = () => textMode.screen() ?? frame;
 
   initCursor({ input, field, settings });
-  initAfterglow({ screen, output, settings });
+  initAfterglow({ screen, output, settings, textScreen: () => textMode.screen() });
   startUp(frame, settings);
   initInterference({ tube, settings });
 
