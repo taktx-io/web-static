@@ -4,7 +4,7 @@ label: "Portfolio"
 description: "The portfolio of Eric Hendriks, founder of TaktX: assignments, experience and education."
 order: 60
 nav: true
-updated: 2026-11-30
+updated: 2026-12-05
 ---
 
 # Portfolio
@@ -18,7 +18,7 @@ This portfolio takes the place of a classic CV: assignments, experience and educ
 | Period | Client | Role |
 |---|---|---|
 | Mar 2026 – now | [Enexis](/portfolio/enexis.md) | Business process automation engineer |
-| Jan 2025 – now | [TaktX](/products/flow/README.md) | Founder and developer of TaktX Flow |
+| Jan 2025 – now | [TaktX](/portfolio/taktx.md) | Founder and developer of TaktX Flow |
 | Jan 2025 – Feb 2026 | [Rabobank](/portfolio/rabobank.md) | Java & BPMN principal engineer |
 | Sep 2022 – Dec 2024 | [Alliander](/portfolio/alliander.md) | Senior DevOps engineer |
 | Sep 2021 – Aug 2022 | [Dutch National Police](/portfolio/police.md) | Senior Java developer |

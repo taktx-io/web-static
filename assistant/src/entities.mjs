@@ -41,6 +41,11 @@ export function selectSources(index, query, { pins = [], limit = 6, perPin = pin
     const items = own.length ? own.map((h) => h.item) : index.first(path, perPin);
     for (const it of items) take(it);
   }
-  for (const h of index.search(query, { limit: limit * 2, boostPath, weights })) take(h.item);
+  // The other pages of a named product or client count a bit more (Flow's architecture page for a
+  // question about how Flow is built), never less than a weight the caller set.
+  const dirs = pins.map((p) => p.replace(/[^/]*$/, '')).filter((d) => d && d !== 'portfolio/');
+  const near = dirs.length ? (path) => (dirs.some((d) => path.startsWith(d)) ? 1.5 : 1) : null;
+  const w = near ? new Proxy(weights, { get: (t, path) => (typeof path === 'string' && near(path) > 1 && t[path] === undefined ? near(path) : t[path]) }) : weights;
+  for (const h of index.search(query, { limit: limit * 2, boostPath, weights: w })) take(h.item);
   return out;
 }

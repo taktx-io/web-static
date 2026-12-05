@@ -36,3 +36,15 @@ test('a named product outranks pages that only share general words; help never w
   // a follow-up without a name: the pinned topic still comes first, even with no matching words
   assert.equal(selectSources(index, 'and then?', { pins: ['products/babbl/README.md'], limit: 3 })[0].path, 'products/babbl/README.md');
 });
+
+test('a named product: its other pages count more than a page elsewhere with the same words', async () => {
+  const { selectSources } = await import('../../../assistant/src/entities.mjs');
+  const { createIndex } = await import('../../../assistant/src/retrieve.mjs');
+  const items = [
+    { id: 1, path: 'products/flow/README.md', title: 'Flow', text: 'Flow is a BPMN engine.' },
+    { id: 2, path: 'portfolio/taktx.md', title: 'TaktX', text: 'Technisch opgebouwd: architectuur, bouw en technische keuzes voor Flow.' },
+    { id: 3, path: 'products/flow/architecture.md', title: 'Architectuur', text: 'Flow is technisch opgebouwd op Kafka.' },
+  ];
+  const out = selectSources(createIndex(items), 'Hoe is Flow technisch opgebouwd?', { pins: ['products/flow/README.md'], limit: 2 });
+  assert.deepEqual(out.map((it) => it.path), ['products/flow/README.md', 'products/flow/architecture.md']);
+});

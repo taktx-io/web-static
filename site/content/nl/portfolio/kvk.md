@@ -4,7 +4,7 @@ label: "Kamer van Koophandel"
 description: "Opdracht bij Kamer van Koophandel (jun 2014 – jan 2018): Senior Java-ontwikkelaar / DevOps engineer."
 order: 16
 aliases: ["Kamer van Koophandel", "KvK"]
-updated: 2026-11-30
+updated: 2026-12-05
 ---
 
 # Kamer van Koophandel
@@ -22,6 +22,6 @@ Werk aan een bedrijfskritisch systeem waarmee overheidsinstanties, financiële i
 
 ## Technieken
 
-Java, Java EE, WildFly, REST, DB2, Jenkins, Maven, SonarQube, Git, TestNG, Mockito, continuous integration, Agile, Scrum
+Java 8, Java EE 7, WildFly, REST, SOAP, XML, XSLT, XSD, JSON, Hibernate/JPA, DB2, AngularJS, Linux, Docker, Rancher, Jenkins, Maven, SonarQube, Git, GitLab, TestNG, Mockito, continuous integration, continuous deployment, Agile, Scrum
 
 Terug naar het [portfolio](/portfolio/README.md).

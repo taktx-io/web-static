@@ -4,7 +4,7 @@ label: "Chamber of Commerce (KvK)"
 description: "Assignment at Chamber of Commerce (KvK) (Jun 2014 – Jan 2018): Senior Java developer / DevOps engineer."
 order: 16
 aliases: ["Kamer van Koophandel", "KvK"]
-updated: 2026-11-30
+updated: 2026-12-05
 ---
 
 # Chamber of Commerce (KvK)
@@ -22,6 +22,6 @@ Work on a business-critical system through which government bodies, financial in
 
 ## Technologies
 
-Java, Java EE, WildFly, REST, DB2, Jenkins, Maven, SonarQube, Git, TestNG, Mockito, continuous integration, Agile, Scrum
+Java 8, Java EE 7, WildFly, REST, SOAP, XML, XSLT, XSD, JSON, Hibernate/JPA, DB2, AngularJS, Linux, Docker, Rancher, Jenkins, Maven, SonarQube, Git, GitLab, TestNG, Mockito, continuous integration, continuous deployment, Agile, Scrum
 
 Back to the [portfolio](/portfolio/README.md).

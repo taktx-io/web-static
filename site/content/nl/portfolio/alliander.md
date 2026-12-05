@@ -4,7 +4,7 @@ label: "Alliander"
 description: "Opdracht bij Alliander (sep 2022 – dec 2024): Senior DevOps engineer."
 order: 12
 aliases: ["Alliander"]
-updated: 2026-11-30
+updated: 2026-12-05
 ---
 
 # Alliander
@@ -21,10 +21,10 @@ Ontwikkeling en beheer van bedrijfskritische IT-systemen voor het midden- en laa
 - Architectuurkeuzes afstemmen met product owners, architecten en andere DevOps-teams
 - Migraties van platformen en infrastructuur begeleiden, met aandacht voor continuïteit en risico’s
 - Bijdragen aan frontendontwikkeling (Angular, TypeScript, Node.js) en aan de Software Development Chapter
-- Resultaten: migratie van OpenShift naar Amazon EKS, overgang van Camunda 7 naar 8, asynchrone integratie via Kafka, volledig geautomatiseerde CI/CD (Tekton, ArgoCD)
+- Resultaten: migratie van OpenShift naar Kubernetes op Amazon EKS, overgang van Camunda 7 naar 8, asynchrone integratie via Kafka, volledig geautomatiseerde CI/CD (Tekton, ArgoCD)
 
 ## Technieken
 
-Java 17/21, Kotlin, Spring Boot 3, Spring Security, JWT, REST, OpenAPI, GraphQL, Kafka, Node.js, Angular, Docker, OpenShift, Amazon EKS, AWS, ArgoCD, Tekton, Camunda 7/8, DocumentDB, MongoDB, Scrum, Kanban
+Java 17/21, Kotlin, Spring Boot 3, Spring Security, JWT, REST, OpenAPI, GraphQL, Kafka, Node.js, Angular, Docker, OpenShift, Kubernetes, Amazon EKS, AWS, ArgoCD, Tekton, Camunda 7/8, DocumentDB, MongoDB, Scrum, Kanban
 
 Terug naar het [portfolio](/portfolio/README.md).
