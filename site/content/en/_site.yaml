@@ -1,0 +1,69 @@
+# Interface strings for the English site. Not part of the virtual file system (leading underscore).
+locale: en_GB
+langName: English
+skip: Skip to content
+home: TaktX home page
+navAria: Navigation
+dirAria: Files
+shortcuts: Shortcuts
+langAria: Language
+fx: CRT
+fxTitle: CRT effects on or off (also with display effects off)
+terminal: TERMINAL
+hint: Click a file or type a command
+command: Command
+outputAria: Terminal output
+inputAria: Enter a command
+enter: Enter
+enterAria: Run command
+status: "Curious? Ask TaktX. Type a command or just ask a question."
+history: history
+notSupported: "Not available in this preview yet: {cmd}. Try cat, ls, cd, whoami, contact or help."
+notFound: "Not found: {path}"
+identity: Different tools. Same curiosity.
+footerName: independent engineering studio
+founder: Eric Hendriks
+founderRole: Founder and engineer
+consultancyVia: Consultancy via
+statusLabels: { realised: realised, in-review: in App Store review, prototype: prototype, in-development: in development }
+viewColour: view in colour
+dirType: dir
+conceptImage: Concept image, not a photo of an existing product.
+links: Links
+micAria: Ask a question with your voice
+micLabel: talk
+statusVoice: "Curious? Ask TaktX: type a command or a question, or click talk and just ask out loud."
+promptPlaceholderVoice: "Command or question, or talk… (help)"
+micStop: Stop
+audioOn: "♪ on"
+audioOff: "♪ off"
+audioTitle: Read answers aloud on or off
+modesAria: View
+modeStage: Assistant
+modeExplore: Explore
+talk: Conversation
+close: Close
+back: Previous
+talkEmpty: No questions in this tab yet. Ask one at the prompt.
+stageHeading: TaktX Assistant — podium
+byline: By
+originalArticle: original article
+notFoundTitle: This page does not exist.
+actionsAria: Next steps
+nextLabel: Next
+next:
+  expertise: [{ label: "Discuss your technical challenge", cmd: contact, primary: true }, { label: "See what TaktX builds", cmd: "ls ~/products" }]
+  engineering: [{ label: "See examples from practice", cmd: "ls ~/products" }, { label: "Continue the conversation", cmd: contact, primary: true }]
+  products: [{ label: "Let's talk", cmd: contact, primary: true }, { label: "Explore TaktX expertise", cmd: "ls ~/expertise" }]
+  product: [{ label: "More from TaktX", cmd: "ls ~/products" }, { label: "Discuss this product", cmd: contact, primary: true }]
+  insights: [{ label: "Discuss this topic", cmd: contact, primary: true }, { label: "Explore TaktX expertise", cmd: "ls ~/expertise" }]
+  portfolio: [{ label: "Get in touch", cmd: contact, primary: true }, { label: "Back to the portfolio", cmd: "cd ~/portfolio" }]
+  portfolioHome: [{ label: "Get in touch", cmd: contact, primary: true }, { label: "See what TaktX builds", cmd: "ls ~/products" }]
+  about: [{ label: "Let's talk", cmd: contact, primary: true }, { label: "See what TaktX builds", cmd: "ls ~/products" }]
+askShortcut: Ask TaktX
+promptPlaceholder: "Command or question… (help)"
+fxOn: "CRT: on"
+fxOff: "CRT: off"
+askLead: "Ask the TaktX assistant: type a question below, or pick one:"
+figureData: "Data"
+figureSource: "Source"

@@ -2,7 +2,7 @@
   {
     "id": 1,
     "title": "Usage",
-    "description": "Get the TaktX engine running within a few minutes",
+    "description": "Get the Flow Engine running within a few minutes",
     "slug": "usage",
     "order": 0,
     "parentSectionId": null,
@@ -121,8 +121,8 @@
   },
   {
     "id": 51,
-    "title": "TaktX Engine architecture",
-    "description": "This section and subsections explain the main concepts on how the TaktX engine architecture and design",
+    "title": "Flow Engine architecture",
+    "description": "This section and subsections explain the main concepts on how the Flow Engine architecture and design",
     "slug": "taktx-engine-architecture",
     "order": 0,
     "parentSectionId": null,
@@ -662,7 +662,7 @@
   },
   {
     "id": 6,
-    "title": "TaktX benchmark results",
+    "title": "TaktX Flow benchmark results",
     "description": "Scalability at a fraction of the cost",
     "slug": "taktx-performance-benchmark",
     "order": 2,

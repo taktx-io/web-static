@@ -31,10 +31,10 @@ export class DecisionsComponent {
 
   constructor(private seo: SeoService) {
     this.seo.update({
-      title: 'DMN Decision Execution — TaktX',
-      description: 'TaktX supports native DMN decision execution alongside BPMN. Evaluate decision tables and DRGs inline — no separate decision service required. FEEL expressions, open source.',
+      title: 'DMN Decision Execution — TaktX Flow',
+      description: 'Flow supports native DMN decision execution alongside BPMN. Evaluate decision tables and DRGs inline — no separate decision service required. FEEL expressions, open source.',
       url: '/decisions',
-      keywords: 'DMN, decision model notation, FEEL, DRG, decision requirements graph, decision tables, BPMN process, TaktX decisions, open source DMN'
+      keywords: 'DMN, decision model notation, FEEL, DRG, decision requirements graph, decision tables, BPMN process, TaktX Flow decisions, open source DMN'
     });
   }
 }

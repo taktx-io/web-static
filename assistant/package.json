@@ -1,0 +1,12 @@
+{
+  "name": "taktx-assistant",
+  "private": true,
+  "description": "TaktX Assistant: grounded answers over the public taktx.io corpus. No dependencies.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "dev": "ASSISTANT_PROVIDER=mock SITE_DIR=../dist/site node src/server.mjs",
+    "eval": "node eval/run.mjs"
+  }
+}

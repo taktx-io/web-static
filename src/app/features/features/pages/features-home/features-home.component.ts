@@ -22,9 +22,9 @@ export class FeaturesHomeComponent {
   constructor(private seo: SeoService) {
     this.seo.update({
       title: 'Features — High-Performance BPMN at Scale',
-      description: 'Explore TaktX features: per-worker Kafka topics, Kafka-native multi-tenancy, near-complete BPMN 2.0 coverage, horizontal scalability, and a drop-in Camunda 8 migration path.',
+      description: 'Explore TaktX Flow features: per-worker Kafka topics, Kafka-native multi-tenancy, near-complete BPMN 2.0 coverage, horizontal scalability, and a drop-in Camunda 8 migration path.',
       url: '/features',
-      keywords: 'TaktX features, BPMN 2.0, Kafka topics, horizontal scaling, Camunda migration, workflow engine features'
+      keywords: 'TaktX Flow features, BPMN 2.0, Kafka topics, horizontal scaling, Camunda migration, workflow engine features'
     });
   }
 
@@ -133,7 +133,7 @@ public class ExampleWorkerCamunda {
     }
 }`;
 
-  // TaktX worker (after)
+  // Flow worker (after)
   taktxWorkerSnippet: string =
 `
 import io.taktx.client.annotation.CustomHeaders;
@@ -141,7 +141,7 @@ import io.taktx.client.annotation.JobWorker;
 import io.taktx.client.annotation.Variable;
 import io.taktx.dto.ExternalTaskTriggerDTO;
 
-public class ExampleWorkerTaktX {
+public class ExampleWorkerFlow {
 
     @JobWorker(type = "process.actions.promote-variables")
     public Map<String, Object> handle(

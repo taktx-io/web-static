@@ -1,0 +1,11 @@
+# SITE_MODE=preview: the same site on a subdomain (e.g. preview.taktx.io), open to anyone with the
+# link but kept out of search engines: a noindex header on every response and a robots.txt that
+# disallows everything (the published robots.txt and sitemap are for taktx.io itself).
+header X-Robots-Tag "noindex, nofollow"
+handle /robots.txt {
+	header Content-Type "text/plain; charset=utf-8"
+	header Cache-Control "no-store"
+	respond "User-agent: *
+Disallow: /
+" 200
+}

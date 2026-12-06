@@ -21,3 +21,18 @@ npm-debug.log*
 # Env
 .env
 .env.*
+!.env.example
+
+# Test output
+/test-results
+/playwright-report
+
+# Local production-stack test (tools/local-stack.sh)
+/.stack
+/.assistant-state
+
+# Python bytecode (tools/logo-variants.py)
+__pycache__/
+
+# Packages of the old manual deploy (runbook §3, before tools/deploy.sh)
+/release
